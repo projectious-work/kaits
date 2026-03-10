@@ -43,7 +43,7 @@ def chat_input() -> rx.Component:
             rx.input(
                 name="message",
                 placeholder="Type a message...",
-                auto_complete="off",
+                auto_complete=False,
                 flex="1",
                 size="3",
                 disabled=ChatState.processing,
@@ -70,12 +70,12 @@ def chat_panel() -> rx.Component:
         # Chat header
         rx.flex(
             rx.avatar(
-                fallback=ChatState.current_agent_def["name"][0:2].upper(),
+                fallback=ChatState.current_agent_def["name"],
                 size="3",
             ),
             rx.box(
                 rx.heading(
-                    ChatState.current_agent_def["name"].capitalize(),
+                    ChatState.current_agent_def["name"],
                     size="3",
                 ),
                 rx.text(
