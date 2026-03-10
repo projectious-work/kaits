@@ -1,0 +1,107 @@
+# Decisions Log
+
+All significant decisions and their rationale, inverse chronological order.
+
+---
+
+## DEC-017 — kaits: Worktree strategy in devcontainer (2026-03-10)
+
+**Decision:** Use `/workspace/.worktrees/` (gitignored) for manual worktrees. Agent tool's `isolation: "worktree"` auto-manages its own worktrees.
+**Rationale:** `/workspace` is the host-mounted directory, so worktrees survive container restarts. Non-persistence is achieved by the workflow itself — worktrees are temporary, merged, and deleted. Placing inside `/workspace` avoids orphaned git metadata that would occur with `/tmp`. No devcontainer config change needed. Option 2 (`/tmp`) risks data loss on restart; option 3 (separate mount) is over-engineered.
+**Status:** Confirmed by principal.
+
+## DEC-016 — kaits: Agent ecosystem as long-term vision (2026-03-10)
+
+**Decision:** Document the MMORPG-inspired agent ecosystem (multi-user agent teams, marketplace, leaderboards) as Phase 4+ vision. Not an MVP concern, but informs architectural decisions (portable identity, serializable skills, auditable XP).
+**Rationale:** Principal's vision. Natural extension of the RPG model. Documented to prevent premature over-engineering while preserving the direction.
+**Status:** Vision — confirmed by principal.
+
+## DEC-015 — kaits: RPG-style gamification of agent definition (2026-03-10)
+
+**Decision:** Agent capabilities are gated by an RPG-inspired leveling system. Levels (Junior → Mid → Senior → Principal) control model quality, context budget, tool slots, autonomy defaults, and retry budget. XP is earned from task completion, quality ratings, and efficiency metrics.
+**Rationale:** Creates cost discipline (junior agents use cheaper models), earned trust (autonomy increases with track record), and an intuitive UX metaphor. Makes agent management feel like outfitting RPG characters.
+**Status:** Confirmed by principal. Gating is informational-only in MVP; functional in Phase 2.
+
+## DEC-014 — kaits: Hierarchical task structure (2026-03-10)
+
+**Decision:** Tasks support parent-child nesting (directory tree structure). PM agent decomposes tasks automatically; users can restructure via dashboard.
+**Rationale:** Real work is hierarchical. "Build the website" contains "design landing page" contains "write hero copy." Flat task lists don't capture this.
+**Status:** Confirmed by principal. Not in MVP; Phase 1.
+
+## DEC-013 — kaits: Conversation as MVP core value (2026-03-10)
+
+**Decision:** All three MVP agents are conversational (chat interface for each). Conversation is the primary interaction model, not a secondary feature.
+**Rationale:** The real value in MVP is talking to agents. The dashboard frames the experience; conversation *is* the experience. Upgraded from "chat with one agent" to "chat with all agents."
+**Status:** Confirmed by principal.
+
+## DEC-012 — kaits: Reflex streaming confirmed (2026-03-10)
+
+**Decision:** Reflex streaming capability is confirmed — no spike needed.
+**Rationale:** Reflex uses WebSockets by default for all client-server communication. LLM streaming works via async generators with `yield` in event handlers; each `yield` pushes a state delta over the WebSocket. The official `reflex-chat` app demonstrates this with OpenAI. Same pattern applies to Anthropic SDK. Risk item removed from PRD.
+**Status:** Confirmed via research.
+
+## DEC-011 — kaits: Autonomous iteration pattern from autoresearch (2026-03-10)
+
+**Decision:** Adopt Karpathy's autoresearch principles as a core agent design pattern in kaits.
+**Rationale:** autoresearch demonstrates a clean loop: receive objective → plan → execute (time-boxed) → evaluate against metric → accept/reject → iterate. Key principles: human programs the agent not the code, fixed evaluation metrics, implicit memory via history, single-agent simplicity first, minimal abstraction. These align with kaits's design goals and complement the autonomy boundary system.
+**Status:** Confirmed by principal.
+
+## DEC-010 — kaits: Timeline and pressure (2026-03-10)
+
+**Decision:** 1-2 month rough timeline. No client pressure — build it right.
+**Rationale:** Bernhard is fully funded until Sep 2027. Quality over speed. No external deadline.
+**Status:** Confirmed by principal.
+
+## DEC-009 — kaits: MVP definition (2026-03-10)
+
+**Decision:** Smallest valuable thing = Reflex dashboard showing 3 hardcoded agents with status + chat interface to one of them.
+**Rationale:** Concrete, demoable artifact. Validates Reflex, agent display, and basic interaction without over-engineering.
+**Status:** Confirmed by principal.
+
+## DEC-008 — kaits: Memory model (2026-03-10)
+
+**Decision:** File-based memory as starting point. Future consideration: vector-db indexing layer + MCP server for intelligent file retrieval.
+**Rationale:** Files are simple, human-readable, and quasi-standard. Scaling concern acknowledged — large/many files degrade context. A vector-db index + retrieval agent is a plausible evolution path but not needed for MVP.
+**Status:** Working assumption, confirmed by principal.
+
+## DEC-007 — kaits: Always-on cost strategy (2026-03-10)
+
+**Decision:** Start with Claude/OpenAI API. Design for swappable backends. Self-hosted models (vLLM, Ollama) as future option when quality is comparable.
+**Rationale:** API gives immediate quality. Low financial risk (pay-per-use). Architecture must not lock in. Some agents may be self-hosted earlier than others.
+**Status:** Confirmed by principal.
+
+## DEC-006 — kaits: Task model (2026-03-10)
+
+**Decision:** Free-text prompt → master/PM agent analyzes → structured format → backlog record → handoff when ready.
+**Rationale:** Mirrors the projectious.work workflow. PM agent owns task intake, structuring, and scheduling. Keeps human interface simple (just talk) while maintaining structured tracking.
+**Status:** Confirmed by principal.
+
+## DEC-005 — kaits: Agent-to-agent communication (2026-03-10)
+
+**Decision:** Use the structured handoff format (already in use at projectious.work) as the inter-agent message protocol.
+**Rationale:** Battle-tested in current workflow. Provides structured context passing. Can evolve into a message queue later without breaking the format.
+**Status:** Working assumption, confirmed by principal.
+
+## DEC-004 — kaits: Agent definition format (2026-03-10)
+
+**Decision:** Dual format — YAML-based agent definitions + UI builder for visual editing.
+**Rationale:** YAML gives developers version-controllable, composable definitions. UI builder lowers the barrier for non-technical users and provides a visual experience. Both produce the same underlying schema.
+**Status:** Confirmed by principal.
+
+## DEC-001 — kaits: Frontend framework choice (2026-03-10)
+
+**Decision:** Use Reflex.dev for the web dashboard.
+**Rationale:** Bernhard's Python skills make Reflex the sweet spot. Python ecosystem aligns with AI tooling. Investigated alternatives; Reflex confirmed as best fit.
+**Status:** Confirmed by principal.
+
+## DEC-002 — kaits: Step-wise development approach (2026-03-10)
+
+**Decision:** Start with basic agent management and web dashboard; Kubernetes deployment and advanced features come later.
+**Rationale:** Reduces initial complexity. Allows early validation of core concepts before infrastructure investment.
+**Status:** Confirmed by principal.
+
+## DEC-003 — kaits: Multi-model support (2026-03-10)
+
+**Decision:** Support any AI with API — Claude, OpenAI, self-hosted (vLLM, Ollama), and others.
+**Rationale:** Enterprise flexibility requirement. No vendor lock-in. Self-hosted models (vast.ai research exists) are a key differentiator.
+**Status:** Confirmed by principal.
