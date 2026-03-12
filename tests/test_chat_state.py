@@ -5,14 +5,17 @@ from __future__ import annotations
 from unittest.mock import MagicMock
 
 import anthropic
+import pytest
 
 from kaits.agents import AgentDefinition
+from kaits.db import init_db, load_histories
 from kaits.state.chat import ChatState
 
 
-def _make_state(agents: dict[str, AgentDefinition] | None = None) -> ChatState:
+def _make_state(agents: dict[str, AgentDefinition] | None = None, db_path: str = ":memory:") -> ChatState:
     """Create a ChatState with pre-loaded agents (bypasses YAML loading)."""
     state = ChatState()  # type: ignore[call-arg]
+    state._db_path = db_path
     if agents:
         state._agents = agents
     return state
@@ -113,6 +116,12 @@ class TestCurrentAgentDef:
         assert d["initials"] == "??"
 
 
+@pytest.fixture(autouse=True)
+def _mock_save_message(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Disable DB writes in all tests by default (no real DB in unit tests)."""
+    monkeypatch.setattr("kaits.state.chat.save_message", lambda *args, **kwargs: None)
+
+
 class TestSendMessage:
     async def test_empty_message_ignored(self):
         state = _make_state(_default_agents())
@@ -208,3 +217,79 @@ class TestSendMessage:
         msgs = state.histories["assistant"]
         assert "Error:" in msgs[-1]["content"]
         assert state.processing is False
+
+
+class TestOnLoad:
+    async def test_loads_persisted_histories(self, tmp_path: pytest.TempPathFactory) -> None:
+        db: str = str(tmp_path / "test.db")
+        init_db(db)
+        from kaits.db import save_message as real_save
+
+        real_save("assistant", "user", "persisted msg", db)
+        real_save("assistant", "assistant", "persisted reply", db)
+
+        state = _make_state(_default_agents(), db_path=db)
+        await state.on_load()
+
+        assert len(state.histories["assistant"]) == 2
+        assert state.histories["assistant"][0]["content"] == "persisted msg"
+        assert state.histories["assistant"][1]["content"] == "persisted reply"
+
+    async def test_empty_db_gives_empty_histories(self, tmp_path: pytest.TempPathFactory) -> None:
+        db: str = str(tmp_path / "test.db")
+        state = _make_state(_default_agents(), db_path=db)
+        await state.on_load()
+        assert state.histories == {}
+
+
+class TestSendMessagePersistence:
+    async def test_persists_user_and_assistant_messages(
+        self, mock_anthropic_stream, monkeypatch: pytest.MonkeyPatch, tmp_path: pytest.TempPathFactory
+    ) -> None:
+        db: str = str(tmp_path / "test.db")
+        init_db(db)
+        # Re-enable real save_message for this test
+        from kaits.db import save_message as real_save
+
+        monkeypatch.setattr("kaits.state.chat.save_message", real_save)
+
+        state = _make_state(_default_agents(), db_path=db)
+        async for _ in state.send_message({"message": "hello"}):
+            pass
+
+        histories = load_histories(db)
+        assert len(histories["assistant"]) == 2
+        assert histories["assistant"][0] == {"role": "user", "content": "hello"}
+        assert histories["assistant"][1] == {"role": "assistant", "content": "Hello from the agent"}
+
+    async def test_persists_error_message_on_api_error(
+        self, monkeypatch: pytest.MonkeyPatch, tmp_path: pytest.TempPathFactory
+    ) -> None:
+        db: str = str(tmp_path / "test.db")
+        init_db(db)
+        from kaits.db import save_message as real_save
+
+        monkeypatch.setattr("kaits.state.chat.save_message", real_save)
+
+        class FakeStreamError:
+            async def __aenter__(self):
+                raise anthropic.APIStatusError(
+                    message="Rate limited",
+                    response=MagicMock(status_code=429, headers={}, request=MagicMock()),
+                    body=None,
+                )
+
+            async def __aexit__(self, *args):
+                pass
+
+        mock_client = MagicMock()
+        mock_client.messages.stream = MagicMock(return_value=FakeStreamError())
+        monkeypatch.setattr("kaits.state.chat.anthropic.AsyncAnthropic", MagicMock(return_value=mock_client))
+
+        state = _make_state(_default_agents(), db_path=db)
+        async for _ in state.send_message({"message": "hello"}):
+            pass
+
+        histories = load_histories(db)
+        assert len(histories["assistant"]) == 2
+        assert "Error:" in histories["assistant"][1]["content"]
