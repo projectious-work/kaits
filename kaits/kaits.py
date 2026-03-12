@@ -48,4 +48,4 @@ def index() -> rx.Component:
 app = rx.App(
     theme=rx.theme(appearance="dark", accent_color="blue"),
 )
-app.add_page(index, route="/", title="kaits — AI Agent Orchestrator")
+app.add_page(index, route="/", title="kaits — AI Agent Orchestrator", on_load=ChatState.on_load)

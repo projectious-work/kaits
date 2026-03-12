@@ -1,5 +1,7 @@
 """Chat state — manages conversations with agents."""
 
+import asyncio
+import logging
 import os
 from typing import Any
 
@@ -7,6 +9,9 @@ import anthropic
 import reflex as rx
 
 from kaits.agents import AgentDefinition, load_all_agents
+from kaits.db import init_db, load_histories, save_message
+
+logger = logging.getLogger(__name__)
 
 
 class ChatState(rx.State):
@@ -23,6 +28,9 @@ class ChatState(rx.State):
 
     # Agent definitions (loaded once)
     _agents: dict[str, AgentDefinition] = {}
+
+    # Database path (injectable for tests)
+    _db_path: str = "kaits.db"
 
     @rx.var
     def agents_list(self) -> list[dict[str, str]]:
@@ -73,6 +81,11 @@ class ChatState(rx.State):
     def messages(self) -> list[dict[str, str]]:
         """Messages for the current agent's conversation."""
         return self.histories.get(self.current_agent, [])
+
+    async def on_load(self) -> None:
+        """Load persisted histories from DB on page load."""
+        await asyncio.to_thread(init_db, self._db_path)
+        self.histories = await asyncio.to_thread(load_histories, self._db_path)
 
     def select_agent(self, agent_name: str) -> None:
         """Switch to a different agent's conversation."""
@@ -131,5 +144,18 @@ class ChatState(rx.State):
         except anthropic.APIError as e:
             self.histories[self.current_agent][-1]["content"] = f"Error: {e.message}"
             yield
+
+        # Persist both messages to DB (write-through)
+        try:
+            await asyncio.to_thread(save_message, self.current_agent, "user", message, self._db_path)
+            await asyncio.to_thread(
+                save_message,
+                self.current_agent,
+                "assistant",
+                self.histories[self.current_agent][-1]["content"],
+                self._db_path,
+            )
+        except Exception:
+            logger.exception("Failed to persist messages to DB")
 
         self.processing = False
