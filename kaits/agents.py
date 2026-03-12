@@ -1,6 +1,6 @@
 """Agent definition loader — reads YAML agent configs from the agents/ directory."""
 
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from pathlib import Path
 
 import yaml

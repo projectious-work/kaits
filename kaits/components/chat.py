@@ -70,7 +70,7 @@ def chat_panel() -> rx.Component:
         # Chat header
         rx.flex(
             rx.avatar(
-                fallback=ChatState.current_agent_def["name"],
+                fallback=ChatState.current_agent_def["initials"],
                 size="3",
             ),
             rx.box(

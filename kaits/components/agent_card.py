@@ -10,7 +10,7 @@ def agent_card(agent: dict[str, str]) -> rx.Component:
     return rx.card(
         rx.flex(
             rx.flex(
-                rx.avatar(fallback=agent["name"], size="4"),
+                rx.avatar(fallback=agent["initials"], size="4"),
                 rx.box(
                     rx.heading(agent["name"], size="4"),
                     rx.text(agent["role"], size="2", color_scheme="gray"),
@@ -22,11 +22,14 @@ def agent_card(agent: dict[str, str]) -> rx.Component:
                 rx.badge(
                     agent["level"],
                     color_scheme=rx.cond(
-                        agent["level"] == "junior", "green",
+                        agent["level"] == "junior",
+                        "green",
                         rx.cond(
-                            agent["level"] == "mid", "blue",
+                            agent["level"] == "mid",
+                            "blue",
                             rx.cond(
-                                agent["level"] == "senior", "purple",
+                                agent["level"] == "senior",
+                                "purple",
                                 "orange",
                             ),
                         ),

@@ -31,6 +31,7 @@ class ChatState(rx.State):
         return [
             {
                 "name": a.name,
+                "initials": a.name[:2].upper(),
                 "role": a.role,
                 "level": a.level,
                 "xp": str(a.xp),
@@ -48,9 +49,18 @@ class ChatState(rx.State):
             self._agents = load_all_agents()
         agent = self._agents.get(self.current_agent)
         if agent is None:
-            return {"name": "unknown", "role": "Unknown", "level": "junior", "xp": "0", "goal": "", "skills": ""}
+            return {
+                "name": "unknown",
+                "initials": "??",
+                "role": "Unknown",
+                "level": "junior",
+                "xp": "0",
+                "goal": "",
+                "skills": "",
+            }
         return {
             "name": agent.name,
+            "initials": agent.name[:2].upper(),
             "role": agent.role,
             "level": agent.level,
             "xp": str(agent.xp),
@@ -86,14 +96,10 @@ class ChatState(rx.State):
             self.histories[self.current_agent] = []
 
         # Add user message
-        self.histories[self.current_agent].append(
-            {"role": "user", "content": message}
-        )
+        self.histories[self.current_agent].append({"role": "user", "content": message})
 
         # Add placeholder for assistant response
-        self.histories[self.current_agent].append(
-            {"role": "assistant", "content": ""}
-        )
+        self.histories[self.current_agent].append({"role": "assistant", "content": ""})
 
         self.processing = True
         yield
@@ -106,8 +112,7 @@ class ChatState(rx.State):
 
             # Build message history for the API (exclude the empty placeholder)
             api_messages = [
-                {"role": m["role"], "content": m["content"]}
-                for m in self.histories[self.current_agent][:-1]
+                {"role": m["role"], "content": m["content"]} for m in self.histories[self.current_agent][:-1]
             ]
 
             async with client.messages.stream(
@@ -123,9 +128,7 @@ class ChatState(rx.State):
                     yield
 
         except anthropic.APIError as e:
-            self.histories[self.current_agent][-1]["content"] = (
-                f"Error: {e.message}"
-            )
+            self.histories[self.current_agent][-1]["content"] = f"Error: {e.message}"
             yield
 
         self.processing = False
