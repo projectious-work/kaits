@@ -1,3 +1,4 @@
+.web
 assets/external/
 # =============================================================================
 # Project specific
@@ -6,6 +7,23 @@ tmp/
 out/
 .root/
 .worktrees/
+
+# =============================================================================
+# Environment variables
+# =============================================================================
+
+# Security: Ignore environment variable files
+.env
+.env.local
+.env.development.local
+.env.test.local
+.env.production.local
+
+# Build-specific environment files
+.env*.local
+
+# If using specific frameworks like Doppler or Vault
+.env.vault
 
 # =============================================================================
 # Python
