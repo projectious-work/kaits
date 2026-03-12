@@ -41,21 +41,23 @@ path-exclude=/usr/share/info/*\n\
 path-exclude=/usr/share/lintian/*\n' \
     > /etc/dpkg/dpkg.cfg.d/excludes
 
+# Add External Repositories (GitHub CLI)
+RUN apt-get update && apt-get install -y --no-install-recommends curl ca-certificates gnupg \
+    && mkdir -p -m 755 /etc/apt/keyrings \
+    && curl -fsSL https://cli.github.com/packages/githubcli-archive-keyring.gpg | tee /etc/apt/keyrings/githubcli-archive-keyring.gpg > /dev/null \
+    && chmod go+r /etc/apt/keyrings/githubcli-archive-keyring.gpg \
+    && echo "deb [arch=$(dpkg --print-architecture) signed-by=/etc/apt/keyrings/githubcli-archive-keyring.gpg] https://cli.github.com/packages stable main" | tee /etc/apt/sources.list.d/github-cli.list > /dev/null
+
 # All system packages + locale setup in a single layer
 RUN apt-get update && \
     apt-get install -y --no-install-recommends \
         tzdata \
         locales \
-        ca-certificates \
-        curl \
         git \
+        gh \
         jq \
-        # Editor
         vim \
-        # Version control
-        git \
         lazygit \
-        # Shell quality-of-life
         less \
         bash-completion \
         tree \
@@ -63,24 +65,12 @@ RUN apt-get update && \
         python3 \
         python3-pip \
         python3-venv \
-        # Required by Reflex (bun installation)
         unzip \
     && sed -i '/en_US.UTF-8/s/^# //g' /etc/locale.gen \
     && locale-gen \
     && ln -snf /usr/share/zoneinfo/${TZ} /etc/localtime \
     && echo ${TZ} > /etc/timezone \
     && rm -rf /var/lib/apt/lists/*
-
-# Install github command line client
-(type -p wget >/dev/null || (sudo apt update && sudo apt install wget -y)) \
-	&& sudo mkdir -p -m 755 /etc/apt/keyrings \
-	&& out=$(mktemp) && wget -nv -O$out https://cli.github.com/packages/githubcli-archive-keyring.gpg \
-	&& cat $out | sudo tee /etc/apt/keyrings/githubcli-archive-keyring.gpg > /dev/null \
-	&& sudo chmod go+r /etc/apt/keyrings/githubcli-archive-keyring.gpg \
-	&& sudo mkdir -p -m 755 /etc/apt/sources.list.d \
-	&& echo "deb [arch=$(dpkg --print-architecture) signed-by=/etc/apt/keyrings/githubcli-archive-keyring.gpg] https://cli.github.com/packages stable main" | sudo tee /etc/apt/sources.list.d/github-cli.list > /dev/null \
-	&& sudo apt update \
-	&& sudo apt install gh -y
 
 
 # Set locale vars only after locale-gen has run, so perl/dpkg never see
@@ -124,6 +114,11 @@ RUN pip install --break-system-packages mkdocs-material
 RUN curl -LsSf https://astral.sh/uv/install.sh | sh \
     && mv /root/.local/bin/uv /usr/local/bin/uv  \
     && uv tool install poethepoet
+
+# Install Playwright system dependencies for headless Chromium
+# (needed for visual testing / screenshot verification of the Reflex app)
+RUN pip install --break-system-packages playwright \
+    && playwright install --with-deps chromium
 
 # ── Entrypoint ────────────────────────────────────────────────────────────────
 WORKDIR /workspace
