@@ -4,4 +4,19 @@ Daily standup records for all projectious.work agents, led by the Coach agent at
 
 ---
 
-(No standups recorded yet — project just started.)
+## 2026-03-12
+
+### Developer
+- **Yesterday:** Fixed avatar overflow (BACK-004), added test infrastructure and test suites, added screenshot utility
+- **Today:** Available for next assignment
+- **Blockers:** None
+
+### PM (acting)
+- **Yesterday:** Consolidated work instructions into context/work-instructions/ (BACK-016)
+- **Today:** Backlog hygiene, project status update, v0.1.0 release
+- **Blockers:** None
+
+### Coach (acting)
+- **Yesterday:** —
+- **Today:** First standup recorded. Backlog cleaned (BACK-005, BACK-006 marked Done). PROJ-001 status updated to Active.
+- **Blockers:** None

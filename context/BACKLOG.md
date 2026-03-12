@@ -10,8 +10,8 @@ Single source of truth for all tasks across all projects at projectious.work. Ea
 | BACK-002 | kaits: Research similar AI orchestrator projects | Done | Researcher | PROJ-001 | High | 2026-03-10 |
 | BACK-003 | kaits: Draft comprehensive PRD | Done | PM | PROJ-001 | High | 2026-03-10 |
 | BACK-004 | kaits: MVP — Reflex dashboard with 3 agents + chat | In Progress | Developer | PROJ-001 | High | 2026-03-10 |
-| BACK-005 | kaits: README.md for repository | Todo | Developer | PROJ-001 | Medium | 2026-03-10 |
-| BACK-006 | kaits: MkDocs documentation scaffold + mkdocs.yml | Todo | Developer | PROJ-001 | Medium | 2026-03-10 |
+| BACK-005 | kaits: README.md for repository | Done | Developer | PROJ-001 | Medium | 2026-03-10 |
+| BACK-006 | kaits: MkDocs documentation scaffold + mkdocs.yml | Done | Developer | PROJ-001 | Medium | 2026-03-10 |
 | BACK-007 | kaits: Docs — Home page | Todo | Developer | PROJ-001 | Medium | 2026-03-10 |
 | BACK-008 | kaits: Docs — Quick Start (install, first chat, config) | Todo | Developer | PROJ-001 | Medium | 2026-03-10 |
 | BACK-009 | kaits: Docs — Concepts (agents, skills, leveling, tasks, autonomy, memory, handoffs) | Todo | Developer | PROJ-001 | Medium | 2026-03-10 |
@@ -21,9 +21,12 @@ Single source of truth for all tasks across all projects at projectious.work. Ea
 | BACK-013 | kaits: Docs — Roadmap (phases 0-4 from PRD) | Todo | Developer | PROJ-001 | Low | 2026-03-10 |
 | BACK-014 | kaits: Docs — Contributing (how-to, dev setup, code of conduct) | Todo | Developer | PROJ-001 | Low | 2026-03-10 |
 | BACK-015 | kaits: Docs — Architecture (project structure, state mgmt, agent execution, decisions) | Todo | Developer | PROJ-001 | Medium | 2026-03-10 |
+| BACK-016 | Consolidate work instructions into context/work-instructions/ | Done | PM | PROJ-001 | High | 2026-03-12 |
 
 ## Notes
 
 - BACK-001 through BACK-003 completed — discovery, research, and PRD done.
 - BACK-004 scaffold complete, runtime testing pending.
-- BACK-005 through BACK-014 are documentation tasks. BACK-005 (README) and BACK-006 (scaffold) are prerequisites for the content tasks (BACK-007 through BACK-014).
+- BACK-005 and BACK-006 completed as part of the MVP scaffold (commit 94f0679).
+- BACK-007 through BACK-015 are documentation content tasks.
+- BACK-016 completed — work instructions consolidated into GENERAL.md, TEAM.md, DEVELOPMENT.md.

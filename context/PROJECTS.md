@@ -6,4 +6,4 @@ Central registry of all projects at projectious.work. Each project has a unique 
 
 | ID | Name | Status | Owner | Description | Started |
 |---|---|---|---|---|---|
-| PROJ-001 | kaits | Discovery | Bernhard | AI agent orchestrator — web dashboard, K8s-native, multi-model, enterprise-grade | 2026-03-10 |
+| PROJ-001 | kaits | Active | Bernhard | AI agent orchestrator — web dashboard, K8s-native, multi-model, enterprise-grade | 2026-03-10 |
