@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from pathlib import Path
+from typing import Any
 from unittest.mock import MagicMock
 
 import pytest
@@ -61,13 +62,13 @@ skills:
 
 
 @pytest.fixture
-def mock_anthropic_stream(monkeypatch):
+def mock_anthropic_stream(monkeypatch: pytest.MonkeyPatch) -> dict[str, Any]:
     """Patch anthropic.AsyncAnthropic to return a fake streaming response.
 
     Returns a list of chunks that will be streamed. Modify before calling
     send_message to control the response content.
     """
-    chunks = ["Hello", " from", " the", " agent"]
+    chunks: list[str] = ["Hello", " from", " the", " agent"]
 
     class FakeTextStream:
         def __init__(self):

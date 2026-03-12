@@ -6,6 +6,7 @@ import os
 import socket
 import subprocess
 import time
+from collections.abc import Generator
 
 import pytest
 
@@ -20,7 +21,7 @@ def _port_open(host: str, port: int, timeout: float = 1.0) -> bool:
 
 
 @pytest.fixture(scope="session")
-def reflex_server():
+def reflex_server() -> Generator[str]:
     """Start the Reflex dev server and yield the base URL.
 
     The server runs for the entire test session and is torn down at the end.
@@ -30,10 +31,10 @@ def reflex_server():
         yield "http://localhost:3000"
         return
 
-    env = os.environ.copy()
+    env: dict[str, str] = os.environ.copy()
     env["ANTHROPIC_API_KEY"] = env.get("ANTHROPIC_API_KEY", "test-dummy-key")
 
-    proc = subprocess.Popen(
+    proc: subprocess.Popen[bytes] = subprocess.Popen(
         ["uv", "run", "reflex", "run", "--env", "dev", "--loglevel", "warning"],
         cwd="/workspace",
         env=env,
@@ -42,7 +43,7 @@ def reflex_server():
     )
 
     # Wait for the frontend to become available
-    deadline = time.monotonic() + 120  # 2 min max (first run compiles React)
+    deadline: float = time.monotonic() + 120  # 2 min max (first run compiles React)
     while time.monotonic() < deadline:
         if proc.poll() is not None:
             output = proc.stdout.read().decode() if proc.stdout else ""

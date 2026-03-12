@@ -2,6 +2,7 @@
 
 from dataclasses import dataclass
 from pathlib import Path
+from typing import Any
 
 import yaml
 
@@ -25,8 +26,8 @@ class AgentDefinition:
 
 def load_agent(path: Path) -> AgentDefinition:
     """Load a single agent definition from a YAML file."""
-    data = yaml.safe_load(path.read_text())
-    model = data.get("model", {})
+    data: dict[str, Any] = yaml.safe_load(path.read_text())
+    model: dict[str, str] = data.get("model", {})
     return AgentDefinition(
         name=data["name"],
         role=data["role"],

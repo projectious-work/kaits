@@ -6,7 +6,9 @@ import sys
 from playwright.sync_api import sync_playwright
 
 
-def take_screenshot(url: str = "http://localhost:3000", output: str = "/workspace/screenshot.png", wait_ms: int = 3000):
+def take_screenshot(
+    url: str = "http://localhost:3000", output: str = "/workspace/screenshot.png", wait_ms: int = 3000
+) -> None:
     with sync_playwright() as p:
         browser = p.chromium.launch(headless=True)
         page = browser.new_page(viewport={"width": 1280, "height": 800})
