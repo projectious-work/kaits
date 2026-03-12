@@ -9,7 +9,7 @@ Single source of truth for all tasks across all projects at projectious.work. Ea
 | BACK-001 | kaits: Discovery phase — define vision, research, draft PRD | Done | PM | PROJ-001 | High | 2026-03-10 |
 | BACK-002 | kaits: Research similar AI orchestrator projects | Done | Researcher | PROJ-001 | High | 2026-03-10 |
 | BACK-003 | kaits: Draft comprehensive PRD | Done | PM | PROJ-001 | High | 2026-03-10 |
-| BACK-004 | kaits: MVP — Reflex dashboard with 3 agents + chat | In Progress | Developer | PROJ-001 | High | 2026-03-10 |
+| BACK-004 | kaits: MVP — Reflex dashboard with 3 agents + chat | Done | Developer | PROJ-001 | High | 2026-03-10 |
 | BACK-005 | kaits: README.md for repository | Done | Developer | PROJ-001 | Medium | 2026-03-10 |
 | BACK-006 | kaits: MkDocs documentation scaffold + mkdocs.yml | Done | Developer | PROJ-001 | Medium | 2026-03-10 |
 | BACK-007 | kaits: Docs — Home page | Todo | Developer | PROJ-001 | Medium | 2026-03-10 |
@@ -26,7 +26,7 @@ Single source of truth for all tasks across all projects at projectious.work. Ea
 ## Notes
 
 - BACK-001 through BACK-003 completed — discovery, research, and PRD done.
-- BACK-004 scaffold complete, runtime testing pending.
+- BACK-004 complete — scaffold, tests, avatar fix, streaming verified with Haiku.
 - BACK-005 and BACK-006 completed as part of the MVP scaffold (commit 94f0679).
 - BACK-007 through BACK-015 are documentation content tasks.
 - BACK-016 completed — work instructions consolidated into GENERAL.md, TEAM.md, DEVELOPMENT.md.
