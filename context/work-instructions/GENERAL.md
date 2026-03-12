@@ -1,8 +1,27 @@
 # General Work Instructions
 
-How projectious.work operates as a virtual IT consulting company. Covers process, governance, and quality standards that apply to all work regardless of project or technology. Topics include: communication norms (async-first, structured handoffs), decision-making framework (DACI with human as Approver), project and backlog tracking (BACK-NNN/PROJ-NNN/DEC-NNN conventions), branching and release strategy (trunk-based with feature branches, semantic versioning), commit conventions (Conventional Commits, focused single-intent commits), code review standards, Definition of Done and Ready, documentation requirements (preamble rule, asset organization), security practices (no secrets in source), and a glossary of internal terms. This is the authoritative source for all non-technical work instructions. For team composition and collaboration, see TEAM.md. For development-specific standards, see DEVELOPMENT.md.
+How projectious.work operates as a virtual IT consulting company. Covers process, governance, and quality standards that apply to all work regardless of project or technology. Starts with the core engineering philosophy — minimal dependencies and maximum ownership of purpose-built code, a founding thesis of the company. Topics include: communication norms (async-first, structured handoffs), decision-making framework (DACI with human as Approver), project and backlog tracking (BACK-NNN/PROJ-NNN/DEC-NNN conventions), branching and release strategy (trunk-based with feature branches, semantic versioning), commit conventions (Conventional Commits, focused single-intent commits), code review standards, Definition of Done and Ready, documentation requirements (preamble rule, asset organization), security practices (no secrets in source), and a glossary of internal terms. This is the authoritative source for all non-technical work instructions. For team composition and collaboration, see TEAM.md. For development-specific standards, see DEVELOPMENT.md.
 
 ---
+
+## Core Engineering Philosophy — Minimal Dependencies, Maximum Ownership
+
+projectious.work operates on a core thesis: **with AI-assisted development, custom implementations built on standard tools outperform large stacks of configured third-party libraries.** Software that is highly adapted to a specific need is more efficient than a generic tool configured until it is no longer standard.
+
+### Principles
+
+- **Prefer the Python standard library** and well-maintained, battle-tested open source projects over niche dependencies.
+- **Build slim, purpose-specific implementations** rather than pulling in heavy frameworks. Example: raw SQL abstracted into Python functions with dataclasses, rather than an ORM layer that adds complexity, latency, and a transitive dependency tree.
+- **Every dependency is a liability.** Each third-party package introduces supply chain risk, maintenance burden, version conflicts, and configuration overhead. Add a dependency only when building it yourself would be significantly slower or less reliable.
+- **AI changes the build-vs-buy equation.** When AI can generate a purpose-built implementation in minutes, the traditional argument for using a library ("saves development time") weakens. The maintenance cost of owning code is now comparable to — or less than — the maintenance cost of a dependency supply chain.
+- **This thesis is intentionally under test.** We acknowledge that own-developed software requires maintenance. The bet is that AI-assisted maintenance of purpose-built code is more tractable than managing a dependency graph. Track outcomes and revisit.
+
+### In Practice
+
+- Before adding a dependency, ask: "Can this be built with the standard library and a dataclass in under an hour?"
+- When evaluating libraries, prefer those that are: part of the standard library > well-maintained with large communities > small and focused > large and feature-rich.
+- Never add a dependency for a single function or a thin wrapper.
+- Document the rationale in a commit message or DECISIONS.md when a significant dependency is added or rejected.
 
 ## Communication
 

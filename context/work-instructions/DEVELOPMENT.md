@@ -59,7 +59,7 @@ Configured in `pyproject.toml`:
 
 ### Style Rules
 
-- **Type hints:** Required for function signatures in public APIs and state classes. Optional for internal helpers.
+- **Type hints:** Required for all function parameters and return types, and all variable declarations where the type is not obvious from the assignment. This applies to production code, test helpers, fixtures, and scripts. The only exception is Reflex event handlers that are async generators (return type is managed by the framework).
 - **Docstrings:** Google style. Required for public functions and classes. Not required for private helpers or test functions.
 - **Imports:** Sorted by ruff (isort rules). Standard library, third-party, local — separated by blank lines.
 - **f-strings:** Preferred over `.format()` or `%` — except in Reflex templates where reactive Vars forbid them.
@@ -116,10 +116,12 @@ async def send_message(self, message: str):
 
 ## Dependency Management
 
+**See GENERAL.md "Core Engineering Philosophy"** for the company-wide minimal-dependencies stance. Every new dependency must justify itself against the "can we build it with stdlib + a dataclass?" test.
+
 - **uv is the only package manager.** Never use `pip install` directly.
 - **`pyproject.toml`** is the single source of truth for dependencies.
 - **`uv.lock`** is always committed. Run `uv lock` after changing dependencies.
-- **Adding a dependency:** `uv add <package>` (runtime) or `uv add --dev <package>` (dev-only).
+- **Adding a dependency:** `uv add <package>` (runtime) or `uv add --dev <package>` (dev-only). Document the rationale in the commit message.
 - **Dockerfile update:** If a dependency requires system packages (C libraries, CLI tools), add them to the Dockerfile.
 - **Upgrade policy:** `poe bump` upgrades all locked deps. Review the diff before committing.
 
