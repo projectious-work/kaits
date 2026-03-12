@@ -104,6 +104,49 @@ Omit empty sections. Keep the total length skimmable (aim for under 30 lines).
 
 This project runs in a dev container (`.devcontainer/Dockerfile`). **When installing system packages, runtimes, or tools that must survive a container rebuild, always update the Dockerfile.** A manual `apt-get install` or `curl | sh` inside a running container is ephemeral — the next rebuild loses it. The rule: if you install something, make it persistent in the Dockerfile.
 
+# Reflex Dev Loop (Implement → Run → View → Debug)
+
+When working on the kaits Reflex application, use this cycle to verify UI changes:
+
+1. **Edit** code in `kaits/` (components, state, pages)
+2. **Kill** any running Reflex: `pkill -f "reflex run"; pkill -f "uvicorn"; sleep 2; pkill -9 -f "reflex"; pkill -9 -f "node"`
+3. **Start** Reflex: `nohup uv run reflex run --env dev --loglevel info > /tmp/reflex.log 2>&1 &`
+4. **Wait** for compilation: `for i in $(seq 1 60); do grep -q "Compiling:.*100%" /tmp/reflex.log && break; sleep 2; done && sleep 15`
+5. **Screenshot**: `uv run python scripts/screenshot.py http://localhost:3000 /workspace/screenshot.png`
+6. **View** the PNG with the Read tool to visually verify
+7. **Clean up** screenshots before committing (`rm /workspace/screenshot*.png`)
+
+Key points:
+- Frontend on port 3000, backend on port 8000
+- `reflex init` only needed once (generates `.web/`)
+- Hot-reload works for template changes; state/schema changes need full restart
+- Playwright + headless Chromium available in the Dockerfile
+
+# Testing
+
+## Task runner commands
+
+- `poe test` — unit tests only (fast, no server)
+- `poe test-ui` — E2E browser tests (starts Reflex server automatically)
+- `poe test-all` — everything
+- `poe check` — lint + format check (ruff)
+
+## Writing tests — agent instructions
+
+### Unit tests (`tests/test_*.py`)
+- Never import `reflex` in `test_agents.py` — it's pure Python.
+- For `ChatState` tests, use `_make_state()` helper to create state with pre-loaded agents. Set `state._agents = {...}` directly instead of triggering YAML loading.
+- `send_message` is **always** an async generator (because of `yield` in the body). Even for early-return cases, drain it with `async for _ in state.send_message(data): pass`.
+- Mock Anthropic with the `mock_anthropic_stream` fixture from `conftest.py`. The mock needs three levels: `AsyncAnthropic() → client`, `client.messages.stream() → async_cm`, `async_cm.text_stream → async_iter[str]`.
+- Suppress `RUF012` for `kaits/state/*.py` (Reflex requires mutable class-level defaults).
+
+### E2E tests (`tests/e2e/test_*.py`)
+- Mark all E2E tests with `pytestmark = pytest.mark.e2e` at module level.
+- Use the `app_page` fixture (navigates to app and waits for Reflex hydration).
+- Wait 3s+ after `page.goto()` for WebSocket state sync.
+- Use **text and role selectors** (not CSS classes — Reflex generates opaque class names that change between builds).
+- E2E tests use a session-scoped `reflex_server` fixture that auto-starts the server or reuses one already running.
+
 # Documentation Assets
 
 All docs assets live under `docs/assets/`, organised by type:
