@@ -1,7 +1,6 @@
 # Backlog
 
-Single source of truth for all tasks. PM-owned, Coach may update in alignment.
-All others report via handoff. Reference `BACK-NNN` IDs in commits and discussions.
+Single source of truth for all tasks across all projects at projectious.work. Each task has a unique BACK-NNN identifier referenced in commits, handoffs, and discussions. The PM agent owns this file and is responsible for task intake, structuring, prioritization, and status updates. The Coach agent may update in alignment with the PM. All other agents report their progress via structured handoffs — they do not write to this file directly. Status values: Todo, In Progress, Done, Blocked. Priority values: High, Medium, Low. Every task links to a project via PROJ-NNN. See `work-instructions/GENERAL.md` for the full Definition of Done and Definition of Ready.
 
 ---
 
