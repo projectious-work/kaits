@@ -22,6 +22,13 @@ Single source of truth for all tasks across all projects at projectious.work. Ea
 | BACK-014 | kaits: Docs — Contributing (how-to, dev setup, code of conduct) | Done | Developer | PROJ-001 | Low | 2026-03-10 |
 | BACK-015 | kaits: Docs — Architecture (project structure, state mgmt, agent execution, decisions) | Done | Developer | PROJ-001 | Medium | 2026-03-10 |
 | BACK-016 | Consolidate work instructions into context/work-instructions/ | Done | PM | PROJ-001 | High | 2026-03-12 |
+| BACK-017 | kaits: Conversation persistence (SQLite) | Todo | Developer | PROJ-001 | High | 2026-03-12 |
+| BACK-018 | kaits: Multi-model support (OpenAI, OpenAI-compatible) | Todo | Developer | PROJ-001 | High | 2026-03-12 |
+| BACK-019 | kaits: YAML agent editor in dashboard | Todo | Developer | PROJ-001 | Medium | 2026-03-12 |
+| BACK-020 | kaits: Autonomy boundary enforcement (supervised/guided/autonomous) | Todo | Developer | PROJ-001 | Medium | 2026-03-12 |
+| BACK-021 | kaits: Task model and PM agent intake | Todo | Developer | PROJ-001 | Medium | 2026-03-12 |
+| BACK-022 | kaits: Hierarchical task tree (parent/child decomposition) | Todo | Developer | PROJ-001 | Medium | 2026-03-12 |
+| BACK-023 | kaits: Agent-to-agent handoff (structured format) | Todo | Developer | PROJ-001 | Medium | 2026-03-12 |
 
 ## Notes
 
@@ -30,3 +37,6 @@ Single source of truth for all tasks across all projects at projectious.work. Ea
 - BACK-005 and BACK-006 completed as part of the MVP scaffold (commit 94f0679).
 - BACK-007 through BACK-015 completed — docs content was drafted during scaffold, reviewed and corrected for accuracy 2026-03-12.
 - BACK-016 completed — work instructions consolidated into GENERAL.md, TEAM.md, DEVELOPMENT.md.
+- BACK-017 through BACK-023 are Phase 1 items (Multi-Agent Foundation).
+- Priority order: BACK-017 (persistence) → BACK-018 (multi-model) → BACK-019 (YAML editor) → BACK-020 (autonomy) → BACK-021/022 (tasks) → BACK-023 (handoffs).
+- BACK-017 is the most critical UX gap — conversations are currently lost on restart.
