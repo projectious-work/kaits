@@ -22,7 +22,7 @@ Single source of truth for all tasks across all projects at projectious.work. Ea
 | BACK-014 | kaits: Docs — Contributing (how-to, dev setup, code of conduct) | Done | Developer | PROJ-001 | Low | 2026-03-10 |
 | BACK-015 | kaits: Docs — Architecture (project structure, state mgmt, agent execution, decisions) | Done | Developer | PROJ-001 | Medium | 2026-03-10 |
 | BACK-016 | Consolidate work instructions into context/work-instructions/ | Done | PM | PROJ-001 | High | 2026-03-12 |
-| BACK-017 | kaits: Conversation persistence (SQLite) | Todo | Developer | PROJ-001 | High | 2026-03-12 |
+| BACK-017 | kaits: Conversation persistence (SQLite) | Done | Developer | PROJ-001 | High | 2026-03-12 |
 | BACK-018 | kaits: Multi-model support (OpenAI, OpenAI-compatible) | Todo | Developer | PROJ-001 | High | 2026-03-12 |
 | BACK-019 | kaits: YAML agent editor in dashboard | Todo | Developer | PROJ-001 | Medium | 2026-03-12 |
 | BACK-020 | kaits: Autonomy boundary enforcement (supervised/guided/autonomous) | Todo | Developer | PROJ-001 | Medium | 2026-03-12 |

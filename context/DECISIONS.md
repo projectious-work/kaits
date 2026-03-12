@@ -4,6 +4,12 @@ All significant decisions and their rationale, inverse chronological order.
 
 ---
 
+## DEC-018 — kaits: SQLite write-through cache for conversation persistence (2026-03-12)
+
+**Decision:** Persist chat histories using stdlib `sqlite3` with a write-through cache pattern. The in-memory `histories` dict remains the reactive source of truth for the UI; SQLite is the durable backing store. DB operations run in a thread via `asyncio.to_thread` to avoid blocking async handlers.
+**Rationale:** Minimal dependencies (stdlib only, no ORM). Consistent with the company's core engineering philosophy. SQLite is sufficient for a single-user application. Write-through keeps the implementation simple — no cache invalidation needed.
+**Status:** Confirmed.
+
 ## DEC-017 — kaits: Worktree strategy in devcontainer (2026-03-10)
 
 **Decision:** Use `/workspace/.worktrees/` (gitignored) for manual worktrees. Agent tool's `isolation: "worktree"` auto-manages its own worktrees.
