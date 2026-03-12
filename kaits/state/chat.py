@@ -1,6 +1,7 @@
 """Chat state — manages conversations with agents."""
 
 import os
+from typing import Any
 
 import anthropic
 import reflex as rx
@@ -73,13 +74,13 @@ class ChatState(rx.State):
         """Messages for the current agent's conversation."""
         return self.histories.get(self.current_agent, [])
 
-    def select_agent(self, agent_name: str):
+    def select_agent(self, agent_name: str) -> None:
         """Switch to a different agent's conversation."""
         self.current_agent = agent_name
 
-    async def send_message(self, form_data: dict[str, str]):
+    async def send_message(self, form_data: dict[str, Any]):
         """Send a message to the current agent and stream the response."""
-        message = form_data.get("message", "").strip()
+        message = str(form_data.get("message", "")).strip()
         if not message or self.processing:
             return
 
