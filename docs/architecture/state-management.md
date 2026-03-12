@@ -58,10 +58,10 @@ The reassignment `self.histories = self.histories` is required to tell Reflex th
 
 ## Conversation Persistence
 
-Conversation history is persisted to SQLite via the Reflex built-in database (configured in `rxconfig.py` as `sqlite:///kaits.db`). Histories survive server restarts — users return to their previous conversations without data loss.
+In the current release, conversation history is held in server-side session memory only. It persists for the lifetime of the Reflex server process but is lost when the server restarts. The `histories` field is a plain Reflex state var — it is not backed by the SQLite database.
 
 !!! info
-    In the MVP, `histories` is held in server-side session memory and written to SQLite on state serialisation. Explicit ORM models for conversations (with queryable history, search, and export) are planned as part of the Phase 2 PostgreSQL migration.
+    Explicit persistence to the database (SQLite → PostgreSQL) is planned for Phase 1. Until then, restarting `reflex run` clears all conversation history.
 
 ## State Isolation
 

@@ -64,7 +64,7 @@ Reflex state modules. Each module defines an `rx.State` subclass managing server
 
 ## docs/
 
-MkDocs documentation source. The `mkdocs.yml` at the repo root defines the site structure, theme (Material for MkDocs), and navigation tree. Run `uv run mkdocs serve` to preview locally at `http://localhost:8001`.
+MkDocs documentation source. The `mkdocs.yml` at the repo root defines the site structure, theme (Material for MkDocs), and navigation tree. Run `poe docs-serve` to preview locally at `http://localhost:8800`.
 
 Documentation assets (diagrams, images, videos) live under `docs/assets/`, organised by type:
 
@@ -82,7 +82,7 @@ Static assets served by Reflex directly (favicon, custom icons, etc.).
 
 ## pyproject.toml
 
-Python project configuration managed with [uv](https://docs.astral.sh/uv/). Declares runtime dependencies (`reflex`, `anthropic`, `pyyaml`) and dev dependencies (`ruff`, `pytest`, `mkdocs-material`). Requires Python 3.13+.
+Python project configuration managed with [uv](https://docs.astral.sh/uv/). Declares runtime dependencies (`reflex`, `anthropic`, `pyyaml`) and dev dependencies in `[dependency-groups]` (`ruff`, `pytest`, `pytest-asyncio`, `pytest-playwright`, `playwright`). Requires Python 3.13+.
 
 ## rxconfig.py
 

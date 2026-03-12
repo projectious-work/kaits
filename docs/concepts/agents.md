@@ -9,7 +9,7 @@ Every agent is defined by five things:
 | Property | What it is | Example |
 |---|---|---|
 | **Identity** | Name, role, and goal | `name: researcher`, `role: Researcher`, `goal: Gather accurate information` |
-| **Model backend** | Which AI model powers it | `model: claude-3-5-sonnet` |
+| **Model backend** | Which AI model powers it | `model.provider: anthropic`, `model.model: claude-haiku-4-5-20251001` |
 | **Tools** | External actions the agent can take | web search, file read/write, code execution |
 | **Skills** | Domain capabilities the agent has developed | `web_research`, `summarization`, `task_decomposition` |
 | **Level** | Progression rank that gates capabilities | Junior, Mid, Senior, or Principal |
@@ -24,7 +24,9 @@ Agents are defined in YAML. Here is a minimal example:
 name: researcher
 role: Researcher
 goal: Find accurate, relevant information to support other agents and users.
-model: claude-3-5-haiku
+model:
+  provider: anthropic
+  model: claude-haiku-4-5-20251001
 level: junior
 autonomy: supervised
 tools:
@@ -58,5 +60,5 @@ See [Skills & Leveling](skills-and-leveling.md) for the full progression model.
 ## Key Design Decisions
 
 - **YAML-first:** Agent definitions are version-controllable files, not opaque database records.
-- **Model-agnostic:** The `model` field accepts any supported backend — Claude, OpenAI, or self-hosted (see [Model Configuration](../guide/model-configuration.md)).
+- **Model-agnostic:** The `model.provider` and `model.model` fields accept any supported backend — Claude, OpenAI, or self-hosted (see [Model Configuration](../guide/model-configuration.md)).
 - **Swappable backends:** The model powering an agent can be changed without redefining the agent's identity, skills, or task history.

@@ -17,7 +17,7 @@ Agent responses stream in real time, token by token. You see text appear as it i
 
 Streaming is implemented via Reflex's WebSocket transport. The Anthropic SDK's `client.messages.stream()` async generator yields text tokens; each token updates the shared state with a `yield`, which Reflex propagates as a state delta over the open WebSocket to the browser. The result is live, incremental rendering with no page reload.
 
-The agent card's status badge changes from `idle` (green) to `thinking` (yellow, animated) for the duration of the stream, giving a clear visual signal that a response is in progress.
+The agent card's status badge remains `idle` (green) in the current release. Dynamic status changes during streaming are planned for Phase 1.
 
 ## Conversation History
 
@@ -26,7 +26,7 @@ Every agent maintains its own conversation history independently. Messages are s
 Histories are per-agent and per-session:
 
 - **Switching agents** does not lose the previous agent's history. Switch back and the conversation is intact.
-- **Restarting the server** does not clear history — histories are persisted to SQLite.
+- **Restarting the server** clears all conversation history — histories are held in server-side session memory and are not persisted in the current release. Database persistence is planned for Phase 1.
 - **Opening a new tab** starts a new independent session with fresh histories.
 
 ## Message Rendering

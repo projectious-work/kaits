@@ -26,7 +26,7 @@ The application name. Used by Reflex to name the compiled frontend assets and to
 
 **Type:** string (SQLAlchemy connection URL)
 
-The database connection string for Reflex's built-in ORM. The default `sqlite:///kaits.db` creates a local SQLite file (`kaits.db`) in the project root. This database stores Reflex-internal state (sessions, conversation history, etc.).
+The database connection string for Reflex's built-in ORM. The default `sqlite:///kaits.db` creates a local SQLite file (`kaits.db`) in the project root. This database stores Reflex-internal session state. Conversation history is currently held in server-side memory only and is not persisted to this database; that is planned for Phase 1.
 
 For production or multi-instance deployments, replace this with a PostgreSQL URL:
 

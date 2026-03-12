@@ -4,7 +4,7 @@ kaits is built in phases. Each phase delivers a working, demoable artifact befor
 
 ## Phase 0 — MVP
 
-The first working version: a Reflex dashboard with three agent cards (Assistant, PM, Researcher), a real-time chat interface for each, and streamed LLM responses via the Anthropic SDK. Conversation history persists in SQLite so sessions survive restarts. The goal is to validate the core interaction model — talking to agents in character, in a real UI — before adding any infrastructure complexity. Agent levels and XP are displayed but not enforced. See [Phase 0](phase-0.md) for scope and success criteria.
+The first working version: a Reflex dashboard with three agent cards (Assistant, PM, Researcher), a real-time chat interface for each, and streamed LLM responses via the Anthropic SDK. Conversation history is held in server-side session memory (SQLite persistence lands in Phase 1). The goal is to validate the core interaction model — talking to agents in character, in a real UI — before adding any infrastructure complexity. Agent levels and XP are displayed but not enforced. See [Phase 0](phase-0.md) for scope and success criteria.
 
 ## Phase 1 — Multi-Agent Foundation
 

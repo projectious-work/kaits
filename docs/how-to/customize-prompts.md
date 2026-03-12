@@ -80,7 +80,7 @@ After editing a YAML file:
 
 1. Restart `reflex run`.
 2. Open the agent's conversation. If the conversation already has history, the new system prompt applies immediately to new messages — previous responses were generated with the old prompt.
-3. To start fully fresh (no history influence), delete `kaits.db` from the project root before restarting.
+3. To start fully fresh (no history influence), simply restart `reflex run` — conversation history is held in server-side session memory and is cleared on every restart.
 
 !!! tip
     Test prompt changes with a standard set of opening messages — the same questions you would ask a new agent — so you can compare responses directly before and after a change.

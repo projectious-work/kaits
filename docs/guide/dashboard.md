@@ -34,11 +34,11 @@ Each card displays:
 | Element | Source |
 |---|---|
 | Avatar | Auto-generated from the first two letters of the agent's `name` |
-| Name | `name` field from the agent YAML, capitalised |
+| Name | `name` field from the agent YAML, as written |
 | Role | `role` field (e.g. "Researcher", "Project Manager") |
 | Level badge | `level` field, colour-coded (junior = green, mid = blue, senior = purple, principal = orange) |
 | XP badge | `xp` field, shown as "XP 0", "XP 120", etc. |
-| Status badge | `idle` (green) or `thinking` (yellow, animated) — updates in real time while a response is streaming |
+| Status badge | `idle` (green) — dynamic status updates are planned for Phase 1 |
 | Goal | `goal` field — one-sentence description shown below the badges |
 | Skills | Comma-separated list of the agent's `skills` |
 
@@ -64,10 +64,10 @@ There is no light-mode toggle in the current release. The theme is defined in `k
 
 ## State Persistence
 
-Agent conversation histories persist for the lifetime of the browser session — they are held in Reflex server-side state and written to the SQLite database (`kaits.db`). This means:
+Agent conversation histories are held in Reflex server-side session memory. This means:
 
-- Histories survive server restarts. Stop and restart `reflex run`; your conversations are still there.
+- Histories are lost when the server restarts. Stop and restart `reflex run` and all conversations start fresh. Database persistence is planned for Phase 1.
 - Each browser tab gets its own independent session. Conversations are not shared between tabs.
-- Refreshing the page reconnects to the existing session state; conversations are not lost on refresh.
+- Refreshing the page reconnects to the existing session state; conversations are not lost on refresh (within the same server process).
 
 Explicit per-user persistent storage (with authentication) is planned for Phase 2.

@@ -70,33 +70,46 @@ See [Run with Docker](../how-to/docker.md) for more detail on the dev container 
 ## Running the Documentation Site
 
 ```bash
-uv run mkdocs serve
+poe docs-serve
 ```
 
-The documentation site is available at `http://localhost:8001` (or the port shown in the terminal). It hot-reloads when you edit any file under `docs/`.
+The documentation site is available at `http://localhost:8800` (or the port shown in the terminal). It hot-reloads when you edit any file under `docs/`.
 
-## Linting
+## Linting and Formatting
 
 ```bash
-uv run ruff check
+poe check
 ```
 
-Fix auto-fixable issues:
+This runs `uv lock --locked`, `ruff check`, and `ruff format --check` in sequence. Fix auto-fixable issues with:
 
 ```bash
 uv run ruff check --fix
+uv run ruff format .
 ```
 
-All PRs must pass the ruff check before merging.
+All PRs must pass `poe check` before merging.
 
 ## Tests
 
 ```bash
-uv run pytest
+poe test
+```
+
+For E2E browser tests:
+
+```bash
+poe test-ui
+```
+
+To run everything:
+
+```bash
+poe test-all
 ```
 
 ## Notes
 
 - **Container rebuilds** — If you install system packages inside a running dev container (e.g. `apt-get install some-tool`), add them to `.devcontainer/Dockerfile` before the next rebuild. Ephemeral installs are lost when the container is rebuilt. The rule: if you install it, make it persistent in the Dockerfile.
 - **Agent definitions** — Agents are loaded from the `agents/` directory at startup. Adding or modifying a YAML file requires restarting `reflex run` to take effect.
-- **Database** — Conversation history is stored in `kaits.db` (SQLite) in the project root. Delete this file to reset all conversation history to a clean state.
+- **Conversation history** — Histories are held in server-side session memory and are cleared on every server restart. There is no persistent storage for conversations in the current release.
