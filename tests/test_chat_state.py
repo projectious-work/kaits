@@ -1,0 +1,210 @@
+"""Tests for ChatState logic."""
+
+from __future__ import annotations
+
+from unittest.mock import MagicMock
+
+import anthropic
+
+from kaits.agents import AgentDefinition
+from kaits.state.chat import ChatState
+
+
+def _make_state(agents: dict[str, AgentDefinition] | None = None) -> ChatState:
+    """Create a ChatState with pre-loaded agents (bypasses YAML loading)."""
+    state = ChatState()  # type: ignore[call-arg]
+    if agents:
+        state._agents = agents
+    return state
+
+
+def _default_agents() -> dict[str, AgentDefinition]:
+    """Return a minimal agent dict for testing."""
+    return {
+        "assistant": AgentDefinition(
+            name="assistant",
+            role="General Assistant",
+            level="junior",
+            xp=0,
+            goal="Help the user.",
+            skills=["general_knowledge"],
+            system_prompt="You are helpful.",
+            model_provider="anthropic",
+            model_name="claude-haiku-4-5-20251001",
+            tools=[],
+            autonomy="supervised",
+        ),
+        "researcher": AgentDefinition(
+            name="researcher",
+            role="Researcher",
+            level="mid",
+            xp=100,
+            goal="Research things.",
+            skills=["analysis"],
+            system_prompt="You research.",
+            model_provider="anthropic",
+            model_name="claude-haiku-4-5-20251001",
+            tools=[],
+            autonomy="supervised",
+        ),
+    }
+
+
+class TestSelectAgent:
+    def test_select_agent_updates_current(self):
+        state = _make_state(_default_agents())
+        assert state.current_agent == "assistant"
+        state.select_agent("researcher")
+        assert state.current_agent == "researcher"
+
+    def test_messages_empty_for_new_agent(self):
+        state = _make_state(_default_agents())
+        assert state.messages == []
+
+    def test_messages_isolated_per_agent(self):
+        state = _make_state(_default_agents())
+        state.histories["assistant"] = [{"role": "user", "content": "hi"}]
+        state.histories["researcher"] = [{"role": "user", "content": "hello"}]
+        assert len(state.messages) == 1
+        assert state.messages[0]["content"] == "hi"
+        state.select_agent("researcher")
+        assert state.messages[0]["content"] == "hello"
+
+
+class TestAgentsList:
+    def test_returns_serialisable_dicts(self):
+        state = _make_state(_default_agents())
+        agents = state.agents_list
+        assert len(agents) == 2
+        for a in agents:
+            assert "name" in a
+            assert "initials" in a
+            assert "role" in a
+            assert "level" in a
+            assert "xp" in a
+            assert "goal" in a
+            assert "skills" in a
+            assert "status" in a
+
+    def test_initials_are_two_chars_uppercase(self):
+        state = _make_state(_default_agents())
+        for a in state.agents_list:
+            assert len(a["initials"]) == 2
+            assert a["initials"] == a["initials"].upper()
+
+    def test_xp_is_string(self):
+        state = _make_state(_default_agents())
+        for a in state.agents_list:
+            assert isinstance(a["xp"], str)
+
+
+class TestCurrentAgentDef:
+    def test_returns_current_agent_dict(self):
+        state = _make_state(_default_agents())
+        d = state.current_agent_def
+        assert d["name"] == "assistant"
+        assert d["role"] == "General Assistant"
+
+    def test_unknown_agent_fallback(self):
+        state = _make_state(_default_agents())
+        state.current_agent = "nonexistent"
+        d = state.current_agent_def
+        assert d["name"] == "unknown"
+        assert d["initials"] == "??"
+
+
+class TestSendMessage:
+    async def test_empty_message_ignored(self):
+        state = _make_state(_default_agents())
+        # send_message is always an async generator (due to yield in body)
+        async for _ in state.send_message({"message": ""}):
+            pass
+        assert state.histories == {}
+
+    async def test_whitespace_only_ignored(self):
+        state = _make_state(_default_agents())
+        async for _ in state.send_message({"message": "   "}):
+            pass
+        assert state.histories == {}
+
+    async def test_while_processing_ignored(self):
+        state = _make_state(_default_agents())
+        state.processing = True
+        async for _ in state.send_message({"message": "hello"}):
+            pass
+        assert state.histories == {}
+
+    async def test_unknown_agent_ignored(self):
+        state = _make_state(_default_agents())
+        state.current_agent = "nonexistent"
+        # This is a generator because it passes the initial checks
+        # but returns before streaming when agent is None
+        gen = state.send_message({"message": "hello"})
+        if gen is not None:
+            async for _ in gen:
+                pass
+        # No history should be created for the nonexistent agent
+        assert "nonexistent" not in state.histories
+
+    async def test_appends_user_and_assistant(self, mock_anthropic_stream):
+        state = _make_state(_default_agents())
+        gen = state.send_message({"message": "hello"})
+        async for _ in gen:
+            pass
+        msgs = state.histories["assistant"]
+        assert len(msgs) == 2
+        assert msgs[0] == {"role": "user", "content": "hello"}
+        assert msgs[1]["role"] == "assistant"
+        assert msgs[1]["content"] == "Hello from the agent"
+
+    async def test_processing_flag_lifecycle(self, mock_anthropic_stream):
+        state = _make_state(_default_agents())
+        assert state.processing is False
+        gen = state.send_message({"message": "hello"})
+        # First yield sets processing=True
+        await gen.__anext__()
+        assert state.processing is True
+        # Drain remaining yields
+        async for _ in gen:
+            pass
+        assert state.processing is False
+
+    async def test_streams_chunks_incrementally(self, mock_anthropic_stream):
+        state = _make_state(_default_agents())
+        gen = state.send_message({"message": "hello"})
+        contents = []
+        async for _ in gen:
+            if state.histories.get("assistant") and len(state.histories["assistant"]) == 2:
+                contents.append(state.histories["assistant"][-1]["content"])
+        # Content should grow incrementally
+        assert len(contents) >= 2
+        assert contents[-1] == "Hello from the agent"
+
+    async def test_api_error_handled(self, monkeypatch):
+        state = _make_state(_default_agents())
+
+        class FakeStreamError:
+            async def __aenter__(self):
+                raise anthropic.APIStatusError(
+                    message="Rate limited",
+                    response=MagicMock(status_code=429, headers={}, request=MagicMock()),
+                    body=None,
+                )
+
+            async def __aexit__(self, *args):
+                pass
+
+        mock_client = MagicMock()
+        mock_client.messages.stream = MagicMock(return_value=FakeStreamError())
+        monkeypatch.setattr(
+            "kaits.state.chat.anthropic.AsyncAnthropic",
+            MagicMock(return_value=mock_client),
+        )
+
+        gen = state.send_message({"message": "hello"})
+        async for _ in gen:
+            pass
+
+        msgs = state.histories["assistant"]
+        assert "Error:" in msgs[-1]["content"]
+        assert state.processing is False
