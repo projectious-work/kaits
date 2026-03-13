@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections.abc import AsyncIterator
 from pathlib import Path
 from typing import Any
 from unittest.mock import MagicMock
@@ -9,6 +10,7 @@ from unittest.mock import MagicMock
 import pytest
 
 from kaits.agents import AgentDefinition
+from kaits.providers import Provider
 
 
 @pytest.fixture
@@ -24,6 +26,7 @@ def sample_agent_def() -> AgentDefinition:
         system_prompt="You are a helpful assistant.",
         model_provider="anthropic",
         model_name="claude-haiku-4-5-20251001",
+        model_base_url=None,
         tools=["web_search"],
         autonomy="supervised",
     )
@@ -63,37 +66,27 @@ skills:
 
 @pytest.fixture
 def mock_anthropic_stream(monkeypatch: pytest.MonkeyPatch) -> dict[str, Any]:
-    """Patch anthropic.AsyncAnthropic to return a fake streaming response.
+    """Patch get_provider to return a fake streaming provider.
 
-    Returns a list of chunks that will be streamed. Modify before calling
-    send_message to control the response content.
+    The fake provider yields a fixed list of text chunks. Tests that need to
+    control the exact chunks can mutate ``result["chunks"]`` before calling
+    ``send_message``.
     """
     chunks: list[str] = ["Hello", " from", " the", " agent"]
 
-    class FakeTextStream:
-        def __init__(self):
-            self._chunks = list(chunks)
+    class FakeProvider(Provider):
+        async def stream(  # type: ignore[override]
+            self,
+            *,
+            model: str,
+            system: str,
+            messages: list[dict[str, str]],
+            max_tokens: int = 4096,
+        ) -> AsyncIterator[str]:
+            for chunk in list(chunks):
+                yield chunk
 
-        def __aiter__(self):
-            return self
+    fake_provider = FakeProvider()
+    monkeypatch.setattr("kaits.state.chat.get_provider", lambda *args, **kwargs: fake_provider)
 
-        async def __anext__(self):
-            if not self._chunks:
-                raise StopAsyncIteration
-            return self._chunks.pop(0)
-
-    class FakeStreamContext:
-        async def __aenter__(self):
-            self.text_stream = FakeTextStream()
-            return self
-
-        async def __aexit__(self, *args):
-            pass
-
-    mock_client = MagicMock()
-    mock_client.messages.stream = MagicMock(return_value=FakeStreamContext())
-
-    mock_cls = MagicMock(return_value=mock_client)
-    monkeypatch.setattr("kaits.state.chat.anthropic.AsyncAnthropic", mock_cls)
-
-    return {"chunks": chunks, "client_mock": mock_cls, "stream_mock": mock_client.messages.stream}
+    return {"chunks": chunks, "provider": fake_provider}
