@@ -23,12 +23,16 @@ Single source of truth for all tasks across all projects at projectious.work. Ea
 | BACK-015 | kaits: Docs — Architecture (project structure, state mgmt, agent execution, decisions) | Done | Developer | PROJ-001 | Medium | 2026-03-10 |
 | BACK-016 | Consolidate work instructions into context/work-instructions/ | Done | PM | PROJ-001 | High | 2026-03-12 |
 | BACK-017 | kaits: Conversation persistence (SQLite) | Done | Developer | PROJ-001 | High | 2026-03-12 |
-| BACK-018 | kaits: Multi-model support (OpenAI, OpenAI-compatible) | Todo | Developer | PROJ-001 | High | 2026-03-12 |
-| BACK-019 | kaits: YAML agent editor in dashboard | Todo | Developer | PROJ-001 | Medium | 2026-03-12 |
+| BACK-018 | kaits: Multi-model support (OpenAI, OpenAI-compatible) | In Progress | Developer | PROJ-001 | High | 2026-03-12 |
+| BACK-019 | kaits: Agent character creator — guided creation with RPG progression + free-text personality (DEC-019) | Todo | Developer | PROJ-001 | High | 2026-03-12 |
 | BACK-020 | kaits: Autonomy boundary enforcement (supervised/guided/autonomous) | Todo | Developer | PROJ-001 | Medium | 2026-03-12 |
 | BACK-021 | kaits: Task model and PM agent intake | Todo | Developer | PROJ-001 | Medium | 2026-03-12 |
 | BACK-022 | kaits: Hierarchical task tree (parent/child decomposition) | Todo | Developer | PROJ-001 | Medium | 2026-03-12 |
 | BACK-023 | kaits: Agent-to-agent handoff (structured format) | Todo | Developer | PROJ-001 | Medium | 2026-03-12 |
+| BACK-024 | kaits: Agent data model — DB-authoritative state with YAML export/import + validation (DEC-019) | Todo | Developer | PROJ-001 | High | 2026-03-13 |
+| BACK-025 | kaits: XP/leveling engine — progression curves, stat gating, milestone promotions (DEC-019) | Todo | Developer | PROJ-001 | Medium | 2026-03-13 |
+| BACK-026 | kaits: Skill tree visualization — role-based trees with unlock/lock states (DEC-019) | Todo | Developer | PROJ-001 | Medium | 2026-03-13 |
+| BACK-027 | kaits: Company simulation design spike — departments, process templates, org chart (DEC-020) | Todo | Researcher | PROJ-001 | Low | 2026-03-13 |
 
 ## Notes
 
@@ -37,6 +41,10 @@ Single source of truth for all tasks across all projects at projectious.work. Ea
 - BACK-005 and BACK-006 completed as part of the MVP scaffold (commit 94f0679).
 - BACK-007 through BACK-015 completed — docs content was drafted during scaffold, reviewed and corrected for accuracy 2026-03-12.
 - BACK-016 completed — work instructions consolidated into GENERAL.md, TEAM.md, DEVELOPMENT.md.
-- BACK-017 through BACK-023 are Phase 1 items (Multi-Agent Foundation).
-- Priority order: BACK-017 (persistence) → BACK-018 (multi-model) → BACK-019 (YAML editor) → BACK-020 (autonomy) → BACK-021/022 (tasks) → BACK-023 (handoffs).
-- BACK-017 is the most critical UX gap — conversations are currently lost on restart.
+- BACK-017 completed — SQLite persistence with write-through cache (DEC-018).
+- BACK-018 in progress on feature branch `back-018/multi-model-support` — provider abstraction, Anthropic + OpenAI-compatible support.
+- BACK-019 redefined 2026-03-13: was "YAML agent editor", now "guided character creator" per DEC-019. Includes RPG progression-gated structured attributes + free-text personality fields (LLM-interpreted traits, dispositions, behavioral guidelines).
+- BACK-024 is a prerequisite for BACK-019: the agent data model must move from YAML-as-source-of-truth to DB-authoritative with YAML as validated export/import.
+- BACK-025 and BACK-026 extend the RPG system (DEC-015, DEC-019): XP engine and skill tree visualization.
+- BACK-027 is a Phase 3+ design spike for the company simulation vision (DEC-020). Low priority — informing architecture, not blocking current work.
+- Priority order: BACK-018 (multi-model, in progress) → BACK-024 (agent data model) → BACK-019 (character creator) → BACK-025 (XP engine) → BACK-020 (autonomy) → BACK-021/022 (tasks) → BACK-023 (handoffs) → BACK-026 (skill tree viz) → BACK-027 (company sim spike).

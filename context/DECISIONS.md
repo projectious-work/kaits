@@ -4,6 +4,18 @@ All significant decisions and their rationale, inverse chronological order.
 
 ---
 
+## DEC-020 — kaits: Company simulation as long-term product direction (2026-03-13)
+
+**Decision:** Extend kaits from an agent orchestrator into a company simulation / digital twin platform. Users design departments, processes, and organizational structures populated by AI agents. The simulation bridges RPG gamification (agents level up, unlock capabilities) with organizational design (departments, workflows, team synergy). Phased approach: Phase 1-2 strengthens the RPG core, Phase 3 adds organizational structure (departments, process templates, org chart), Phase 4+ enables digital twin mode (mirror real companies, scenario planning, benchmarking).
+**Rationale:** kaits occupies a unique intersection — real AI agents doing real work, organized as a game company simulation, with RPG progression. No existing product combines business simulation games (fun but fictional), agent frameworks (functional but no org metaphor), and digital twin platforms (analytical but no gamification). Research into Software Inc., Game Dev Tycoon, Factorio, and agent-based modeling confirms viable design patterns. The company metaphor is a natural extension of the RPG model already in place.
+**Status:** Vision — confirmed by principal.
+
+## DEC-019 — kaits: Agent creation as guided character creator with free-text personality (2026-03-13)
+
+**Decision:** Agent creation uses a guided RPG character creator flow (Role → Specialization → Stat Allocation → Equipment → Review), not a raw YAML editor. YAML becomes an export/import format validated against progression rules — the database is the source of truth. On top of the structured RPG attributes, users can define free-text personality specifications: character traits (tone, communication style), simulated dispositions (cautiousness, boldness, creativity bias, risk tolerance), and behavioral guidelines. LLMs can interpret these free-text fields at runtime, going beyond what algorithmic RPG systems could do — the combination of structured stats (gated by progression) and free-text personality (unconstrained creative expression) gives agents both mechanical depth and narrative character.
+**Rationale:** RPG games historically limited character definition to numeric stats because algorithms can only process structured data. With LLMs, free-text character traits become functionally meaningful — a "cautious" agent actually behaves cautiously. This solves the YAML editor tension: structured attributes (model, tools, autonomy) are gated by the progression system, while personality/behavioral fields are open for creative expression at any level. Research into D&D 5e, Baldur's Gate 3, Path of Exile, and WoW confirms the hybrid Role + Specialization + Constrained Point-Buy model as the most engaging pattern. Server-side validation prevents "save file editing" bypass.
+**Status:** Confirmed by principal.
+
 ## DEC-018 — kaits: SQLite write-through cache for conversation persistence (2026-03-12)
 
 **Decision:** Persist chat histories using stdlib `sqlite3` with a write-through cache pattern. The in-memory `histories` dict remains the reactive source of truth for the UI; SQLite is the durable backing store. DB operations run in a thread via `asyncio.to_thread` to avoid blocking async handlers.
