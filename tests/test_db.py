@@ -1,6 +1,7 @@
 """Tests for the SQLite persistence layer."""
 
-from kaits.agents import AgentDefinition
+from tests.conftest import make_agent
+
 from kaits.db import (
     delete_agent,
     init_db,
@@ -96,22 +97,11 @@ class TestLoadHistories:
         assert all(m["content"] == "for b" for m in histories["b"])
 
 
-def _sample_agent(**overrides: object) -> AgentDefinition:
-    """Create a minimal AgentDefinition with optional field overrides."""
-    defaults = {
-        "name": "test-agent",
-        "role": "Tester",
-        "goal": "Test things.",
-    }
-    defaults.update(overrides)
-    return AgentDefinition(**defaults)  # type: ignore[arg-type]
-
-
 class TestSaveAgent:
     def test_insert_and_retrieve(self, tmp_path) -> None:
         db: str = str(tmp_path / "test.db")
         init_db(db)
-        agent = _sample_agent()
+        agent = make_agent()
         agent_id = save_agent(agent, db)
         assert agent_id > 0
         loaded = load_agent_by_name("test-agent", db)
@@ -123,8 +113,8 @@ class TestSaveAgent:
     def test_upsert_on_conflict(self, tmp_path) -> None:
         db: str = str(tmp_path / "test.db")
         init_db(db)
-        save_agent(_sample_agent(role="v1"), db)
-        save_agent(_sample_agent(role="v2"), db)
+        save_agent(make_agent(role="v1"), db)
+        save_agent(make_agent(role="v2"), db)
         loaded = load_agent_by_name("test-agent", db)
         assert loaded is not None
         assert loaded.role == "v2"
@@ -132,7 +122,7 @@ class TestSaveAgent:
     def test_personality_fields_round_trip(self, tmp_path) -> None:
         db: str = str(tmp_path / "test.db")
         init_db(db)
-        agent = _sample_agent(
+        agent = make_agent(
             traits="calm, analytical",
             dispositions="cautious, thorough",
             guidelines="always cite sources",
@@ -147,7 +137,7 @@ class TestSaveAgent:
     def test_skills_and_tools_json_round_trip(self, tmp_path) -> None:
         db: str = str(tmp_path / "test.db")
         init_db(db)
-        agent = _sample_agent(skills=["research", "analysis"], tools=["web_search"])
+        agent = make_agent(skills=["research", "analysis"], tools=["web_search"])
         save_agent(agent, db)
         loaded = load_agent_by_name("test-agent", db)
         assert loaded is not None
@@ -164,8 +154,8 @@ class TestLoadAllAgentsFromDb:
     def test_returns_all_agents_keyed_by_name(self, tmp_path) -> None:
         db: str = str(tmp_path / "test.db")
         init_db(db)
-        save_agent(_sample_agent(name="alpha"), db)
-        save_agent(_sample_agent(name="bravo"), db)
+        save_agent(make_agent(name="alpha"), db)
+        save_agent(make_agent(name="bravo"), db)
         agents = load_all_agents_from_db(db)
         assert len(agents) == 2
         assert "alpha" in agents
@@ -176,7 +166,7 @@ class TestDeleteAgent:
     def test_deletes_existing_agent(self, tmp_path) -> None:
         db: str = str(tmp_path / "test.db")
         init_db(db)
-        save_agent(_sample_agent(), db)
+        save_agent(make_agent(), db)
         assert delete_agent("test-agent", db) is True
         assert load_agent_by_name("test-agent", db) is None
 
@@ -210,7 +200,7 @@ class TestSeedAgentsFromYaml:
     def test_skips_when_agents_exist(self, tmp_path) -> None:
         db: str = str(tmp_path / "test.db")
         init_db(db)
-        save_agent(_sample_agent(), db)
+        save_agent(make_agent(), db)
         agents_dir = tmp_path / "agents"
         agents_dir.mkdir()
         (agents_dir / "bot.yaml").write_text(

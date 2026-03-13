@@ -21,18 +21,12 @@ def agent_card(agent: dict[str, str]) -> rx.Component:
             rx.flex(
                 rx.badge(
                     agent["level"],
-                    color_scheme=rx.cond(
-                        agent["level"] == "junior",
-                        "green",
-                        rx.cond(
-                            agent["level"] == "mid",
-                            "blue",
-                            rx.cond(
-                                agent["level"] == "senior",
-                                "purple",
-                                "orange",
-                            ),
-                        ),
+                    color_scheme=rx.match(
+                        agent["level"],
+                        ("junior", "green"),
+                        ("mid", "blue"),
+                        ("senior", "purple"),
+                        "orange",
                     ),
                 ),
                 rx.badge(rx.text("XP ", agent["xp"]), variant="outline"),

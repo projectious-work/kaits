@@ -3,6 +3,7 @@
 import asyncio
 import json
 import logging
+import sqlite3
 from typing import Any
 
 import reflex as rx
@@ -32,6 +33,30 @@ new Promise((resolve) => {
 """
 
 
+def _agent_ui_dict(agent: AgentDefinition) -> dict[str, str]:
+    """Convert an AgentDefinition to a serialisable dict for UI rendering."""
+    return {
+        "name": agent.name,
+        "initials": agent.name[:2].upper(),
+        "role": agent.role,
+        "level": agent.level,
+        "xp": str(agent.xp),
+        "goal": agent.goal,
+        "skills": ", ".join(agent.skills),
+    }
+
+
+_UNKNOWN_AGENT: dict[str, str] = {
+    "name": "unknown",
+    "initials": "??",
+    "role": "Unknown",
+    "level": "junior",
+    "xp": "0",
+    "goal": "",
+    "skills": "",
+}
+
+
 class ChatState(rx.State):
     """State for agent chat interactions."""
 
@@ -58,16 +83,7 @@ class ChatState(rx.State):
     def agents_list(self) -> list[dict[str, str]]:
         """All agent definitions as serialisable dicts for the UI."""
         return [
-            {
-                "name": a.name,
-                "initials": a.name[:2].upper(),
-                "role": a.role,
-                "level": a.level,
-                "xp": str(a.xp),
-                "goal": a.goal,
-                "skills": ", ".join(a.skills),
-                "status": "idle",
-            }
+            {**_agent_ui_dict(a), "status": "idle"}
             for a in self._agents.values()
         ]
 
@@ -76,24 +92,8 @@ class ChatState(rx.State):
         """The current agent's definition as a serialisable dict."""
         agent = self._agents.get(self.current_agent)
         if agent is None:
-            return {
-                "name": "unknown",
-                "initials": "??",
-                "role": "Unknown",
-                "level": "junior",
-                "xp": "0",
-                "goal": "",
-                "skills": "",
-            }
-        return {
-            "name": agent.name,
-            "initials": agent.name[:2].upper(),
-            "role": agent.role,
-            "level": agent.level,
-            "xp": str(agent.xp),
-            "goal": agent.goal,
-            "skills": ", ".join(agent.skills),
-        }
+            return _UNKNOWN_AGENT
+        return _agent_ui_dict(agent)
 
     @rx.var
     def messages(self) -> list[dict[str, str]]:
@@ -109,7 +109,8 @@ class ChatState(rx.State):
 
     def select_agent(self, agent_name: str) -> None:
         """Switch to a different agent's conversation."""
-        self.current_agent = agent_name
+        if agent_name in self._agents:
+            self.current_agent = agent_name
 
     def toggle_voice(self) -> None:
         """Toggle spoken output (TTS) on or off."""
@@ -187,7 +188,7 @@ class ChatState(rx.State):
                 self.histories[self.current_agent][-1]["content"],
                 self._db_path,
             )
-        except Exception:
+        except sqlite3.DatabaseError:
             logger.exception("Failed to persist messages to DB")
 
         # Award XP for successful exchanges
@@ -196,14 +197,16 @@ class ChatState(rx.State):
             _, new_level = award_xp(agent, xp_amount)
             try:
                 await asyncio.to_thread(save_agent, agent, self._db_path)
-            except Exception:
+            except sqlite3.DatabaseError:
                 logger.exception("Failed to persist XP update")
             if new_level:
                 logger.info("Agent '%s' promoted to %s!", agent.name, new_level)
 
         self.processing = False
 
-        # Speak the response aloud when voice mode is enabled
+        # Speak the response aloud when voice mode is enabled.
+        # json.dumps safely encodes text as a JS string literal (escapes quotes,
+        # backslashes, control chars). Do NOT replace with f-string interpolation.
         if self.voice_enabled:
             response_text = self.histories[self.current_agent][-1]["content"]
             if response_text and not response_text.startswith("Error:"):

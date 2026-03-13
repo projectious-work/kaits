@@ -12,23 +12,11 @@ from kaits.agents import AgentDefinition
 from kaits.providers import Provider
 
 
-@pytest.fixture
-def sample_agent_def() -> AgentDefinition:
-    """A valid AgentDefinition for testing."""
-    return AgentDefinition(
-        name="assistant",
-        role="General Assistant",
-        level="junior",
-        xp=0,
-        goal="Help the user.",
-        skills=["general_knowledge", "conversation"],
-        system_prompt="You are a helpful assistant.",
-        model_provider="anthropic",
-        model_name="claude-haiku-4-5-20251001",
-        model_base_url=None,
-        tools=["web_search"],
-        autonomy="supervised",
-    )
+def make_agent(**overrides: Any) -> AgentDefinition:
+    """Create a minimal AgentDefinition with optional field overrides."""
+    defaults: dict[str, Any] = {"name": "test-agent", "role": "Tester", "goal": "Test things."}
+    defaults.update(overrides)
+    return AgentDefinition(**defaults)
 
 
 @pytest.fixture

@@ -2,6 +2,7 @@
 
 import asyncio
 import logging
+import sqlite3
 from typing import Any
 
 import reflex as rx
@@ -165,6 +166,7 @@ class CreatorState(rx.State):
             "level": agent.level,
             "autonomy": agent.autonomy,
             "xp": agent.xp,
+            "model_base_url": agent.model_base_url,
         }
         validation_errors = validate_agent_data(data)
         if validation_errors:
@@ -173,7 +175,7 @@ class CreatorState(rx.State):
 
         try:
             await asyncio.to_thread(save_agent, agent, self._db_path)
-        except Exception:
+        except sqlite3.DatabaseError:
             logger.exception("Failed to save agent")
             self.errors.append("Failed to save agent. Check logs.")
             return

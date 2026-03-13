@@ -1,9 +1,11 @@
 """Agent definition — dataclass, YAML parsing, and validation."""
 
 import json
+import re
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
+from urllib.parse import urlparse
 
 import yaml
 
@@ -45,12 +47,19 @@ class AgentDefinition:
     id: int | None = None
 
 
+# Agent names must match this pattern: lowercase alphanumeric + hyphens, 1-63 chars.
+_NAME_RE = re.compile(r"^[a-z0-9][a-z0-9\-]{0,62}$")
+
+
 def validate_agent_data(data: dict[str, Any]) -> list[str]:
     """Validate raw agent data dict. Returns a list of error strings (empty = valid)."""
     errors: list[str] = []
     for required in ("name", "role", "goal"):
         if not data.get(required):
             errors.append(f"Missing required field: {required}")
+    name = data.get("name", "")
+    if name and not _NAME_RE.fullmatch(name):
+        errors.append("Name must contain only lowercase letters, digits, and hyphens (1-63 chars).")
     level = data.get("level", "junior")
     if level not in VALID_LEVELS:
         errors.append(f"Invalid level '{level}', must be one of {VALID_LEVELS}")
@@ -60,6 +69,11 @@ def validate_agent_data(data: dict[str, Any]) -> list[str]:
     xp = data.get("xp", 0)
     if not isinstance(xp, int) or xp < 0:
         errors.append(f"xp must be a non-negative integer, got {xp!r}")
+    base_url = data.get("model_base_url")
+    if base_url:
+        parsed = urlparse(base_url)
+        if parsed.scheme not in ("http", "https") or not parsed.netloc:
+            errors.append("model_base_url must be a valid http or https URL.")
     return errors
 
 

@@ -152,10 +152,10 @@ def check_gate_violations(agent: AgentDefinition) -> list[str]:
 
     # Model check: match against allowed prefixes (skip if empty = all allowed)
     if gate.allowed_models and not any(agent.model_name.startswith(prefix) for prefix in gate.allowed_models):
-            violations.append(
-                f"Level '{agent.level}' does not allow model '{agent.model_name}' "
-                f"(allowed prefixes: {', '.join(gate.allowed_models)})"
-            )
+        violations.append(
+            f"Level '{agent.level}' does not allow model '{agent.model_name}' "
+            f"(allowed prefixes: {', '.join(gate.allowed_models)})"
+        )
 
     return violations
 

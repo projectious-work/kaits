@@ -193,15 +193,6 @@ def _parse_sse_line(line: str) -> str | None:
         return None
 
 
-# ---------------------------------------------------------------------------
-# Registry
-# ---------------------------------------------------------------------------
-
-_REGISTRY: dict[str, type[Provider]] = {
-    "anthropic": AnthropicProvider,
-}
-
-
 def get_provider(provider_name: str, base_url: str | None = None) -> Provider:
     """Return a Provider instance for the given provider name.
 

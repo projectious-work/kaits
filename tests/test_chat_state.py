@@ -2,11 +2,29 @@
 
 from __future__ import annotations
 
+from collections.abc import AsyncIterator
+
 import pytest
 
 from kaits.agents import AgentDefinition
 from kaits.db import init_db, load_histories
+from kaits.providers import Provider, ProviderError
 from kaits.state.chat import ChatState
+
+
+class _ErrorProvider(Provider):
+    """A provider that always raises ProviderError. Shared across tests."""
+
+    async def stream(  # type: ignore[override]
+        self,
+        *,
+        model: str,
+        system: str,
+        messages: list[dict[str, str]],
+        max_tokens: int = 4096,
+    ) -> AsyncIterator[str]:
+        raise ProviderError("Rate limited")
+        yield  # make it an async generator
 
 
 def _make_state(agents: dict[str, AgentDefinition] | None = None, db_path: str = ":memory:") -> ChatState:
@@ -190,24 +208,7 @@ class TestSendMessage:
 
     async def test_api_error_handled(self, monkeypatch):
         state = _make_state(_default_agents())
-
-        from collections.abc import AsyncIterator
-
-        from kaits.providers import Provider, ProviderError
-
-        class ErrorProvider(Provider):
-            async def stream(  # type: ignore[override]
-                self,
-                *,
-                model: str,
-                system: str,
-                messages: list[dict[str, str]],
-                max_tokens: int = 4096,
-            ) -> AsyncIterator[str]:
-                raise ProviderError("Rate limited")
-                yield  # make it an async generator
-
-        monkeypatch.setattr("kaits.state.chat.get_provider", lambda *args, **kwargs: ErrorProvider())
+        monkeypatch.setattr("kaits.state.chat.get_provider", lambda *args, **kwargs: _ErrorProvider())
 
         gen = state.send_message({"message": "hello"})
         async for _ in gen:
@@ -312,26 +313,10 @@ class TestSendMessagePersistence:
     ) -> None:
         db: str = str(tmp_path / "test.db")
         init_db(db)
-        from collections.abc import AsyncIterator
-
         from kaits.db import save_message as real_save
-        from kaits.providers import Provider, ProviderError
 
         monkeypatch.setattr("kaits.state.chat.save_message", real_save)
-
-        class ErrorProvider(Provider):
-            async def stream(  # type: ignore[override]
-                self,
-                *,
-                model: str,
-                system: str,
-                messages: list[dict[str, str]],
-                max_tokens: int = 4096,
-            ) -> AsyncIterator[str]:
-                raise ProviderError("Rate limited")
-                yield  # make it an async generator
-
-        monkeypatch.setattr("kaits.state.chat.get_provider", lambda *args, **kwargs: ErrorProvider())
+        monkeypatch.setattr("kaits.state.chat.get_provider", lambda *args, **kwargs: _ErrorProvider())
 
         state = _make_state(_default_agents(), db_path=db)
         async for _ in state.send_message({"message": "hello"}):
