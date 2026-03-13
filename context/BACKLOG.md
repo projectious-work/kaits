@@ -23,7 +23,7 @@ Single source of truth for all tasks across all projects at projectious.work. Ea
 | BACK-015 | kaits: Docs — Architecture (project structure, state mgmt, agent execution, decisions) | Done | Developer | PROJ-001 | Medium | 2026-03-10 |
 | BACK-016 | Consolidate work instructions into context/work-instructions/ | Done | PM | PROJ-001 | High | 2026-03-12 |
 | BACK-017 | kaits: Conversation persistence (SQLite) | Done | Developer | PROJ-001 | High | 2026-03-12 |
-| BACK-018 | kaits: Multi-model support (OpenAI, OpenAI-compatible) | In Progress | Developer | PROJ-001 | High | 2026-03-12 |
+| BACK-018 | kaits: Multi-model support (OpenAI, OpenAI-compatible) | Done | Developer | PROJ-001 | High | 2026-03-12 |
 | BACK-019 | kaits: Agent character creator — guided creation with RPG progression + free-text personality (DEC-019) | Todo | Developer | PROJ-001 | High | 2026-03-12 |
 | BACK-020 | kaits: Autonomy boundary enforcement (supervised/guided/autonomous) | Todo | Developer | PROJ-001 | Medium | 2026-03-12 |
 | BACK-021 | kaits: Task model and PM agent intake | Todo | Developer | PROJ-001 | Medium | 2026-03-12 |
@@ -43,10 +43,10 @@ Single source of truth for all tasks across all projects at projectious.work. Ea
 - BACK-007 through BACK-015 completed — docs content was drafted during scaffold, reviewed and corrected for accuracy 2026-03-12.
 - BACK-016 completed — work instructions consolidated into GENERAL.md, TEAM.md, DEVELOPMENT.md.
 - BACK-017 completed — SQLite persistence with write-through cache (DEC-018).
-- BACK-018 in progress on feature branch `back-018/multi-model-support` — provider abstraction, Anthropic + OpenAI-compatible support.
+- BACK-018 completed 2026-03-13 — provider abstraction with Anthropic (SDK) + OpenAI-compatible (httpx SSE) support, 17 provider tests.
 - BACK-019 redefined 2026-03-13: was "YAML agent editor", now "guided character creator" per DEC-019. Includes RPG progression-gated structured attributes + free-text personality fields (LLM-interpreted traits, dispositions, behavioral guidelines).
 - BACK-024 is a prerequisite for BACK-019: the agent data model must move from YAML-as-source-of-truth to DB-authoritative with YAML as validated export/import.
 - BACK-025 and BACK-026 extend the RPG system (DEC-015, DEC-019): XP engine and skill tree visualization.
 - BACK-027 is a Phase 3+ design spike for the company simulation vision (DEC-020). Low priority — informing architecture, not blocking current work.
 - BACK-028 added 2026-03-13: Voice interaction is paramount per DEC-021. Speech input + spoken output with agents. Devcontainer audio passthrough already configured. Research Virti's speech-to-speech pattern and browser Web Speech API / WebRTC approaches.
-- Priority order: BACK-018 (multi-model, in progress) → BACK-028 (voice interaction) → BACK-024 (agent data model) → BACK-019 (character creator) → BACK-025 (XP engine) → BACK-020 (autonomy) → BACK-021/022 (tasks) → BACK-023 (handoffs) → BACK-026 (skill tree viz) → BACK-027 (company sim spike).
+- Priority order: BACK-028 (voice interaction) → BACK-024 (agent data model) → BACK-019 (character creator) → BACK-025 (XP engine) → BACK-020 (autonomy) → BACK-021/022 (tasks) → BACK-023 (handoffs) → BACK-026 (skill tree viz) → BACK-027 (company sim spike).
