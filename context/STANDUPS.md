@@ -4,6 +4,22 @@ Daily standup records for all projectious.work agents, led by the Coach agent at
 
 ---
 
+## 2026-03-13 (evening update)
+
+### Developer
+- **Today (continued):** Completed BACK-019 (character creator), BACK-024 (agent data model), BACK-025 (XP engine). All merged to main. Ran full review cycle: security hardening (select_agent whitelist, name regex validation, URL validation, narrowed exceptions), code simplification (extracted helpers, consolidated test fixtures, removed dead code, rx.match refactor). 139 tests pass, lint clean. Frontend design review completed — 3 alternatives drafted (Clean Dashboard / RPG Command Center / Voice-First Conversational).
+- **Blockers:** None
+
+### PM (acting)
+- **Today (continued):** Recorded DEC-022 (frontend design direction). Added BACK-029 through BACK-033 (frontend polish, MkDocs, live testing, RPG UI, voice UX). Reprioritized backlog: frontend polish → MkDocs → live testing → RPG UI → voice UX → autonomy → tasks → handoffs → skill tree → company sim.
+- **Blockers:** None
+
+### Coach
+- **Today (continued):** Strong session — 5 backlog items completed (BACK-018, BACK-019, BACK-024, BACK-025, BACK-028), security + code quality review done, frontend design alternatives drafted. Backlog now at 22 Done, 0 In Progress, 11 Todo. Key risk: RPG gamification must stay enterprise-acceptable (DEC-022). Next session: BACK-029 (frontend polish), BACK-030 (MkDocs), BACK-031 (live testing).
+- **Blockers:** None
+
+---
+
 ## 2026-03-13
 
 ### Developer

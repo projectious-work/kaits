@@ -34,6 +34,11 @@ Single source of truth for all tasks across all projects at projectious.work. Ea
 | BACK-026 | kaits: Skill tree visualization — role-based trees with unlock/lock states (DEC-019) | Todo | Developer | PROJ-001 | Medium | 2026-03-13 |
 | BACK-027 | kaits: Company simulation design spike — departments, process templates, org chart (DEC-020) | Todo | Researcher | PROJ-001 | Low | 2026-03-13 |
 | BACK-028 | kaits: Voice interaction — speech input and spoken output with agents (DEC-021) | Done | Developer | PROJ-001 | High | 2026-03-13 |
+| BACK-029 | kaits: Frontend polish — fix inconsistencies, surface missing state (DEC-022, Phase A) | Todo | Developer | PROJ-001 | High | 2026-03-13 |
+| BACK-030 | kaits: MkDocs documentation update — architecture, new features, outdated pages | Todo | Developer | PROJ-001 | High | 2026-03-13 |
+| BACK-031 | kaits: Live environment testing — verify all features end-to-end in running app | Todo | Developer | PROJ-001 | High | 2026-03-13 |
+| BACK-032 | kaits: RPG UI elements — level-tiered cards, character sheet, party status (DEC-022, Phase B) | Todo | Developer | PROJ-001 | Medium | 2026-03-13 |
+| BACK-033 | kaits: Voice UX improvements — centered orb, waveform, responsive agent switcher (DEC-022, Phase C) | Todo | Developer | PROJ-001 | Medium | 2026-03-13 |
 
 ## Notes
 
@@ -50,4 +55,9 @@ Single source of truth for all tasks across all projects at projectious.work. Ea
 - BACK-026 extends the RPG system (DEC-015, DEC-019): skill tree visualization.
 - BACK-027 is a Phase 3+ design spike for the company simulation vision (DEC-020). Low priority — informing architecture, not blocking current work.
 - BACK-028 completed 2026-03-13 — Browser-based voice interaction via Web Speech API. Mic button (STT) in chat input, voice toggle (TTS) in chat header. Client-side only, no new Python deps. 5 new tests.
-- Priority order: BACK-020 (autonomy) → BACK-021/022 (tasks) → BACK-023 (handoffs) → BACK-026 (skill tree viz) → BACK-027 (company sim spike).
+- BACK-029 scope (DEC-022 Phase A): XP progress bar in agent cards, dynamic agent status (active/idle), personality display (traits/dispositions/guidelines), promotion toast, gate enforcement in creator, fix select/textarea sizing, voice toggle size="3", system prompt in review step, aria labels on icon buttons. Low effort — wiring existing state to components.
+- BACK-030 scope: Update 5 outdated pages (model-configuration, change-provider, agent-schema, agent-definitions, concepts/agents). Create 7 new pages (character creator guide, progression system, voice interaction, agent data model/persistence, database schema, frontend architecture, API/state reference).
+- BACK-031 scope: Manual verification of all features in running Reflex app — chat, voice, agent switching, character creator, XP awarding, promotion, DB persistence.
+- BACK-032 scope (DEC-022 Phase B): Level-gated card borders/glow (green/blue/purple/gold), character sheet sidebar cards with stat summary, avatar XP ring, mission-style chat header, collapsible sidebar, party status bar. Enterprise-friendly styling — professional enough for corporate stakeholders.
+- BACK-033 scope (DEC-022 Phase C): Centered voice orb, pulsing/waveform animation, TTS visualizer, responsive layout (mobile single-column with horizontal agent pills), quick-create single-screen option.
+- Priority order: BACK-029 (frontend polish) → BACK-030 (MkDocs) → BACK-031 (live testing) → BACK-032 (RPG UI) → BACK-033 (voice UX) → BACK-020 (autonomy) → BACK-021/022 (tasks) → BACK-023 (handoffs) → BACK-026 (skill tree viz) → BACK-027 (company sim spike).

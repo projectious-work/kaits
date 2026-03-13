@@ -4,6 +4,30 @@ All significant decisions and their rationale, inverse chronological order.
 
 ---
 
+## DEC-022 — kaits: Frontend design direction — pragmatic RPG with enterprise acceptability (2026-03-13)
+
+**Decision:** Adopt a three-phase frontend design strategy: (A) immediate polish — fix inconsistencies, surface existing data (XP progress, personality, gate enforcement, promotion toasts), (B) incremental RPG elements — level-tiered card visuals, character sheet cards, stat displays, party status, (C) voice-first improvements as voice mode matures. Three alternatives were evaluated:
+
+- **Alternative A "Clean Dashboard"**: Minimal evolution. Fix sizing inconsistencies, add XP progress bars, dynamic agent status, promotion toasts, gate enforcement in creator. Stock Radix components, no visual identity change. Effort: Low.
+- **Alternative B "RPG Command Center"**: Gamified UI. Character sheet cards, level-gated border/glow tiers, promotion ceremony overlays, avatar XP rings, mission-style chat header, party status bar, dynamic accent per agent tier. Effort: Medium-high.
+- **Alternative C "Voice-First Conversational"**: Voice as primary input with centered voice orb, minimal chat chrome, horizontal agent-switcher pills, ambient XP, responsive-first layout, quick-create flow. Effort: Medium.
+
+**Chosen path:** A now → cherry-pick B elements incrementally → voice improvements from C as BACK-028 matures. RPG gamification must remain professional enough for enterprise decision makers — the game layer enhances efficiency and engagement without alienating corporate stakeholders who may not yet understand gamified productivity tools.
+
+**Rationale:** The frontend review identified a significant gap between the product vision (RPG agent management) and the current UI (generic AI dashboard). The data model has levels, XP, traits, gates, and progression — but almost none of it is visible in the UI. Alternative A is low-effort and fixes real bugs (sizing mismatches, missing state display, gate enforcement). Alternative B aligns with the product vision but requires more design work. Alternative C's voice-first approach is the long-term direction (DEC-021) but depends on voice maturity. The pragmatic path delivers immediate value while building toward the full vision.
+
+**Key review findings driving this decision:**
+- XP progress bar, promotion notifications, personality fields, autonomy, and live status all exist in state but are invisible in UI
+- Gate violations not enforced in creator (junior can select autonomous + Opus)
+- Select/textarea sizing inconsistent with inputs in creator
+- Voice controls visually under-weighted despite DEC-021 priority
+- No responsive design (fixed 320px sidebar, desktop-only)
+- No accessibility (aria labels, focus management, keyboard navigation)
+
+**Status:** Confirmed by principal.
+
+---
+
 ## DEC-021 — kaits: Voice interaction as first-class interaction mode (2026-03-13)
 
 **Decision:** Voice interaction (speech input and spoken output) is a first-class interaction mode for kaits agents, not a secondary feature. Users should be able to talk to agents and hear responses, alongside the existing text chat. This is paramount for simplifying intent description — speaking is faster and more natural than typing for many interactions, especially when describing complex goals, giving feedback, or brainstorming with agents.
