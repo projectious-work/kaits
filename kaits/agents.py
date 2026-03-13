@@ -1,33 +1,70 @@
-"""Agent definition loader — reads YAML agent configs from the agents/ directory."""
+"""Agent definition — dataclass, YAML parsing, and validation."""
 
-from dataclasses import dataclass
+import json
+from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
 import yaml
 
+# Valid values for constrained fields.
+VALID_LEVELS = ("junior", "mid", "senior", "principal")
+VALID_AUTONOMY = ("supervised", "guided", "autonomous")
+
 
 @dataclass
 class AgentDefinition:
-    """An agent's complete definition, loaded from YAML."""
+    """An agent's complete definition."""
 
+    # Identity
     name: str
     role: str
-    level: str
-    xp: int
     goal: str
-    skills: list[str]
-    system_prompt: str
-    model_provider: str
-    model_name: str
-    model_base_url: str | None
-    tools: list[str]
-    autonomy: str
+
+    # RPG progression
+    level: str = "junior"
+    xp: int = 0
+
+    # Capabilities
+    skills: list[str] = field(default_factory=list)
+    tools: list[str] = field(default_factory=list)
+    autonomy: str = "supervised"
+
+    # Model configuration
+    system_prompt: str = ""
+    model_provider: str = "anthropic"
+    model_name: str = "claude-haiku-4-5-20251001"
+    model_base_url: str | None = None
+
+    # Free-text personality (DEC-019) — LLM-interpreted at runtime
+    traits: str = ""  # tone, communication style, persona voice
+    dispositions: str = ""  # cautiousness, creativity bias, risk tolerance
+    guidelines: str = ""  # behavioural rules, constraints, preferences
+
+    # DB identity (None before first persist)
+    id: int | None = None
 
 
-def load_agent(path: Path) -> AgentDefinition:
-    """Load a single agent definition from a YAML file."""
-    data: dict[str, Any] = yaml.safe_load(path.read_text())
+def validate_agent_data(data: dict[str, Any]) -> list[str]:
+    """Validate raw agent data dict. Returns a list of error strings (empty = valid)."""
+    errors: list[str] = []
+    for required in ("name", "role", "goal"):
+        if not data.get(required):
+            errors.append(f"Missing required field: {required}")
+    level = data.get("level", "junior")
+    if level not in VALID_LEVELS:
+        errors.append(f"Invalid level '{level}', must be one of {VALID_LEVELS}")
+    autonomy = data.get("autonomy", "supervised")
+    if autonomy not in VALID_AUTONOMY:
+        errors.append(f"Invalid autonomy '{autonomy}', must be one of {VALID_AUTONOMY}")
+    xp = data.get("xp", 0)
+    if not isinstance(xp, int) or xp < 0:
+        errors.append(f"xp must be a non-negative integer, got {xp!r}")
+    return errors
+
+
+def parse_agent_yaml(data: dict[str, Any]) -> AgentDefinition:
+    """Parse a raw YAML dict into an AgentDefinition (no DB id)."""
     model: dict[str, str] = data.get("model", {})
     return AgentDefinition(
         name=data["name"],
@@ -42,7 +79,92 @@ def load_agent(path: Path) -> AgentDefinition:
         model_base_url=model.get("base_url") or None,
         tools=data.get("tools", []),
         autonomy=data.get("autonomy", "supervised"),
+        traits=data.get("traits", ""),
+        dispositions=data.get("dispositions", ""),
+        guidelines=data.get("guidelines", ""),
     )
+
+
+def agent_to_yaml(agent: AgentDefinition) -> str:
+    """Serialize an AgentDefinition to a YAML string (for export)."""
+    d: dict[str, Any] = {
+        "name": agent.name,
+        "role": agent.role,
+        "level": agent.level,
+        "xp": agent.xp,
+        "goal": agent.goal,
+        "skills": agent.skills,
+        "system_prompt": agent.system_prompt,
+        "model": {
+            "provider": agent.model_provider,
+            "model": agent.model_name,
+        },
+        "tools": agent.tools,
+        "autonomy": agent.autonomy,
+    }
+    if agent.model_base_url:
+        d["model"]["base_url"] = agent.model_base_url
+    if agent.traits:
+        d["traits"] = agent.traits
+    if agent.dispositions:
+        d["dispositions"] = agent.dispositions
+    if agent.guidelines:
+        d["guidelines"] = agent.guidelines
+    return yaml.dump(d, default_flow_style=False, sort_keys=False)
+
+
+def agent_to_db_row(agent: AgentDefinition) -> dict[str, Any]:
+    """Convert an AgentDefinition to a dict suitable for DB insertion."""
+    return {
+        "name": agent.name,
+        "role": agent.role,
+        "goal": agent.goal,
+        "level": agent.level,
+        "xp": agent.xp,
+        "skills": json.dumps(agent.skills),
+        "tools": json.dumps(agent.tools),
+        "autonomy": agent.autonomy,
+        "system_prompt": agent.system_prompt,
+        "model_provider": agent.model_provider,
+        "model_name": agent.model_name,
+        "model_base_url": agent.model_base_url,
+        "traits": agent.traits,
+        "dispositions": agent.dispositions,
+        "guidelines": agent.guidelines,
+    }
+
+
+def agent_from_db_row(row: Any) -> AgentDefinition:
+    """Construct an AgentDefinition from a sqlite3.Row."""
+    return AgentDefinition(
+        id=row["id"],
+        name=row["name"],
+        role=row["role"],
+        goal=row["goal"],
+        level=row["level"],
+        xp=row["xp"],
+        skills=json.loads(row["skills"]),
+        tools=json.loads(row["tools"]),
+        autonomy=row["autonomy"],
+        system_prompt=row["system_prompt"],
+        model_provider=row["model_provider"],
+        model_name=row["model_name"],
+        model_base_url=row["model_base_url"],
+        traits=row["traits"],
+        dispositions=row["dispositions"],
+        guidelines=row["guidelines"],
+    )
+
+
+# ---------------------------------------------------------------------------
+# Legacy YAML file loaders (used for import / seeding)
+# ---------------------------------------------------------------------------
+
+
+def load_agent(path: Path) -> AgentDefinition:
+    """Load a single agent definition from a YAML file."""
+    data: dict[str, Any] = yaml.safe_load(path.read_text())
+    return parse_agent_yaml(data)
 
 
 def load_all_agents(agents_dir: Path | None = None) -> dict[str, AgentDefinition]:

@@ -1,8 +1,17 @@
-"""Tests for the agent definition loader."""
+"""Tests for the agent definition loader, validation, and export."""
 
 from pathlib import Path
 
-from kaits.agents import AgentDefinition, load_agent, load_all_agents
+import yaml
+
+from kaits.agents import (
+    AgentDefinition,
+    agent_to_yaml,
+    load_agent,
+    load_all_agents,
+    parse_agent_yaml,
+    validate_agent_data,
+)
 
 
 def test_load_agent_full_yaml(tmp_agents_dir: Path):
@@ -73,3 +82,79 @@ def test_load_real_agent_files():
         assert agent.name
         assert agent.role
         assert agent.goal
+
+
+# ---------------------------------------------------------------------------
+# Validation
+# ---------------------------------------------------------------------------
+
+
+class TestValidateAgentData:
+    def test_valid_data_no_errors(self):
+        errors = validate_agent_data({"name": "a", "role": "R", "goal": "G"})
+        assert errors == []
+
+    def test_missing_required_fields(self):
+        errors = validate_agent_data({})
+        assert len(errors) == 3
+        assert any("name" in e for e in errors)
+        assert any("role" in e for e in errors)
+        assert any("goal" in e for e in errors)
+
+    def test_invalid_level(self):
+        errors = validate_agent_data({"name": "a", "role": "R", "goal": "G", "level": "god"})
+        assert any("level" in e for e in errors)
+
+    def test_invalid_autonomy(self):
+        errors = validate_agent_data({"name": "a", "role": "R", "goal": "G", "autonomy": "rogue"})
+        assert any("autonomy" in e for e in errors)
+
+    def test_negative_xp(self):
+        errors = validate_agent_data({"name": "a", "role": "R", "goal": "G", "xp": -1})
+        assert any("xp" in e for e in errors)
+
+
+# ---------------------------------------------------------------------------
+# YAML export / round-trip
+# ---------------------------------------------------------------------------
+
+
+class TestAgentToYaml:
+    def test_round_trip(self):
+        agent = AgentDefinition(name="bot", role="Bot", goal="Be a bot.")
+        yaml_str = agent_to_yaml(agent)
+        data = yaml.safe_load(yaml_str)
+        restored = parse_agent_yaml(data)
+        assert restored.name == agent.name
+        assert restored.role == agent.role
+        assert restored.goal == agent.goal
+        assert restored.level == agent.level
+        assert restored.model_provider == agent.model_provider
+
+    def test_includes_personality_fields(self):
+        agent = AgentDefinition(
+            name="bot", role="Bot", goal="G",
+            traits="calm", dispositions="careful", guidelines="be nice",
+        )
+        yaml_str = agent_to_yaml(agent)
+        data = yaml.safe_load(yaml_str)
+        assert data["traits"] == "calm"
+        assert data["dispositions"] == "careful"
+        assert data["guidelines"] == "be nice"
+
+    def test_omits_empty_personality_fields(self):
+        agent = AgentDefinition(name="bot", role="Bot", goal="G")
+        yaml_str = agent_to_yaml(agent)
+        data = yaml.safe_load(yaml_str)
+        assert "traits" not in data
+        assert "dispositions" not in data
+        assert "guidelines" not in data
+
+    def test_includes_base_url_when_set(self):
+        agent = AgentDefinition(
+            name="bot", role="Bot", goal="G",
+            model_base_url="http://localhost:11434",
+        )
+        yaml_str = agent_to_yaml(agent)
+        data = yaml.safe_load(yaml_str)
+        assert data["model"]["base_url"] == "http://localhost:11434"

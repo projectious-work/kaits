@@ -29,7 +29,7 @@ Single source of truth for all tasks across all projects at projectious.work. Ea
 | BACK-021 | kaits: Task model and PM agent intake | Todo | Developer | PROJ-001 | Medium | 2026-03-12 |
 | BACK-022 | kaits: Hierarchical task tree (parent/child decomposition) | Todo | Developer | PROJ-001 | Medium | 2026-03-12 |
 | BACK-023 | kaits: Agent-to-agent handoff (structured format) | Todo | Developer | PROJ-001 | Medium | 2026-03-12 |
-| BACK-024 | kaits: Agent data model — DB-authoritative state with YAML export/import + validation (DEC-019) | Todo | Developer | PROJ-001 | High | 2026-03-13 |
+| BACK-024 | kaits: Agent data model — DB-authoritative state with YAML export/import + validation (DEC-019) | Done | Developer | PROJ-001 | High | 2026-03-13 |
 | BACK-025 | kaits: XP/leveling engine — progression curves, stat gating, milestone promotions (DEC-019) | Todo | Developer | PROJ-001 | Medium | 2026-03-13 |
 | BACK-026 | kaits: Skill tree visualization — role-based trees with unlock/lock states (DEC-019) | Todo | Developer | PROJ-001 | Medium | 2026-03-13 |
 | BACK-027 | kaits: Company simulation design spike — departments, process templates, org chart (DEC-020) | Todo | Researcher | PROJ-001 | Low | 2026-03-13 |
@@ -45,8 +45,8 @@ Single source of truth for all tasks across all projects at projectious.work. Ea
 - BACK-017 completed — SQLite persistence with write-through cache (DEC-018).
 - BACK-018 completed 2026-03-13 — provider abstraction with Anthropic (SDK) + OpenAI-compatible (httpx SSE) support, 17 provider tests.
 - BACK-019 redefined 2026-03-13: was "YAML agent editor", now "guided character creator" per DEC-019. Includes RPG progression-gated structured attributes + free-text personality fields (LLM-interpreted traits, dispositions, behavioral guidelines).
-- BACK-024 is a prerequisite for BACK-019: the agent data model must move from YAML-as-source-of-truth to DB-authoritative with YAML as validated export/import.
+- BACK-024 completed 2026-03-13 — DB-authoritative agent model with agents table, CRUD, YAML seed/export/import, validation, personality fields (traits, dispositions, guidelines). Consolidated ChatState lazy-init into on_load. 20 new tests.
 - BACK-025 and BACK-026 extend the RPG system (DEC-015, DEC-019): XP engine and skill tree visualization.
 - BACK-027 is a Phase 3+ design spike for the company simulation vision (DEC-020). Low priority — informing architecture, not blocking current work.
 - BACK-028 completed 2026-03-13 — Browser-based voice interaction via Web Speech API. Mic button (STT) in chat input, voice toggle (TTS) in chat header. Client-side only, no new Python deps. 5 new tests.
-- Priority order: BACK-024 (agent data model) → BACK-019 (character creator) → BACK-025 (XP engine) → BACK-020 (autonomy) → BACK-021/022 (tasks) → BACK-023 (handoffs) → BACK-026 (skill tree viz) → BACK-027 (company sim spike).
+- Priority order: BACK-019 (character creator) → BACK-025 (XP engine) → BACK-020 (autonomy) → BACK-021/022 (tasks) → BACK-023 (handoffs) → BACK-026 (skill tree viz) → BACK-027 (company sim spike).

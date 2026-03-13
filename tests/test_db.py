@@ -1,6 +1,16 @@
 """Tests for the SQLite persistence layer."""
 
-from kaits.db import init_db, load_histories, save_message
+from kaits.agents import AgentDefinition
+from kaits.db import (
+    delete_agent,
+    init_db,
+    load_agent_by_name,
+    load_all_agents_from_db,
+    load_histories,
+    save_agent,
+    save_message,
+    seed_agents_from_yaml,
+)
 
 
 class TestInitDb:
@@ -84,3 +94,128 @@ class TestLoadHistories:
         histories = load_histories(db)
         assert all(m["content"] == "for a" for m in histories["a"])
         assert all(m["content"] == "for b" for m in histories["b"])
+
+
+def _sample_agent(**overrides: object) -> AgentDefinition:
+    """Create a minimal AgentDefinition with optional field overrides."""
+    defaults = {
+        "name": "test-agent",
+        "role": "Tester",
+        "goal": "Test things.",
+    }
+    defaults.update(overrides)
+    return AgentDefinition(**defaults)  # type: ignore[arg-type]
+
+
+class TestSaveAgent:
+    def test_insert_and_retrieve(self, tmp_path) -> None:
+        db: str = str(tmp_path / "test.db")
+        init_db(db)
+        agent = _sample_agent()
+        agent_id = save_agent(agent, db)
+        assert agent_id > 0
+        loaded = load_agent_by_name("test-agent", db)
+        assert loaded is not None
+        assert loaded.name == "test-agent"
+        assert loaded.role == "Tester"
+        assert loaded.id == agent_id
+
+    def test_upsert_on_conflict(self, tmp_path) -> None:
+        db: str = str(tmp_path / "test.db")
+        init_db(db)
+        save_agent(_sample_agent(role="v1"), db)
+        save_agent(_sample_agent(role="v2"), db)
+        loaded = load_agent_by_name("test-agent", db)
+        assert loaded is not None
+        assert loaded.role == "v2"
+
+    def test_personality_fields_round_trip(self, tmp_path) -> None:
+        db: str = str(tmp_path / "test.db")
+        init_db(db)
+        agent = _sample_agent(
+            traits="calm, analytical",
+            dispositions="cautious, thorough",
+            guidelines="always cite sources",
+        )
+        save_agent(agent, db)
+        loaded = load_agent_by_name("test-agent", db)
+        assert loaded is not None
+        assert loaded.traits == "calm, analytical"
+        assert loaded.dispositions == "cautious, thorough"
+        assert loaded.guidelines == "always cite sources"
+
+    def test_skills_and_tools_json_round_trip(self, tmp_path) -> None:
+        db: str = str(tmp_path / "test.db")
+        init_db(db)
+        agent = _sample_agent(skills=["research", "analysis"], tools=["web_search"])
+        save_agent(agent, db)
+        loaded = load_agent_by_name("test-agent", db)
+        assert loaded is not None
+        assert loaded.skills == ["research", "analysis"]
+        assert loaded.tools == ["web_search"]
+
+
+class TestLoadAllAgentsFromDb:
+    def test_empty_db_returns_empty_dict(self, tmp_path) -> None:
+        db: str = str(tmp_path / "test.db")
+        init_db(db)
+        assert load_all_agents_from_db(db) == {}
+
+    def test_returns_all_agents_keyed_by_name(self, tmp_path) -> None:
+        db: str = str(tmp_path / "test.db")
+        init_db(db)
+        save_agent(_sample_agent(name="alpha"), db)
+        save_agent(_sample_agent(name="bravo"), db)
+        agents = load_all_agents_from_db(db)
+        assert len(agents) == 2
+        assert "alpha" in agents
+        assert "bravo" in agents
+
+
+class TestDeleteAgent:
+    def test_deletes_existing_agent(self, tmp_path) -> None:
+        db: str = str(tmp_path / "test.db")
+        init_db(db)
+        save_agent(_sample_agent(), db)
+        assert delete_agent("test-agent", db) is True
+        assert load_agent_by_name("test-agent", db) is None
+
+    def test_returns_false_for_missing_agent(self, tmp_path) -> None:
+        db: str = str(tmp_path / "test.db")
+        init_db(db)
+        assert delete_agent("nonexistent", db) is False
+
+
+class TestLoadAgentByName:
+    def test_returns_none_for_missing(self, tmp_path) -> None:
+        db: str = str(tmp_path / "test.db")
+        init_db(db)
+        assert load_agent_by_name("ghost", db) is None
+
+
+class TestSeedAgentsFromYaml:
+    def test_seeds_empty_db(self, tmp_path) -> None:
+        db: str = str(tmp_path / "test.db")
+        init_db(db)
+        # Create a minimal YAML agents dir
+        agents_dir = tmp_path / "agents"
+        agents_dir.mkdir()
+        (agents_dir / "bot.yaml").write_text(
+            "name: bot\nrole: Bot\ngoal: Be a bot.\nskills: []\n"
+        )
+        count = seed_agents_from_yaml(db, agents_dir)
+        assert count == 1
+        assert load_agent_by_name("bot", db) is not None
+
+    def test_skips_when_agents_exist(self, tmp_path) -> None:
+        db: str = str(tmp_path / "test.db")
+        init_db(db)
+        save_agent(_sample_agent(), db)
+        agents_dir = tmp_path / "agents"
+        agents_dir.mkdir()
+        (agents_dir / "bot.yaml").write_text(
+            "name: bot\nrole: Bot\ngoal: Be a bot.\nskills: []\n"
+        )
+        count = seed_agents_from_yaml(db, agents_dir)
+        assert count == 0
+        assert load_agent_by_name("bot", db) is None
