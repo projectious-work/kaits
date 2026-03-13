@@ -66,6 +66,10 @@ RUN apt-get update && \
         python3-pip \
         python3-venv \
         unzip \
+        pulseaudio-utils \
+        libpulse0 \
+        libasound2-plugins \
+        sox \
     && sed -i '/en_US.UTF-8/s/^# //g' /etc/locale.gen \
     && locale-gen \
     && ln -snf /usr/share/zoneinfo/${TZ} /etc/localtime \

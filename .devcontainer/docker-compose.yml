@@ -15,6 +15,18 @@ services:
         source: ${WORKSPACE_DIR:-..}
         target: /workspace
 
+      # ── Audio Bridging for Claude Voice Support ───────────────────────────────────────────────────
+      # Uses TCP to reach PulseAudio on the macOS host.
+      # Install pulseaudio with:
+      #   brew install pulseaudio
+      # Start PulseAudio on the host with:
+      #   pulseaudio --load=module-native-protocol-tcp auth-ip-acl=0.0.0.0/0 auth-anonymous=1 port=4714 --exit-idle-time=-1 --daemon
+
+      - type: bind
+        source: ${HOST_ROOT:-../.root}/.asoundrc
+        target: /root/.asoundrc
+        read_only: true
+
       # ── Persisted configuration (all live under .root/ on the host) ───────
       # Paths are relative to the docker-compose.yml location (.devcontainer/),
       # so the default ../.root resolves to .root/ in the project root — matching
@@ -52,6 +64,10 @@ services:
       - TERM=xterm-256color
       # Tell git to look for its config in XDG location (matches mount above)
       - GIT_CONFIG_GLOBAL=/root/.config/git/config
+      # --- Audio Config ---
+      - PULSE_SERVER=tcp:host.docker.internal:4714
+      - AUDIODRIVER=pulseaudio
+
     working_dir: /workspace
 
 volumes: {}
