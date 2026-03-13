@@ -7,8 +7,8 @@ from typing import Any
 
 import reflex as rx
 
-from kaits.agents import AgentDefinition, load_all_agents
-from kaits.db import init_db, load_histories, save_message
+from kaits.agents import AgentDefinition
+from kaits.db import init_db, load_all_agents_from_db, load_histories, save_message, seed_agents_from_yaml
 from kaits.providers import ProviderError, get_provider
 
 logger = logging.getLogger(__name__)
@@ -56,8 +56,6 @@ class ChatState(rx.State):
     @rx.var
     def agents_list(self) -> list[dict[str, str]]:
         """All agent definitions as serialisable dicts for the UI."""
-        if not self._agents:
-            self._agents = load_all_agents()
         return [
             {
                 "name": a.name,
@@ -75,8 +73,6 @@ class ChatState(rx.State):
     @rx.var
     def current_agent_def(self) -> dict[str, str]:
         """The current agent's definition as a serialisable dict."""
-        if not self._agents:
-            self._agents = load_all_agents()
         agent = self._agents.get(self.current_agent)
         if agent is None:
             return {
@@ -104,8 +100,10 @@ class ChatState(rx.State):
         return self.histories.get(self.current_agent, [])
 
     async def on_load(self) -> None:
-        """Load persisted histories from DB on page load."""
+        """Initialise DB, seed agents from YAML if needed, and load state."""
         await asyncio.to_thread(init_db, self._db_path)
+        await asyncio.to_thread(seed_agents_from_yaml, self._db_path)
+        self._agents = await asyncio.to_thread(load_all_agents_from_db, self._db_path)
         self.histories = await asyncio.to_thread(load_histories, self._db_path)
 
     def select_agent(self, agent_name: str) -> None:
@@ -135,10 +133,6 @@ class ChatState(rx.State):
         message = str(form_data.get("message", "")).strip()
         if not message or self.processing:
             return
-
-        # Ensure agents are loaded
-        if not self._agents:
-            self._agents = load_all_agents()
 
         agent = self._agents.get(self.current_agent)
         if agent is None:
