@@ -827,3 +827,262 @@ a custom pod lifecycle.
 
 *Report compiled from training knowledge (cutoff ~mid 2025), supplemented with
 live web research (March 2026). See §8 for remaining gaps.*
+
+---
+
+## 10. Competitive Landscape: RPG + Agent Orchestration + Company Simulation (March 2026)
+
+### 10.1 Core Finding: kaits Has No Direct Competitor
+
+No existing product combines AI agent orchestration with RPG progression and
+company simulation. The space splits cleanly into non-overlapping camps:
+
+| Category | Examples | What They Do | What's Missing |
+|---|---|---|---|
+| Multi-agent frameworks | MetaGPT, ChatDev 2.0, CrewAI | Role-based agent teams doing real work | Zero gamification, no progression, no org modeling |
+| Gamified productivity | MainQuest, Habitica, Focumon | RPG mechanics for personal habits/tasks | Zero AI agent orchestration |
+| Company digital twins | Viven AI ($35M), Simile ($100M) | Mirror real employees for knowledge retrieval | Infrastructure, not orchestration or game |
+| Business sim games | Virtonomics, Software Inc. | Entertaining company simulations | Fictional output, no real AI agents |
+| Serious games / agile sims | ScrumTale, SimAgile, Playing Lean | Teach agile/management through simulation | Physical/facilitated, no AI-driven NPCs, not production systems |
+| AI training sims | Mursion, Virti, Blueline, Abilitie | LLM-powered interpersonal roleplay for training | Training purpose, not real production |
+
+**kaits is the first product where AI agents produce real output, organized as a
+real company, with an RPG game layer as the management UX.**
+
+### 10.2 Important Framing: kaits Is NOT a Training Tool
+
+The research into serious games and training simulations is valuable for *design
+patterns* — how to model organizational dynamics, how to create engaging decision
+loops, how to visualize systemic effects. But kaits's purpose is fundamentally
+different:
+
+| Dimension | Training Simulation | kaits |
+|---|---|---|
+| **Purpose** | Learn about running a company | Actually run a company |
+| **Output** | Learning outcomes, debrief reports | Real digital deliverables |
+| **Agents** | NPCs with scripted behaviors | AI agents doing real work |
+| **Game layer** | The product IS the game | Game is the management UX |
+| **What-if scenarios** | Core mode (play, learn, reset) | Emergent capability (fork state, try configs) |
+| **Participants** | Learners practicing in a safe space | Humans + AI agents producing together |
+| **Progression** | Pedagogical (learner improves) | Operational (agents level up, unlock capabilities) |
+
+The game metaphor exists to make managing AI agent teams **engaging and intuitive**
+for human participants — not to teach them something. When a user levels up an
+agent, they're configuring a real production system. When they design a department,
+they're creating a real organizational unit that routes real work.
+
+The what-if capability is a natural consequence of having AI agents: you can fork
+the organizational state, simulate alternative configurations, and compare
+outcomes. This is a feature, not the purpose.
+
+### 10.3 Relevant Products in Detail
+
+**Multi-agent frameworks (closest functional competitors):**
+
+- **MetaGPT** — Simulates a software company (PM, Architect, Engineer, QA) following SOPs. Pure workflow orchestration. No progression, no game layer.
+- **ChatDev 2.0 (Jan 2026)** — Evolved from a rigid virtual company metaphor into a flexible multi-agent orchestrator. Notably *abandoned* the company metaphor in v2 for flexibility. kaits goes the opposite direction — doubling down on the company metaphor with game mechanics.
+- **CrewAI** — Role-based crews with hierarchical process. 30% efficiency gains reported vs single-agent. No game mechanics, no persistence.
+- **AutoGen** — Conversational/adaptive. Less structured than CrewAI.
+
+**Company digital twins (adjacent market):**
+
+- **Viven AI ($35M, Oct 2025)** — Creates "digital twins" of real employees trained on their decisions and communications. Colleagues query a person's twin when unavailable. "Team-level twins" combine department knowledge. Deployed at Genpact, Josh Bersin Company. Solves knowledge access, not orchestration.
+- **Simile ($100M, Feb 2026)** — Digital twin startup focused on predicting what real people will do and why. Less public detail.
+- **TheAgentCompany (CMU, Dec 2024)** — Benchmark simulating a software company with 175 tasks across HR/engineering/PM/finance. Best agent completes only 30% autonomously. Useful as validation benchmark for kaits.
+
+**Academic / research references:**
+
+- **VirT-Lab (Oct 2025)** — Interactive 2D simulations of team dynamics with LLM agents. Configurable roles, emergent coordination. Acknowledges agents still struggle with social constructs.
+- **Stanford Smallville (2023, still influential)** — 25-agent town simulation. Key insight: short biographies + LLM + memory/reflection = emergent believable social behavior.
+- **SimsChat** — Persona-driven agent framework inspired by The Sims. Orthogonal attribute system (personality + profession) realized via specialized modules.
+
+**Gamified productivity (adjacent UX):**
+
+- **MainQuest** — Dynamic weekly story progression, community bosses, ADHD-friendly. Goes beyond badges but is personal habit tracking.
+- **Codecks** — Project management for game dev using collectible card UX. Task cards look like game cards.
+
+### 10.4 Market Sizing
+
+- Agentic AI market: **$7.6B in 2025**, projected $196.6B by 2034 (43.8% CAGR)
+- AI training simulation market: $500M in 2025, projected $1.9B by 2031
+- Gartner: 40% of enterprise AI projects will use multi-agent architectures by 2027
+- 57% of companies already running AI agents in production (2026)
+
+---
+
+## 11. RPG Game Design Patterns for Agent Management UX (March 2026)
+
+### 11.1 Character Creation Model for Agents
+
+Recommended pattern: **Role (class) + Specialization (subclass) + Constrained Point-Buy + Free-Text Personality**
+
+| Step | RPG Analog | kaits Implementation |
+|---|---|---|
+| Choose Role | Class (Fighter/Mage) | Developer, PM, Researcher, Coach, etc. |
+| Choose Specialization | Subclass (Champion/Battlemaster) | Frontend Dev, Backend Dev, DevOps, etc. |
+| Allocate Stats | Point-buy with budget | Distribute N points (budget = f(level)) across reasoning, speed, precision, creativity |
+| Select Equipment | Weapon/armor slots | Tools + prompt templates, limited by level |
+| Define Personality | — (RPG limitation) | Free-text traits, tone, dispositions — LLM-interpreted at runtime |
+| Review & Create | Character sheet preview | Summary view before creation |
+
+The free-text personality layer is kaits's key innovation over traditional RPG
+systems. RPGs were limited to numeric stats because algorithms can only process
+structured data. LLMs can interpret "cautious and analytical, prefers citing
+sources, avoids speculation" as actual behavioral guidance. This gives agents
+both mechanical depth (stats gated by progression) and narrative character
+(unconstrained creative expression).
+
+### 11.2 Progression Gating
+
+| Level | Model Gate | Tool Gate | Autonomy Gate | Context Budget |
+|---|---|---|---|---|
+| Junior | Haiku only | 2-3 tools max | Supervised only | 4K tokens |
+| Mid | Sonnet unlocked | Standard tool set | Guided available | 16K tokens |
+| Senior | Opus available | Advanced tools | Autonomous available | 64K tokens |
+| Principal | All models | Unlimited tools | Full autonomy default | 200K tokens |
+
+**Key principle:** Gates must feel like *unlocks*, not restrictions. Frame leveling
+as "your agent just unlocked Opus access!" not "your agent was previously
+restricted from Opus."
+
+### 11.3 XP and Progression
+
+- **Granular XP** for continuous feedback (every task moves the bar)
+- **Quality-weighted rewards:** high quality = 20 XP, mediocre = 10 XP, failed = 0-2 XP
+- **Milestone promotions** for major tier jumps — human reviews agent track record before Mid→Senior and Senior→Principal
+- **XP curve:** geometric (Junior→Mid: 500 XP, Mid→Senior: 2000 XP, Senior→Principal: 10000 XP)
+
+### 11.4 Anti-Bypass Mechanics (YAML vs. Progression)
+
+- **Database is source of truth**, not YAML
+- YAML is an **export/import format** — validated against progression rules on import
+- Inflated values are rejected with specific error messages
+- All derived stats (context budget, retry limit) are **computed**, never stored in editable config
+- Stat caps per level, total budget = f(level)
+
+### 11.5 Team Composition as First-Class Concept
+
+| RPG Role | kaits Agent Role | Function |
+|---|---|---|
+| Tank | PM | Absorbs complexity — structures raw intent into actionable tasks |
+| Healer | Coach / QA | Sustains quality — reviews output, catches errors |
+| DPS | Developer / Researcher / Writer | Production — does the actual work |
+| Support | Coordinator / Facilitator | Enhances others — context, handoffs, prompts |
+
+**Synergy bonuses** for well-composed teams (e.g., PM + Developer = structured
+handoff bonus). **Party composition advisor** showing gaps and recommendations.
+
+### 11.6 Reference Games
+
+| Game | Study For | Key Mechanism |
+|---|---|---|
+| D&D 5e | Character creation flow, stat system | 6 stats + proficiency + class features per level |
+| Baldur's Gate 3 | Modern character creation UX | Step-by-step wizard with previews and defaults |
+| World of Warcraft | Progression gating, party roles | Level-gated abilities + talent trees |
+| Path of Exile | Skill trees, build diversity | Massive passive tree with constraints |
+| Final Fantasy (job systems) | Role switching, mastery | Learn abilities from jobs, keep when switching |
+| Fire Emblem | Team synergy | Support bonds = stat bonuses for agents who work together |
+| Chrono Trigger | Combo abilities | Specific party compositions unlock unique dual/triple techs |
+| Civilization | Tech trees | Prerequisites create natural ordering; strategic branching |
+
+---
+
+## 12. Organizational Design Patterns from Simulation Games (March 2026)
+
+### 12.1 Patterns Applicable to kaits (as a Real Production System)
+
+These patterns are borrowed from simulation games and serious games, but applied
+to kaits as a **real company operating system**, not as training exercises.
+
+| Pattern | Source | kaits Application (Production) |
+|---|---|---|
+| Department as named agent group | Startup Company | Real organizational unit with lead, members, shared purpose, routing real work |
+| Sequential process pipeline | Factorio, Capitalism | Real agent workflow templates (input → stages → output) producing real deliverables |
+| Resource budget as constraint | All tycoon games | Real API cost budget — actual money at stake, creates genuine strategic decisions |
+| Emergent behavior from rules | Dwarf Fortress, ABM | Define agent roles/rules; real organizational dynamics emerge from real work |
+| Visual pipeline editor | Process mining (Celonis) | Dashboard showing real agent workflows with real bottleneck highlighting |
+| Automated debrief reports | Capsim | Post-sprint analytics showing real decision impacts across the organization |
+| What-if scenario forking | Digital twin (industry) | Fork organizational state, simulate alt configs, compare projected outcomes |
+| Network propagation | Harvard Change Mgmt Sim | Model how changes propagate through real organizational structure |
+| Emotional/dispositional modeling | SysTeamsChange | Free-text agent dispositions (cautiousness, boldness) affecting real behavior |
+
+### 12.2 Serious Games — Design Patterns Worth Borrowing
+
+These products are training tools, but their *mechanics* inform how kaits models
+organizational dynamics in production:
+
+**Organizational simulation mechanics:**
+- **Beer Game (MIT)** — The bullwhip effect: local rational decisions create system-wide chaos. kaits should surface similar emergent effects in its real org.
+- **Friday Night at the ER** — Event cards creating realistic disruptions + interdependence between departments. kaits could model real disruptions and cross-team dependencies.
+- **SimulTrain** — Multimedia interruptions (emails, calls) creating realistic cognitive load. Relevant to how kaits surfaces notifications and events to human participants.
+- **Harvard Change Mgmt Sim** — Resource-constrained influence model with network propagation. Can't do everything; must sequence and prioritize.
+
+**Agile-specific mechanics:**
+- **ScrumTale** — Scrum ceremonies with creative output; extensible by trainers. The ceremony structure maps to how kaits could structure real sprint workflows.
+- **Kanban Pizza Game (agile42)** — Progression from messy existing process to Kanban. Mirrors real transformation journeys.
+- **SimAgile** — Digital Scrum Master roleplay with team dynamics and coaching challenges. Closest to what kaits does, but single-player and not production.
+- **Playing Lean** — "Crossing the chasm" as win condition. Ties business strategy theory to measurable outcomes.
+
+**AI-enhanced training products (adjacent market, not competitors):**
+- **Blueline / BluEQ** — Systems thinking + AI characters, client-specific LLM customization. Closest design philosophy to kaits's vision.
+- **Abilitie** — AI chat for managing simulated direct reports. Principle: "technology subservient to the learning."
+- **Mursion** — Hybrid human+AI for interpersonal scenarios. Pragmatic tiered approach.
+- **Virti** — Speech-to-speech AI interaction, no-code scenario builder, cross-industry.
+- **Anthropos** — 60,000+ skill taxonomy, 300+ simulations, dual-use for hiring and training.
+
+**Market gap kaits fills:** No AI-powered system models organizational dynamics at
+the macro level using LLMs. Existing AI sims focus on interpersonal roleplay
+(1-on-1 conversations). kaits models the *organization* — departments, processes,
+team composition, and emergent systemic effects — with real AI agents doing real work.
+
+### 12.3 Phased Approach
+
+1. **Phase 1-2:** Strengthen RPG core — character creator, XP engine, skill trees, level-gated capabilities
+2. **Phase 3:** Add organizational layer — departments, process templates, org chart view, team synergy mechanics
+3. **Phase 4+:** What-if simulation — fork organizational state, compare configurations, scenario planning. Digital twin mode for users modeling real companies.
+
+The key constraint: every feature must make agents **more productive**, not just
+more fun. Departments improve task routing. Process templates reduce setup time.
+Synergy mechanics guide better team composition. The game layer is the carrot;
+the productivity gain is the stick.
+
+---
+
+## 13. References (Sections 10-12)
+
+### Competitive Landscape
+- MetaGPT: https://github.com/FoundationAgents/MetaGPT
+- ChatDev 2.0: https://github.com/OpenBMB/ChatDev
+- CrewAI: https://crewai.com/
+- TheAgentCompany: https://github.com/TheAgentCompany/TheAgentCompany
+- Viven AI: https://techcrunch.com/2025/10/15/eightfold-co-founders-raise-35m-for-viven-an-ai-digital-twin-startup-for-querying-unavailable-coworkers/
+- VirT-Lab: https://arxiv.org/abs/2510.08242
+- SimsChat: https://arxiv.org/abs/2406.17962
+- MainQuest: https://www.mainquest.net/
+- Codecks: https://www.codecks.io/
+- Octalysis Framework: https://yukaichou.com/gamification-examples/octalysis-complete-gamification-framework/
+
+### Serious Games & Training Simulations
+- Capsim: https://www.capsim.com/
+- Celemi: https://celemi.com/
+- Forio: https://forio.com/
+- Virtonomics: https://virtonomics.com/
+- ScrumTale: https://scrumtale.com/
+- agile42 games: https://www.agile42.com/
+- SimAgile: https://simulationpl.com/training-simulations/agile-game/
+- Playing Lean: https://wordpress.playinglean.com/
+- LEGO Serious Play: https://www.lego.com/en-us/themes/serious-play/
+- Beer Game: https://mitsloan.mit.edu/teaching-resources-library/mit-sloan-beer-game-online
+- Friday Night at the ER: https://fridaynightattheer.com/
+- SimulTrain: https://www.simultrain.swiss/
+- Harvard Change Mgmt Sim: https://www.hbs.edu/faculty/Pages/item.aspx?num=42275
+- SysTeamsChange: https://www.systeams-change.com/en/
+- Mursion: https://www.mursion.com/
+- Virti: https://www.virti.com/
+- Blueline / BluEQ: https://bluelinesims.com/
+- Abilitie: https://www.abilitie.com/
+- Anthropos: https://anthropos.work/
+
+*Sections 10-12 compiled from live web research, March 2026. Training knowledge
+supplemented with WebSearch results across AI agent orchestration, gamification,
+company simulation, serious games, and agile transformation domains.*
