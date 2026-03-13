@@ -79,12 +79,36 @@ Record all significant decisions in `context/DECISIONS.md` using the `DEC-NNN` f
 
 ## Branching Strategy
 
-- **`main`** is the stable trunk. All work merges back to main.
-- **Feature branches** per backlog item: `back-NNN/short-description` (e.g., `back-003/website-mvp`).
-- Feature branch work happens in **worktrees** (`git worktree add` into `/workspace/.worktrees/`), keeping the main working tree clean.
+- **`main`** is the stable trunk. Only chore/docs/infra commits and merge commits go directly on main. **No feature work on main.**
+- **Every backlog item (BACK-NNN) gets a feature branch:** `back-NNN/short-description` (e.g., `back-018/multi-model-support`).
+
+### Workflow
+
+1. **Create the branch and worktree** from main:
+   ```bash
+   git worktree add /workspace/.worktrees/back-NNN-short-desc -b back-NNN/short-description
+   ```
+   The `/workspace/.worktrees/` directory is gitignored. This keeps the main working tree clean for reviews and chores.
+2. **Do all feature work** (code, tests, docs) in the worktree on the feature branch.
+3. **Run `poe check` and `poe test`** on the feature branch before requesting review.
+4. **PM or Coach** verifies acceptance criteria and merges to main.
+5. **Clean up** after merge:
+   ```bash
+   git worktree remove /workspace/.worktrees/back-NNN-short-desc
+   git branch -d back-NNN/short-description
+   ```
+
+### What goes directly on main
+
+- `chore:` commits (CI, tooling, devcontainer, dependency bumps)
+- `docs:` commits (context file updates, standup records)
+- Merge commits from completed feature branches
+
+### Rules
+
 - **Merge commits** (no squash) preserve full history. Merge commit message must reference the `BACK-NNN` ID.
-- **PM or Coach** verifies acceptance criteria and merges to main.
 - **Never force-push to main.**
+- If using Claude Code's `Agent` tool with `isolation: "worktree"`, the tool manages its own worktrees automatically (DEC-017).
 
 ## Commit Convention
 

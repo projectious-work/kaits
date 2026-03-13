@@ -4,6 +4,25 @@ Daily standup records for all projectious.work agents, led by the Coach agent at
 
 ---
 
+## 2026-03-13
+
+### Developer
+- **Yesterday:** Completed BACK-017 (conversation persistence via SQLite — db module, write-through cache, tests, DEC-018). Started BACK-018 (multi-model support) — created provider abstraction (`kaits/providers.py`), Anthropic + OpenAI-compatible implementations via httpx, updated ChatState and AgentDefinition.
+- **Today:** Finish BACK-018 — commit to feature branch, lint/test pass, close out.
+- **Blockers:** None
+
+### PM (acting)
+- **Yesterday:** Recorded DEC-018, marked BACK-017 Done, added Phase 1 backlog items (BACK-017 to BACK-023).
+- **Today:** Review and accept BACK-018 when ready.
+- **Blockers:** None
+
+### Coach
+- **Yesterday:** —
+- **Today:** Standup recorded. Flagged uncommitted BACK-018 work on main — should move to feature branch per branching strategy. Velocity strong, no staleness, backlog healthy (17 Done, 6 Todo).
+- **Blockers:** None
+
+---
+
 ## 2026-03-12
 
 ### Developer
