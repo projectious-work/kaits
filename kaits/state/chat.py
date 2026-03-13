@@ -1,6 +1,7 @@
 """Chat state — manages conversations with agents."""
 
 import asyncio
+import json
 import logging
 from typing import Any
 
@@ -11,6 +12,23 @@ from kaits.db import init_db, load_histories, save_message
 from kaits.providers import ProviderError, get_provider
 
 logger = logging.getLogger(__name__)
+
+# JavaScript for browser-based speech recognition (Web Speech API).
+# Returns a Promise that resolves with the transcript string on success,
+# or empty string on error/no-support.  Used via rx.call_script().
+_STT_JS = """
+new Promise((resolve) => {
+    const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!SR) { resolve(''); return; }
+    const rec = new SR();
+    rec.lang = 'en-US';
+    rec.interimResults = false;
+    rec.onresult = (e) => resolve(e.results[0][0].transcript);
+    rec.onerror = () => resolve('');
+    rec.onend = () => {};
+    rec.start();
+})
+"""
 
 
 class ChatState(rx.State):
@@ -24,6 +42,10 @@ class ChatState(rx.State):
 
     # Whether a response is currently streaming
     processing: bool = False
+
+    # Voice interaction state
+    voice_enabled: bool = False
+    is_listening: bool = False
 
     # Agent definitions (loaded once)
     _agents: dict[str, AgentDefinition] = {}
@@ -90,6 +112,24 @@ class ChatState(rx.State):
         """Switch to a different agent's conversation."""
         self.current_agent = agent_name
 
+    def toggle_voice(self) -> None:
+        """Toggle spoken output (TTS) on or off."""
+        self.voice_enabled = not self.voice_enabled
+
+    def start_listening(self) -> rx.event.EventSpec:
+        """Activate the microphone via the browser Web Speech API."""
+        self.is_listening = True
+        return rx.call_script(_STT_JS, callback=type(self).handle_voice_input)
+
+    async def handle_voice_input(self, transcript: str):
+        """Receive transcript from browser STT and send as a message."""
+        self.is_listening = False
+        if not isinstance(transcript, str) or not transcript.strip():
+            yield
+            return
+        async for val in self.send_message({"message": transcript}):
+            yield val
+
     async def send_message(self, form_data: dict[str, Any]):
         """Send a message to the current agent and stream the response."""
         message = str(form_data.get("message", "")).strip()
@@ -154,3 +194,12 @@ class ChatState(rx.State):
             logger.exception("Failed to persist messages to DB")
 
         self.processing = False
+
+        # Speak the response aloud when voice mode is enabled
+        if self.voice_enabled:
+            response_text = self.histories[self.current_agent][-1]["content"]
+            if response_text and not response_text.startswith("Error:"):
+                yield rx.call_script(
+                    f"window.speechSynthesis && window.speechSynthesis.speak("
+                    f"new SpeechSynthesisUtterance({json.dumps(response_text)}))"
+                )

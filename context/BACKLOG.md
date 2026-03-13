@@ -33,7 +33,7 @@ Single source of truth for all tasks across all projects at projectious.work. Ea
 | BACK-025 | kaits: XP/leveling engine — progression curves, stat gating, milestone promotions (DEC-019) | Todo | Developer | PROJ-001 | Medium | 2026-03-13 |
 | BACK-026 | kaits: Skill tree visualization — role-based trees with unlock/lock states (DEC-019) | Todo | Developer | PROJ-001 | Medium | 2026-03-13 |
 | BACK-027 | kaits: Company simulation design spike — departments, process templates, org chart (DEC-020) | Todo | Researcher | PROJ-001 | Low | 2026-03-13 |
-| BACK-028 | kaits: Voice interaction — speech input and spoken output with agents (DEC-021) | Todo | Developer | PROJ-001 | High | 2026-03-13 |
+| BACK-028 | kaits: Voice interaction — speech input and spoken output with agents (DEC-021) | Done | Developer | PROJ-001 | High | 2026-03-13 |
 
 ## Notes
 
@@ -48,5 +48,5 @@ Single source of truth for all tasks across all projects at projectious.work. Ea
 - BACK-024 is a prerequisite for BACK-019: the agent data model must move from YAML-as-source-of-truth to DB-authoritative with YAML as validated export/import.
 - BACK-025 and BACK-026 extend the RPG system (DEC-015, DEC-019): XP engine and skill tree visualization.
 - BACK-027 is a Phase 3+ design spike for the company simulation vision (DEC-020). Low priority — informing architecture, not blocking current work.
-- BACK-028 added 2026-03-13: Voice interaction is paramount per DEC-021. Speech input + spoken output with agents. Devcontainer audio passthrough already configured. Research Virti's speech-to-speech pattern and browser Web Speech API / WebRTC approaches.
-- Priority order: BACK-028 (voice interaction) → BACK-024 (agent data model) → BACK-019 (character creator) → BACK-025 (XP engine) → BACK-020 (autonomy) → BACK-021/022 (tasks) → BACK-023 (handoffs) → BACK-026 (skill tree viz) → BACK-027 (company sim spike).
+- BACK-028 completed 2026-03-13 — Browser-based voice interaction via Web Speech API. Mic button (STT) in chat input, voice toggle (TTS) in chat header. Client-side only, no new Python deps. 5 new tests.
+- Priority order: BACK-024 (agent data model) → BACK-019 (character creator) → BACK-025 (XP engine) → BACK-020 (autonomy) → BACK-021/022 (tasks) → BACK-023 (handoffs) → BACK-026 (skill tree viz) → BACK-027 (company sim spike).

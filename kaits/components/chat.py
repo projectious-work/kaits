@@ -37,7 +37,7 @@ def chat_messages() -> rx.Component:
 
 
 def chat_input() -> rx.Component:
-    """Message input with send button."""
+    """Message input with send and mic buttons."""
     return rx.form(
         rx.flex(
             rx.input(
@@ -47,6 +47,15 @@ def chat_input() -> rx.Component:
                 flex="1",
                 size="3",
                 disabled=ChatState.processing,
+            ),
+            rx.icon_button(
+                rx.icon(rx.cond(ChatState.is_listening, "mic-off", "mic")),
+                type="button",
+                size="3",
+                variant=rx.cond(ChatState.is_listening, "solid", "soft"),
+                color_scheme=rx.cond(ChatState.is_listening, "red", "gray"),
+                disabled=ChatState.processing,
+                on_click=ChatState.start_listening,
             ),
             rx.button(
                 rx.cond(ChatState.processing, "...", "Send"),
@@ -82,6 +91,20 @@ def chat_panel() -> rx.Component:
                     ChatState.current_agent_def["role"],
                     size="2",
                     color_scheme="gray",
+                ),
+            ),
+            rx.spacer(),
+            rx.tooltip(
+                rx.icon_button(
+                    rx.icon(rx.cond(ChatState.voice_enabled, "volume-2", "volume-x")),
+                    variant=rx.cond(ChatState.voice_enabled, "solid", "ghost"),
+                    size="2",
+                    on_click=ChatState.toggle_voice,
+                ),
+                content=rx.cond(
+                    ChatState.voice_enabled,
+                    "Voice output on",
+                    "Voice output off",
                 ),
             ),
             spacing="3",

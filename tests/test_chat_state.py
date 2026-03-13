@@ -241,6 +241,52 @@ class TestOnLoad:
         assert state.histories == {}
 
 
+class TestVoice:
+    def test_toggle_voice(self):
+        state = _make_state(_default_agents())
+        assert state.voice_enabled is False
+        state.toggle_voice()
+        assert state.voice_enabled is True
+        state.toggle_voice()
+        assert state.voice_enabled is False
+
+    def test_start_listening_sets_flag(self):
+        state = _make_state(_default_agents())
+        assert state.is_listening is False
+        result = state.start_listening()
+        assert state.is_listening is True
+        # Returns an EventSpec (rx.call_script)
+        assert result is not None
+
+    async def test_handle_voice_input_empty_transcript(self):
+        state = _make_state(_default_agents())
+        state.is_listening = True
+        async for _ in state.handle_voice_input(""):
+            pass
+        assert state.is_listening is False
+        assert state.histories == {}
+
+    async def test_handle_voice_input_none_transcript(self):
+        state = _make_state(_default_agents())
+        state.is_listening = True
+        async for _ in state.handle_voice_input(None):
+            pass
+        assert state.is_listening is False
+        assert state.histories == {}
+
+    async def test_handle_voice_input_sends_message(self, mock_anthropic_stream):
+        state = _make_state(_default_agents())
+        state.is_listening = True
+        async for _ in state.handle_voice_input("hello from voice"):
+            pass
+        assert state.is_listening is False
+        msgs = state.histories["assistant"]
+        assert len(msgs) == 2
+        assert msgs[0] == {"role": "user", "content": "hello from voice"}
+        assert msgs[1]["role"] == "assistant"
+        assert msgs[1]["content"] == "Hello from the agent"
+
+
 class TestSendMessagePersistence:
     async def test_persists_user_and_assistant_messages(
         self, mock_anthropic_stream, monkeypatch: pytest.MonkeyPatch, tmp_path: pytest.TempPathFactory
