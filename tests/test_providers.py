@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import json
-from collections.abc import AsyncIterator
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
@@ -16,7 +15,6 @@ from kaits.providers import (
     _parse_sse_line,
     get_provider,
 )
-
 
 # ---------------------------------------------------------------------------
 # _parse_sse_line unit tests
@@ -246,23 +244,43 @@ def _make_sse_response(chunks: list[str], status: int = 200):
     return mock_response
 
 
+def _make_openai_mock(mock_response, stream_side_effect=None):
+    """Build a mock httpx.AsyncClient that works as a nested async context manager.
+
+    Returns (mock_async_client_class, mock_client_instance) so tests can inspect
+    the call args on mock_client_instance.stream.
+    """
+
+    class FakeStreamCtx:
+        async def __aenter__(self):
+            if stream_side_effect:
+                raise stream_side_effect
+            return mock_response
+
+        async def __aexit__(self, *args):
+            pass
+
+    mock_client_instance = MagicMock()
+    mock_client_instance.stream = MagicMock(return_value=FakeStreamCtx())
+
+    class FakeClientCtx:
+        async def __aenter__(self):
+            return mock_client_instance
+
+        async def __aexit__(self, *args):
+            pass
+
+    mock_async_client_cls = MagicMock(return_value=FakeClientCtx())
+    return mock_async_client_cls, mock_client_instance
+
+
 class TestOpenAIProvider:
     async def test_stream_yields_text_chunks(self, monkeypatch: pytest.MonkeyPatch):
         """OpenAIProvider.stream() parses SSE and yields content chunks."""
-        chunks = ["Hello", " there"]
-        mock_response = _make_sse_response(chunks)
+        mock_response = _make_sse_response(["Hello", " there"])
+        mock_cls, _ = _make_openai_mock(mock_response)
 
-        class FakeStreamCtx:
-            async def __aenter__(self):
-                return mock_response
-
-            async def __aexit__(self, *args):
-                pass
-
-        mock_client_instance = MagicMock()
-        mock_client_instance.stream = MagicMock(return_value=FakeStreamCtx())
-
-        with patch("kaits.providers.httpx.AsyncClient", return_value=mock_client_instance):
+        with patch("kaits.providers.httpx.AsyncClient", mock_cls):
             provider = OpenAIProvider()
             result: list[str] = []
             async for chunk in provider.stream(
@@ -277,18 +295,9 @@ class TestOpenAIProvider:
     async def test_stream_sends_system_as_first_message(self, monkeypatch: pytest.MonkeyPatch):
         """System prompt is prepended to messages as a system-role entry."""
         mock_response = _make_sse_response([])
+        mock_cls, mock_client = _make_openai_mock(mock_response)
 
-        class FakeStreamCtx:
-            async def __aenter__(self):
-                return mock_response
-
-            async def __aexit__(self, *args):
-                pass
-
-        mock_client_instance = MagicMock()
-        mock_client_instance.stream = MagicMock(return_value=FakeStreamCtx())
-
-        with patch("kaits.providers.httpx.AsyncClient", return_value=mock_client_instance):
+        with patch("kaits.providers.httpx.AsyncClient", mock_cls):
             provider = OpenAIProvider()
             async for _ in provider.stream(
                 model="gpt-4o",
@@ -297,7 +306,7 @@ class TestOpenAIProvider:
             ):
                 pass
 
-        _, kwargs = mock_client_instance.stream.call_args
+        _, kwargs = mock_client.stream.call_args
         payload = kwargs["json"]
         assert payload["messages"][0] == {"role": "system", "content": "Be concise."}
         assert payload["messages"][1] == {"role": "user", "content": "hello"}
@@ -306,18 +315,9 @@ class TestOpenAIProvider:
     async def test_stream_uses_custom_base_url(self):
         """base_url is used as the endpoint prefix."""
         mock_response = _make_sse_response([])
+        mock_cls, mock_client = _make_openai_mock(mock_response)
 
-        class FakeStreamCtx:
-            async def __aenter__(self):
-                return mock_response
-
-            async def __aexit__(self, *args):
-                pass
-
-        mock_client_instance = MagicMock()
-        mock_client_instance.stream = MagicMock(return_value=FakeStreamCtx())
-
-        with patch("kaits.providers.httpx.AsyncClient", return_value=mock_client_instance):
+        with patch("kaits.providers.httpx.AsyncClient", mock_cls):
             provider = OpenAIProvider(base_url="http://localhost:11434/v1")
             async for _ in provider.stream(
                 model="llama3",
@@ -326,24 +326,15 @@ class TestOpenAIProvider:
             ):
                 pass
 
-        _, kwargs = mock_client_instance.stream.call_args
-        assert kwargs["url"] == "http://localhost:11434/v1/chat/completions"
+        args, _ = mock_client.stream.call_args
+        assert args[1] == "http://localhost:11434/v1/chat/completions"
 
     async def test_stream_raises_provider_error_on_non_200(self):
         """HTTP errors become ProviderError with the status code in the message."""
         mock_response = _make_sse_response([], status=401)
+        mock_cls, _ = _make_openai_mock(mock_response)
 
-        class FakeStreamCtx:
-            async def __aenter__(self):
-                return mock_response
-
-            async def __aexit__(self, *args):
-                pass
-
-        mock_client_instance = MagicMock()
-        mock_client_instance.stream = MagicMock(return_value=FakeStreamCtx())
-
-        with patch("kaits.providers.httpx.AsyncClient", return_value=mock_client_instance):
+        with patch("kaits.providers.httpx.AsyncClient", mock_cls):
             provider = OpenAIProvider()
             with pytest.raises(ProviderError, match="401"):
                 async for _ in provider.stream(
@@ -357,17 +348,10 @@ class TestOpenAIProvider:
         """httpx.HTTPError is wrapped in ProviderError."""
         import httpx
 
-        class FakeStreamCtx:
-            async def __aenter__(self):
-                raise httpx.ConnectError("connection refused")
+        mock_response = _make_sse_response([])
+        mock_cls, _ = _make_openai_mock(mock_response, stream_side_effect=httpx.ConnectError("connection refused"))
 
-            async def __aexit__(self, *args):
-                pass
-
-        mock_client_instance = MagicMock()
-        mock_client_instance.stream = MagicMock(return_value=FakeStreamCtx())
-
-        with patch("kaits.providers.httpx.AsyncClient", return_value=mock_client_instance):
+        with patch("kaits.providers.httpx.AsyncClient", mock_cls):
             provider = OpenAIProvider()
             with pytest.raises(ProviderError, match="HTTP error"):
                 async for _ in provider.stream(
@@ -380,47 +364,27 @@ class TestOpenAIProvider:
     async def test_stream_includes_auth_header_when_key_set(self, monkeypatch: pytest.MonkeyPatch):
         """Authorization header is sent when OPENAI_API_KEY is in the environment."""
         monkeypatch.setenv("OPENAI_API_KEY", "sk-test-key")
-
         mock_response = _make_sse_response([])
+        mock_cls, mock_client = _make_openai_mock(mock_response)
 
-        class FakeStreamCtx:
-            async def __aenter__(self):
-                return mock_response
-
-            async def __aexit__(self, *args):
-                pass
-
-        mock_client_instance = MagicMock()
-        mock_client_instance.stream = MagicMock(return_value=FakeStreamCtx())
-
-        with patch("kaits.providers.httpx.AsyncClient", return_value=mock_client_instance):
+        with patch("kaits.providers.httpx.AsyncClient", mock_cls):
             provider = OpenAIProvider()
             async for _ in provider.stream(model="gpt-4o", system="", messages=[]):
                 pass
 
-        _, kwargs = mock_client_instance.stream.call_args
+        _, kwargs = mock_client.stream.call_args
         assert kwargs["headers"]["Authorization"] == "Bearer sk-test-key"
 
     async def test_stream_omits_auth_header_when_no_key(self, monkeypatch: pytest.MonkeyPatch):
         """Authorization header is omitted when OPENAI_API_KEY is not set."""
         monkeypatch.delenv("OPENAI_API_KEY", raising=False)
-
         mock_response = _make_sse_response([])
+        mock_cls, mock_client = _make_openai_mock(mock_response)
 
-        class FakeStreamCtx:
-            async def __aenter__(self):
-                return mock_response
-
-            async def __aexit__(self, *args):
-                pass
-
-        mock_client_instance = MagicMock()
-        mock_client_instance.stream = MagicMock(return_value=FakeStreamCtx())
-
-        with patch("kaits.providers.httpx.AsyncClient", return_value=mock_client_instance):
+        with patch("kaits.providers.httpx.AsyncClient", mock_cls):
             provider = OpenAIProvider()
             async for _ in provider.stream(model="gpt-4o", system="", messages=[]):
                 pass
 
-        _, kwargs = mock_client_instance.stream.call_args
+        _, kwargs = mock_client.stream.call_args
         assert "Authorization" not in kwargs["headers"]

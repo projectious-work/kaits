@@ -6,7 +6,6 @@ import pytest
 
 from kaits.agents import AgentDefinition
 from kaits.db import init_db, load_histories
-from kaits.providers import ProviderError
 from kaits.state.chat import ChatState
 
 

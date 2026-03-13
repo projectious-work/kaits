@@ -151,7 +151,7 @@ class OpenAIProvider(Provider):
         url = f"{self._base_url}/chat/completions"
 
         try:
-            async with httpx.AsyncClient(timeout=120) as client:
+            async with httpx.AsyncClient(timeout=120) as client:  # noqa: SIM117
                 async with client.stream("POST", url, headers=headers, json=payload) as response:
                     if response.status_code != 200:
                         body = await response.aread()
@@ -225,6 +225,5 @@ def get_provider(provider_name: str, base_url: str | None = None) -> Provider:
         return OpenAIProvider(base_url=effective_base_url)
 
     raise ProviderError(
-        f"Unknown provider: {provider_name!r}. "
-        f"Supported values are: 'anthropic', 'openai', 'openai-compatible'."
+        f"Unknown provider: {provider_name!r}. Supported values are: 'anthropic', 'openai', 'openai-compatible'."
     )
