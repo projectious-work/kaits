@@ -2,9 +2,6 @@
 
 from __future__ import annotations
 
-from unittest.mock import MagicMock
-
-import anthropic
 import pytest
 
 from kaits.agents import AgentDefinition
@@ -34,6 +31,7 @@ def _default_agents() -> dict[str, AgentDefinition]:
             system_prompt="You are helpful.",
             model_provider="anthropic",
             model_name="claude-haiku-4-5-20251001",
+            model_base_url=None,
             tools=[],
             autonomy="supervised",
         ),
@@ -47,6 +45,7 @@ def _default_agents() -> dict[str, AgentDefinition]:
             system_prompt="You research.",
             model_provider="anthropic",
             model_name="claude-haiku-4-5-20251001",
+            model_base_url=None,
             tools=[],
             autonomy="supervised",
         ),
@@ -192,23 +191,23 @@ class TestSendMessage:
     async def test_api_error_handled(self, monkeypatch):
         state = _make_state(_default_agents())
 
-        class FakeStreamError:
-            async def __aenter__(self):
-                raise anthropic.APIStatusError(
-                    message="Rate limited",
-                    response=MagicMock(status_code=429, headers={}, request=MagicMock()),
-                    body=None,
-                )
+        from collections.abc import AsyncIterator
 
-            async def __aexit__(self, *args):
-                pass
+        from kaits.providers import Provider, ProviderError
 
-        mock_client = MagicMock()
-        mock_client.messages.stream = MagicMock(return_value=FakeStreamError())
-        monkeypatch.setattr(
-            "kaits.state.chat.anthropic.AsyncAnthropic",
-            MagicMock(return_value=mock_client),
-        )
+        class ErrorProvider(Provider):
+            async def stream(  # type: ignore[override]
+                self,
+                *,
+                model: str,
+                system: str,
+                messages: list[dict[str, str]],
+                max_tokens: int = 4096,
+            ) -> AsyncIterator[str]:
+                raise ProviderError("Rate limited")
+                yield  # make it an async generator
+
+        monkeypatch.setattr("kaits.state.chat.get_provider", lambda *args, **kwargs: ErrorProvider())
 
         gen = state.send_message({"message": "hello"})
         async for _ in gen:
@@ -267,24 +266,26 @@ class TestSendMessagePersistence:
     ) -> None:
         db: str = str(tmp_path / "test.db")
         init_db(db)
+        from collections.abc import AsyncIterator
+
         from kaits.db import save_message as real_save
+        from kaits.providers import Provider, ProviderError
 
         monkeypatch.setattr("kaits.state.chat.save_message", real_save)
 
-        class FakeStreamError:
-            async def __aenter__(self):
-                raise anthropic.APIStatusError(
-                    message="Rate limited",
-                    response=MagicMock(status_code=429, headers={}, request=MagicMock()),
-                    body=None,
-                )
+        class ErrorProvider(Provider):
+            async def stream(  # type: ignore[override]
+                self,
+                *,
+                model: str,
+                system: str,
+                messages: list[dict[str, str]],
+                max_tokens: int = 4096,
+            ) -> AsyncIterator[str]:
+                raise ProviderError("Rate limited")
+                yield  # make it an async generator
 
-            async def __aexit__(self, *args):
-                pass
-
-        mock_client = MagicMock()
-        mock_client.messages.stream = MagicMock(return_value=FakeStreamError())
-        monkeypatch.setattr("kaits.state.chat.anthropic.AsyncAnthropic", MagicMock(return_value=mock_client))
+        monkeypatch.setattr("kaits.state.chat.get_provider", lambda *args, **kwargs: ErrorProvider())
 
         state = _make_state(_default_agents(), db_path=db)
         async for _ in state.send_message({"message": "hello"}):

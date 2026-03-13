@@ -20,6 +20,7 @@ class AgentDefinition:
     system_prompt: str
     model_provider: str
     model_name: str
+    model_base_url: str | None
     tools: list[str]
     autonomy: str
 
@@ -38,6 +39,7 @@ def load_agent(path: Path) -> AgentDefinition:
         system_prompt=data.get("system_prompt", ""),
         model_provider=model.get("provider", "anthropic"),
         model_name=model.get("model", "claude-haiku-4-5-20251001"),
+        model_base_url=model.get("base_url") or None,
         tools=data.get("tools", []),
         autonomy=data.get("autonomy", "supervised"),
     )

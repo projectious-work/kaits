@@ -2,14 +2,13 @@
 
 import asyncio
 import logging
-import os
 from typing import Any
 
-import anthropic
 import reflex as rx
 
 from kaits.agents import AgentDefinition, load_all_agents
 from kaits.db import init_db, load_histories, save_message
+from kaits.providers import ProviderError, get_provider
 
 logger = logging.getLogger(__name__)
 
@@ -118,31 +117,27 @@ class ChatState(rx.State):
         self.processing = True
         yield
 
-        # Stream response from Anthropic
+        # Stream response from the configured provider
         try:
-            client = anthropic.AsyncAnthropic(
-                api_key=os.environ.get("ANTHROPIC_API_KEY", ""),
-            )
+            provider = get_provider(agent.model_provider, base_url=agent.model_base_url)
 
             # Build message history for the API (exclude the empty placeholder)
             api_messages = [
                 {"role": m["role"], "content": m["content"]} for m in self.histories[self.current_agent][:-1]
             ]
 
-            async with client.messages.stream(
+            async for text in provider.stream(
                 model=agent.model_name,
-                max_tokens=4096,
                 system=agent.system_prompt,
                 messages=api_messages,
-            ) as stream:
-                async for text in stream.text_stream:
-                    self.histories[self.current_agent][-1]["content"] += text
-                    # Trigger re-render with state update
-                    self.histories = self.histories
-                    yield
+            ):
+                self.histories[self.current_agent][-1]["content"] += text
+                # Trigger re-render with state update
+                self.histories = self.histories
+                yield
 
-        except anthropic.APIError as e:
-            self.histories[self.current_agent][-1]["content"] = f"Error: {e.message}"
+        except ProviderError as e:
+            self.histories[self.current_agent][-1]["content"] = f"Error: {e}"
             yield
 
         # Persist both messages to DB (write-through)
