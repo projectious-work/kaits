@@ -8,7 +8,8 @@ from typing import Any
 import reflex as rx
 
 from kaits.agents import AgentDefinition
-from kaits.db import init_db, load_all_agents_from_db, load_histories, save_message, seed_agents_from_yaml
+from kaits.db import init_db, load_all_agents_from_db, load_histories, save_agent, save_message, seed_agents_from_yaml
+from kaits.progression import award_xp, xp_for_action
 from kaits.providers import ProviderError, get_provider
 
 logger = logging.getLogger(__name__)
@@ -152,6 +153,7 @@ class ChatState(rx.State):
         yield
 
         # Stream response from the configured provider
+        stream_ok = True
         try:
             provider = get_provider(agent.model_provider, base_url=agent.model_base_url)
 
@@ -172,6 +174,7 @@ class ChatState(rx.State):
 
         except ProviderError as e:
             self.histories[self.current_agent][-1]["content"] = f"Error: {e}"
+            stream_ok = False
             yield
 
         # Persist both messages to DB (write-through)
@@ -186,6 +189,17 @@ class ChatState(rx.State):
             )
         except Exception:
             logger.exception("Failed to persist messages to DB")
+
+        # Award XP for successful exchanges
+        if stream_ok:
+            xp_amount = xp_for_action("message_completed")
+            _, new_level = award_xp(agent, xp_amount)
+            try:
+                await asyncio.to_thread(save_agent, agent, self._db_path)
+            except Exception:
+                logger.exception("Failed to persist XP update")
+            if new_level:
+                logger.info("Agent '%s' promoted to %s!", agent.name, new_level)
 
         self.processing = False
 

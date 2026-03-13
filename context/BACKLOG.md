@@ -30,7 +30,7 @@ Single source of truth for all tasks across all projects at projectious.work. Ea
 | BACK-022 | kaits: Hierarchical task tree (parent/child decomposition) | Todo | Developer | PROJ-001 | Medium | 2026-03-12 |
 | BACK-023 | kaits: Agent-to-agent handoff (structured format) | Todo | Developer | PROJ-001 | Medium | 2026-03-12 |
 | BACK-024 | kaits: Agent data model — DB-authoritative state with YAML export/import + validation (DEC-019) | Done | Developer | PROJ-001 | High | 2026-03-13 |
-| BACK-025 | kaits: XP/leveling engine — progression curves, stat gating, milestone promotions (DEC-019) | Todo | Developer | PROJ-001 | Medium | 2026-03-13 |
+| BACK-025 | kaits: XP/leveling engine — progression curves, stat gating, milestone promotions (DEC-019) | Done | Developer | PROJ-001 | Medium | 2026-03-13 |
 | BACK-026 | kaits: Skill tree visualization — role-based trees with unlock/lock states (DEC-019) | Todo | Developer | PROJ-001 | Medium | 2026-03-13 |
 | BACK-027 | kaits: Company simulation design spike — departments, process templates, org chart (DEC-020) | Todo | Researcher | PROJ-001 | Low | 2026-03-13 |
 | BACK-028 | kaits: Voice interaction — speech input and spoken output with agents (DEC-021) | Done | Developer | PROJ-001 | High | 2026-03-13 |
@@ -46,7 +46,8 @@ Single source of truth for all tasks across all projects at projectious.work. Ea
 - BACK-018 completed 2026-03-13 — provider abstraction with Anthropic (SDK) + OpenAI-compatible (httpx SSE) support, 17 provider tests.
 - BACK-019 completed 2026-03-13 — Guided character creator wizard (Identity → Personality → Configuration → Review). Free-text personality fields (traits, dispositions, guidelines). New Agent button in sidebar. 20 new tests.
 - BACK-024 completed 2026-03-13 — DB-authoritative agent model with agents table, CRUD, YAML seed/export/import, validation, personality fields (traits, dispositions, guidelines). Consolidated ChatState lazy-init into on_load. 20 new tests.
-- BACK-025 and BACK-026 extend the RPG system (DEC-015, DEC-019): XP engine and skill tree visualization.
+- BACK-025 completed 2026-03-13 — XP/leveling engine with progression curves (junior=0, mid=100, senior=500, principal=2000), auto-promotion, stat gating (tools, autonomy, models, context), XP awarded on message completion. 30 new tests.
+- BACK-026 extends the RPG system (DEC-015, DEC-019): skill tree visualization.
 - BACK-027 is a Phase 3+ design spike for the company simulation vision (DEC-020). Low priority — informing architecture, not blocking current work.
 - BACK-028 completed 2026-03-13 — Browser-based voice interaction via Web Speech API. Mic button (STT) in chat input, voice toggle (TTS) in chat header. Client-side only, no new Python deps. 5 new tests.
-- Priority order: BACK-025 (XP engine) → BACK-020 (autonomy) → BACK-021/022 (tasks) → BACK-023 (handoffs) → BACK-026 (skill tree viz) → BACK-027 (company sim spike).
+- Priority order: BACK-020 (autonomy) → BACK-021/022 (tasks) → BACK-023 (handoffs) → BACK-026 (skill tree viz) → BACK-027 (company sim spike).
