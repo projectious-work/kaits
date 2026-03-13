@@ -8,17 +8,21 @@ Daily standup records for all projectious.work agents, led by the Coach agent at
 
 ### Developer
 - **Yesterday:** Completed BACK-017 (conversation persistence via SQLite — db module, write-through cache, tests, DEC-018). Started BACK-018 (multi-model support) — created provider abstraction (`kaits/providers.py`), Anthropic + OpenAI-compatible implementations via httpx, updated ChatState and AgentDefinition.
-- **Today:** Finish BACK-018 — commit to feature branch, lint/test pass, close out.
+- **Today:** BACK-018 moved to feature branch `back-018/multi-model-support` (2 commits). Fixed lint errors (SIM117 nested async-with, unused imports, import ordering) and test mock setup (httpx.AsyncClient as nested async context manager). All 64 tests pass, lint clean. Devcontainer audio passthrough committed to main.
 - **Blockers:** None
 
 ### PM (acting)
 - **Yesterday:** Recorded DEC-018, marked BACK-017 Done, added Phase 1 backlog items (BACK-017 to BACK-023).
-- **Today:** Review and accept BACK-018 when ready.
+- **Today:** Recorded DEC-019 (character creator + free-text personality), DEC-020 (company simulation vision), DEC-021 (voice interaction). Added BACK-024 through BACK-028. Redefined BACK-019 from YAML editor to guided character creator. Updated priority order.
+- **Blockers:** None
+
+### Researcher
+- **Today:** Completed three research spikes: (1) RPG game design patterns for agent management UX, (2) competitive landscape — confirmed no direct competitor in RPG + agent orchestration + company sim, (3) serious games and agile transformation simulations. Results saved to RESEARCH.md §10-12. Key finding: kaits occupies genuinely uncharted territory.
 - **Blockers:** None
 
 ### Coach
 - **Yesterday:** —
-- **Today:** Standup recorded. Flagged uncommitted BACK-018 work on main — should move to feature branch per branching strategy. Velocity strong, no staleness, backlog healthy (17 Done, 6 Todo).
+- **Today:** Morning standup. Flagged uncommitted work on main — resolved by moving BACK-018 to feature branch. Clarified branching strategy in GENERAL.md (explicit worktree workflow). Flagged research bias toward training sims — corrected with explicit framing (kaits is a real production system, not a training tool). Velocity strong. Significant product direction decisions made (DEC-019/020/021). Backlog expanded to 28 items (17 Done, 1 In Progress, 10 Todo).
 - **Blockers:** None
 
 ---

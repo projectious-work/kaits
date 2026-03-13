@@ -4,6 +4,12 @@ All significant decisions and their rationale, inverse chronological order.
 
 ---
 
+## DEC-021 — kaits: Voice interaction as first-class interaction mode (2026-03-13)
+
+**Decision:** Voice interaction (speech input and spoken output) is a first-class interaction mode for kaits agents, not a secondary feature. Users should be able to talk to agents and hear responses, alongside the existing text chat. This is paramount for simplifying intent description — speaking is faster and more natural than typing for many interactions, especially when describing complex goals, giving feedback, or brainstorming with agents.
+**Rationale:** Claude's voice mode demonstrates that speech-to-speech AI interaction dramatically lowers the barrier to interaction. For a product where the primary value is conversing with agents (DEC-013), voice removes the friction of typing. The devcontainer already has audio passthrough configured. Voice also reinforces the "game feel" — talking to your AI team members is more immersive than typing at them. Virti (a training sim) reports that speech-to-speech interaction makes simulations feel "dramatically more real." This aligns with kaits's goal of making agent management engaging for human participants.
+**Status:** Confirmed by principal.
+
 ## DEC-020 — kaits: Company simulation as long-term product direction (2026-03-13)
 
 **Decision:** Extend kaits from an agent orchestrator into a company simulation / digital twin platform. Users design departments, processes, and organizational structures populated by AI agents. The simulation bridges RPG gamification (agents level up, unlock capabilities) with organizational design (departments, workflows, team synergy). Phased approach: Phase 1-2 strengthens the RPG core, Phase 3 adds organizational structure (departments, process templates, org chart), Phase 4+ enables digital twin mode (mirror real companies, scenario planning, benchmarking).
