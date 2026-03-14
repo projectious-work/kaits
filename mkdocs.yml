@@ -49,12 +49,15 @@ nav:
   - Concepts:
       - Agents: concepts/agents.md
       - Skills & Leveling: concepts/skills-and-leveling.md
+      - Progression: concepts/progression.md
+      - Voice Interaction: concepts/voice.md
       - Tasks: concepts/tasks.md
       - Autonomy Boundaries: concepts/autonomy.md
       - Memory: concepts/memory.md
       - Handoffs: concepts/handoffs.md
   - Guide:
       - Agent Definitions (YAML): guide/agent-definitions.md
+      - Character Creator: guide/character-creator.md
       - Dashboard: guide/dashboard.md
       - Chat Interface: guide/chat-interface.md
       - Model Configuration: guide/model-configuration.md
@@ -69,8 +72,11 @@ nav:
       - Environment Variables: reference/environment-variables.md
   - Architecture:
       - Project Structure: architecture/project-structure.md
+      - Data Model & Persistence: architecture/data-model.md
+      - Frontend Architecture: architecture/frontend.md
       - State Management: architecture/state-management.md
       - Agent Execution: architecture/agent-execution.md
+      - API Reference: architecture/api-reference.md
       - Design Decisions: architecture/decisions.md
   - Roadmap:
       - Overview: roadmap/index.md

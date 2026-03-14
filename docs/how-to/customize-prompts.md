@@ -1,18 +1,30 @@
 # Customize System Prompts
 
-The `system_prompt` field in the agent YAML is the primary way to shape an agent's personality, behaviour, and constraints. It is sent as the `system` parameter on every Anthropic API call, so it applies to the entire conversation — not just the first message.
+The `system_prompt` field shapes an agent's core behaviour. It is sent as the `system` parameter on every LLM API call, so it applies to the entire conversation — not just the first message.
+
+In addition, kaits supports three **personality fields** (DEC-019) that complement the system prompt: **traits**, **dispositions**, and **guidelines**. These free-text fields are interpreted by the LLM at runtime to shape the agent's communication style, biases, and behavioural rules.
 
 ## Where to Edit
 
-Open the agent's YAML file in `agents/` and edit the `system_prompt` field:
+### Character Creator (Recommended)
+
+Open the dashboard, click an agent card, and use the character creator wizard. The **Personality** step lets you set traits, dispositions, and guidelines. The **Configuration** step has the system prompt. Changes are saved to the database immediately — no restart needed.
+
+### YAML Seed Files
+
+For agents defined as YAML seed data in `agents/`, edit the fields directly:
 
 ```yaml
 system_prompt: |
   You are the Assistant agent in the kaits platform. You are a helpful,
   general-purpose AI assistant. ...
+traits: "calm, analytical, slightly formal"
+dispositions: "cautious about external dependencies, favours simplicity"
+guidelines: "always cite sources, never make up data"
 ```
 
-The `|` character starts a YAML literal block scalar — indented lines below it are part of the value, with newlines preserved. Restart `reflex run` after saving for changes to take effect.
+!!! warning
+    YAML files are only read on first startup (when the database is empty). After seeding, the database is the source of truth. Use the character creator for subsequent changes.
 
 ## What Makes a Good System Prompt
 
@@ -76,11 +88,11 @@ Keep system prompts under ~500 words. Longer prompts are more expensive — they
 
 ## Testing Changes
 
-After editing a YAML file:
+After editing prompts via the character creator:
 
-1. Restart `reflex run`.
-2. Open the agent's conversation. If the conversation already has history, the new system prompt applies immediately to new messages — previous responses were generated with the old prompt.
-3. To start fully fresh (no history influence), simply restart `reflex run` — conversation history is held in server-side session memory and is cleared on every restart.
+1. Open the agent's conversation. The new system prompt applies immediately to new messages.
+2. Previous responses were generated with the old prompt — they do not retroactively change.
+3. Conversation history is persisted in SQLite. To start fully fresh, delete the conversation history from the database.
 
 !!! tip
     Test prompt changes with a standard set of opening messages — the same questions you would ask a new agent — so you can compare responses directly before and after a change.

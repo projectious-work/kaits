@@ -1,24 +1,32 @@
 # Change LLM Provider
 
-## Current Support
+kaits supports three provider types: **Anthropic**, **OpenAI**, and any **OpenAI-compatible** endpoint (vLLM, Ollama, and similar). All three are fully implemented. Swapping a provider requires only a configuration change — no code modification.
 
-In Phase 0, only the **Anthropic** provider is supported. The backend abstraction is designed for future providers, but only Anthropic API calls are wired up in the current codebase.
+## Using Anthropic
 
-## Changing the Model (Anthropic)
+Anthropic is the default provider. Set your API key:
 
-To use a different Anthropic model, edit the `model` section of the agent's YAML file:
+```bash
+export ANTHROPIC_API_KEY="your-key-here"
+```
+
+Or add it to a `.env` file at the project root:
+
+```
+ANTHROPIC_API_KEY=your-key-here
+```
+
+Agent configuration:
 
 ```yaml
 model:
   provider: anthropic
-  model: claude-opus-4-5-20251001   # ← change this
+  model: claude-haiku-4-5-20251001   # or sonnet / opus
 ```
-
-Any valid Anthropic model slug works. Restart `reflex run` for the change to take effect. No code change is required.
 
 ### Suggested Models by Agent Level
 
-The intended pattern (enforced in Phase 2) is to match model quality to agent level. Until then, selection is manual:
+Match model quality to agent level — the character creator enforces this at the gate level, and you can verify alignment manually:
 
 | Level | Suggested model | Notes |
 |---|---|---|
@@ -27,33 +35,93 @@ The intended pattern (enforced in Phase 2) is to match model quality to agent le
 | `senior` | `claude-opus-4-5-20251001` | High capability; reserve for complex reasoning |
 | `principal` | `claude-opus-4-5-20251001` | Highest available; use sparingly |
 
-## Future: OpenAI and Self-Hosted Models
+## Switching to OpenAI
 
-Phase 1 will add support for additional providers. The agent YAML fields `model.provider` and `model.model` are already designed for this:
+Set your OpenAI API key:
+
+```bash
+export OPENAI_API_KEY="your-key-here"
+```
+
+Update the agent's model block:
 
 ```yaml
-# OpenAI (Phase 1)
+model:
+  provider: openai
+  model: gpt-4o
+```
+
+Any model available on the OpenAI Chat Completions API works. The `base_url` field is not needed for the official OpenAI endpoint — it defaults to `https://api.openai.com/v1`.
+
+## Switching to a Self-Hosted Model (Ollama, vLLM)
+
+Self-hosted providers expose an OpenAI-compatible endpoint. Use `provider: openai-compatible` and set `base_url` to point at your server. No API key is required for most local deployments.
+
+### Ollama
+
+Start Ollama with your chosen model, then configure the agent:
+
+```yaml
+model:
+  provider: openai-compatible
+  model: llama3.2          # or any model you have pulled
+  base_url: http://localhost:11434/v1
+```
+
+Pull a model if you have not already:
+
+```bash
+ollama pull llama3.2
+```
+
+### vLLM on a Cloud GPU
+
+```yaml
+model:
+  provider: openai-compatible
+  model: mistral-7b-instruct
+  base_url: http://your-gpu-server:8000/v1
+```
+
+vLLM serves the OpenAI Chat Completions API out of the box. Point `base_url` at your instance's `/v1` path.
+
+!!! note
+    If your self-hosted endpoint requires authentication, set `OPENAI_API_KEY` in your environment and it will be sent automatically as a Bearer token.
+
+## Mixing Providers Across Agents
+
+Agents pick up their own model block independently, so you can run different providers side by side:
+
+```yaml
+# agents/assistant.yaml — Anthropic for general assistant
+model:
+  provider: anthropic
+  model: claude-haiku-4-5-20251001
+
+# agents/researcher.yaml — OpenAI for research tasks
 model:
   provider: openai
   model: gpt-4o
 
-# Self-hosted via vLLM or Ollama (OpenAI-compatible API) (Phase 1)
+# agents/local_coder.yaml — Ollama for code, no API cost
 model:
   provider: openai-compatible
-  model: mistral-7b-instruct
+  model: codellama
   base_url: http://localhost:11434/v1
 ```
 
-The design goal (DEC-003, DEC-007) is that swapping a provider requires only a YAML change — no application code modifications. A provider registry maps provider names to client implementations. This means you can mix providers across agents: one agent on Claude, another on GPT-4o, another on a local Ollama model.
+## How to Apply Changes
 
-Self-hosted models (vLLM on a cloud GPU, local Ollama) are planned for agents that handle sensitive data that should not leave the local environment, or for cost reduction at scale.
+The primary way to update an agent's model is through the **character creator UI** (Configuration step). Changes persist to the database immediately — no restart needed.
+
+Alternatively, edit the YAML file and restart kaits. YAML files are seed data that populate an empty database at startup; they will not override data already saved in the database.
 
 ## Required Environment Variables
 
-| Provider | Environment variable |
-|---|---|
-| `anthropic` | `ANTHROPIC_API_KEY` |
-| `openai` | `OPENAI_API_KEY` (Phase 1) |
-| `openai-compatible` | None required (configurable via `base_url`) |
+| Provider | Variable | Required |
+|---|---|---|
+| `anthropic` | `ANTHROPIC_API_KEY` | Yes |
+| `openai` | `OPENAI_API_KEY` | Yes |
+| `openai-compatible` | `OPENAI_API_KEY` | No (only if endpoint is secured) |
 
-See [Environment Variables](../reference/environment-variables.md) for setup instructions.
+See [Environment Variables](../reference/environment-variables.md) for full setup instructions.

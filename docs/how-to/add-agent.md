@@ -1,24 +1,42 @@
 # Add a New Agent
 
-Agents are defined as YAML files in the `agents/` directory. Adding a new agent requires no code changes — create a file, fill in the fields, and restart the server.
+There are two ways to create agents in kaits: the **character creator UI** (recommended) and **YAML seed files** (for version-controlled defaults).
 
-## Steps
+## Option 1: Character Creator (Recommended)
 
-### 1. Create a YAML file in `agents/`
+The dashboard includes a guided wizard for creating agents — no code or config files needed.
 
-Name the file after the agent (lowercase, no spaces):
+### Steps
 
-```
-agents/
-├── assistant.yaml
-├── pm.yaml
-├── researcher.yaml
-└── analyst.yaml   ← your new agent
-```
+1. **Open the dashboard** at `http://localhost:3000`
+2. **Click "New Agent"** in the sidebar footer
+3. **Walk through the 4-step wizard:**
 
-### 2. Define the agent
+| Step | What you fill in |
+|---|---|
+| **Identity** | Name, role, goal (all required) |
+| **Personality** | Traits, dispositions, guidelines (free-text, LLM-interpreted) |
+| **Configuration** | Model provider/name, base URL, autonomy, skills, tools, system prompt |
+| **Review** | Verify all fields, check gate warnings, then create |
 
-At minimum, provide `name`, `role`, `goal`, and the `model` block. Add a `system_prompt` to give the agent a distinct personality and behavioural contract.
+4. **The agent appears immediately** in the sidebar — no restart needed
+
+!!! info "Gate Enforcement"
+    New agents start at **junior** level. The review step shows warnings if your configuration exceeds junior-level gates (e.g. selecting autonomous mode or Opus-class models). The agent is still created, but gate violations are flagged.
+
+### Personality Fields (DEC-019)
+
+The personality step defines how the LLM *behaves* at runtime:
+
+- **Traits** — Tone, communication style, persona voice (e.g. "calm, analytical, uses metaphors from nature")
+- **Dispositions** — Tendencies in decision-making (e.g. "cautious about external dependencies, favours simplicity")
+- **Guidelines** — Behavioural rules and constraints (e.g. "always cite sources, never make up data")
+
+These fields are sent alongside the system prompt to shape the agent's personality.
+
+## Option 2: YAML Seed Files
+
+YAML files in `agents/` are loaded into the database on first startup (when the agents table is empty). This is useful for version-controlled defaults or team-wide agent definitions.
 
 ```yaml
 name: analyst
@@ -26,58 +44,27 @@ role: Data Analyst
 level: junior
 xp: 0
 goal: Analyse data, identify patterns, and produce clear findings.
+traits: "methodical, precise, explains findings with supporting evidence"
+dispositions: "prefers quantitative over qualitative, cautious about causal claims"
+guidelines: "always show your working, cite data sources, flag limitations"
 skills:
   - data_analysis
   - statistics
-  - visualization
 system_prompt: |
-  You are the Data Analyst agent in the kaits platform. You specialise in
-  analysing structured and unstructured data, identifying trends, and
-  explaining findings clearly. When given a dataset or a research question,
-  you break it into analytical sub-questions, apply appropriate methods, and
-  summarise results with supporting evidence. You are currently a Junior-level
-  analyst, building your analytical repertoire with every task.
+  You are the Data Analyst agent in the kaits platform.
 model:
   provider: anthropic
   model: claude-haiku-4-5-20251001
 tools:
   - file_read
-  - web_search
 autonomy: supervised
 ```
 
-### 3. Restart the server
+After adding a YAML file, restart the server. The agent is seeded into the database. Subsequent changes should be made via the character creator or directly in the database — YAML files are **seed data only**.
 
-Agents are loaded once at startup. Stop `reflex run` (Ctrl-C) and restart:
-
-```bash
-uv run reflex run
-```
-
-### 4. Verify in the dashboard
-
-Open `http://localhost:3000`. Your new agent card appears in the sidebar with its name, role, level, XP, goal, and skills. Click the card to open a conversation.
+!!! warning "YAML is not the source of truth"
+    The database is the authoritative store for agents. YAML files are only read when the agents table is empty. Editing a YAML file after initial seeding has no effect.
 
 ## Field Reference
 
-| Field | Required | Description |
-|---|---|---|
-| `name` | Yes | Unique identifier (lowercase, no spaces). Used as the dict key internally. |
-| `role` | Yes | Human-readable role label displayed on the agent card. |
-| `level` | No | `junior`, `mid`, `senior`, or `principal`. Defaults to `junior`. |
-| `xp` | No | Starting XP. Defaults to `0`. |
-| `goal` | Yes | One-sentence description of what the agent does. Displayed on the card. |
-| `skills` | No | List of skill names. Displayed on the card; not enforced in Phase 0. |
-| `system_prompt` | Recommended | The agent's personality and behavioural contract. Sent as the `system` parameter on every API call. |
-| `model.provider` | No | LLM provider. Currently only `anthropic` is supported. Defaults to `anthropic`. |
-| `model.model` | No | Model name for the provider. Defaults to `claude-haiku-4-5-20251001`. |
-| `tools` | No | Tool names available to the agent. Informational in Phase 0. |
-| `autonomy` | No | `supervised`, `guided`, or `autonomous`. Informational in Phase 0. Defaults to `supervised`. |
-
-## Tips
-
-- Keep the `system_prompt` under ~500 words. Shorter prompts are clearer and cheaper per call.
-- The `name` field is the conversation history key — changing it after the agent has been used will start a fresh conversation history.
-- The sidebar lists agents in alphabetical filename order. If you want your agent to appear first, name the file accordingly (e.g. `_my_agent.yaml` or `a_my_agent.yaml`).
-- See [Customize System Prompts](customize-prompts.md) for guidance on writing effective system prompts.
-- See [Agent YAML Schema](../reference/agent-schema.md) for the complete field reference with all valid values.
+See [Agent YAML Schema](../reference/agent-schema.md) for the complete field reference.

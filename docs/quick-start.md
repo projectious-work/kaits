@@ -30,11 +30,16 @@ This creates a virtual environment and installs all Python dependencies declared
 
 ### 3. Set your API key
 
+Create a `.env` file in the project root:
+
 ```bash
-export ANTHROPIC_API_KEY="your-key-here"
+echo 'ANTHROPIC_API_KEY=your-key-here' > .env
 ```
 
-Add this to your shell profile (`.bashrc`, `.zshrc`, etc.) to avoid re-entering it each session.
+kaits uses `python-dotenv` to load environment variables from `.env` at startup. The file is gitignored by default. You can also use `export ANTHROPIC_API_KEY="..."` in your shell if you prefer.
+
+!!! tip "Multiple providers"
+    For OpenAI or OpenAI-compatible providers, also set `OPENAI_API_KEY` in your `.env`. See [Environment Variables](reference/environment-variables.md) for all options.
 
 ### 4. Initialise Reflex
 
@@ -56,7 +61,7 @@ Reflex compiles the frontend and starts both the backend (FastAPI/WebSocket serv
 
 Navigate to [http://localhost:3000](http://localhost:3000) in your browser.
 
-You should see the kaits dashboard with three agent cards in the left sidebar: **assistant**, **pm**, and **researcher**.
+You should see the kaits dashboard with three agent cards in the left sidebar: **assistant**, **pm**, and **researcher**. Each card shows the agent's name, role, level, XP progress bar, and status.
 
 ### 7. Chat with an agent
 
@@ -65,11 +70,15 @@ You should see the kaits dashboard with three agent cards in the left sidebar: *
 3. Press **Enter** or click **Send**.
 4. Watch the response stream in, token by token.
 
+### 8. Create your own agent
+
+Click the **"New Agent"** button at the bottom of the sidebar to open the character creator — a 4-step wizard that walks you through identity, personality, model configuration, and review. No YAML editing or restarts needed.
+
 That is it. You are now running a local AI agent orchestrator.
 
 ## Next Steps
 
-- [Agent Definitions (YAML)](guide/agent-definitions.md) — learn the agent YAML schema and add your own agents.
+- [Character Creator](guide/character-creator.md) — create agents with the guided wizard.
 - [Model Configuration](guide/model-configuration.md) — switch models or configure providers.
 - [Dashboard](guide/dashboard.md) — understand the full dashboard layout and features.
 - [Chat Interface](guide/chat-interface.md) — details on streaming, history, and keyboard shortcuts.
@@ -104,4 +113,4 @@ Confirm you have Python 3.13+ installed and that `uv` is on your `PATH`. Run `py
 
 **Changes to `agents/*.yaml` have no effect**
 
-Agent definitions are loaded at startup. Stop and restart `reflex run` after editing any YAML file.
+YAML files are seed data — they are only read when the agents table in the database is empty (first startup). After that, the database is the source of truth. Use the character creator UI to add or modify agents, or delete `kaits.db` to re-seed from YAML.

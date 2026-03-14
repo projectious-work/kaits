@@ -30,18 +30,19 @@ Three autonomy levels are enforced programmatically:
 
 The autonomy level is set per agent in the YAML definition and can be overridden per task. Agents earn higher autonomy levels through XP and track record (enforced in Phase 2). In Phase 1, the boundaries are enforced by the execution engine but not yet gated by XP.
 
-### Multi-Model Support
+### Multi-Model Support ✅
 
-The backend abstraction introduced in Phase 0 is extended to support OpenAI-compatible APIs. This includes:
+!!! success "Completed"
+    Multi-model support was delivered ahead of schedule (BACK-018). Anthropic, OpenAI, and OpenAI-compatible providers are all functional.
 
-- OpenAI (GPT-4o, o1, etc.) via `provider: openai`
-- Self-hosted models via vLLM or Ollama (OpenAI-compatible endpoint) via `provider: openai-compatible`
+The provider abstraction in `kaits/providers.py` maps provider names to streaming implementations. Switching models requires only a configuration change — via the character creator UI or agent definition.
 
-A provider registry maps provider names to client implementations. Switching a single agent to a different model or provider requires only a YAML change — no application code changes. `OPENAI_API_KEY` and `base_url` configuration are introduced as needed.
+### Character Creator UI ✅
 
-### YAML Editor in Dashboard
+!!! success "Completed"
+    The character creator (BACK-019) and DB-backed agent model (BACK-024) were delivered ahead of schedule, superseding the planned YAML editor.
 
-A built-in code editor in the dashboard lets users view and modify agent YAML definitions without leaving the browser. Changes are applied on save (requires a server reload to take effect in Phase 1; live reload is a Phase 2 goal). This completes the dual-format vision from DEC-004: developers use files directly; other users use the in-browser editor. Both produce the same underlying YAML schema.
+A 4-step guided wizard (Identity → Personality → Configuration → Review) lets users create agents in the dashboard without editing files. The database is the source of truth; YAML files are seed data only. This completes the DEC-004 vision in a more user-friendly way than a raw YAML editor.
 
 ## Architecture Implications
 

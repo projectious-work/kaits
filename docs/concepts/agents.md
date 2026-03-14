@@ -1,24 +1,33 @@
 # Agents
 
-An agent in kaits is an autonomous unit of work — think of it as a team member you hire, equip, and assign tasks to. Each agent has an identity, a model powering it, a set of tools and skills it can use, and a level that reflects how much it has earned your trust.
+An agent in kaits is an autonomous unit of work — think of it as a team member you hire, equip, and assign tasks to. Each agent has an identity, a model powering it, a personality that shapes how it communicates, a set of tools and skills it can use, and a level that reflects how much it has earned your trust.
 
 ## What Makes an Agent
 
-Every agent is defined by five things:
+Every agent is defined by six things:
 
 | Property | What it is | Example |
 |---|---|---|
 | **Identity** | Name, role, and goal | `name: researcher`, `role: Researcher`, `goal: Gather accurate information` |
 | **Model backend** | Which AI model powers it | `model.provider: anthropic`, `model.model: claude-haiku-4-5-20251001` |
+| **Personality** | Free-text traits, dispositions, and guidelines | `traits: Direct and concise. Prefers bullet points.` |
 | **Tools** | External actions the agent can take | web search, file read/write, code execution |
 | **Skills** | Domain capabilities the agent has developed | `web_research`, `summarization`, `task_decomposition` |
 | **Level** | Progression rank that gates capabilities | Junior, Mid, Senior, or Principal |
 
-The agent's personality and approach to work are shaped by its system prompt — a concise instruction set that tells it who it is and how it should behave.
+## Personality: Free-Text Behavioral Definition
+
+Unlike structured RPG stats, personality is defined in natural language. Three fields let you describe the agent's character freely — the LLM interprets them at runtime, making the personality functionally meaningful:
+
+- **`traits`** — tone, voice, and communication style ("Direct and concise. Prefers bullet points.")
+- **`dispositions`** — behavioral biases ("Cautious by default. Flags uncertainty rather than guessing.")
+- **`guidelines`** — explicit rules and constraints ("Never share API keys. Always cite sources.")
+
+This hybrid design combines structured attributes (gated by progression) with unconstrained creative expression — a cautious agent actually behaves cautiously, not just because of a numeric stat, but because the LLM understands the intent.
 
 ## Defining an Agent
 
-Agents are defined in YAML. Here is a minimal example:
+The primary way to create an agent is the **character creator UI** — a four-step wizard (Identity → Personality → Configuration → Review) that saves to the database. Agents can also be defined in YAML for version-controlled seed data:
 
 ```yaml
 name: researcher
@@ -35,9 +44,20 @@ tools:
 system_prompt: |
   You are a careful, thorough researcher. Always cite your sources.
   Prefer primary sources over summaries. Flag uncertainty explicitly.
+traits: |
+  Methodical and precise. Signals uncertainty with explicit confidence
+  levels rather than hedging language.
+dispositions: |
+  Conservative in conclusions — only asserts what the evidence supports.
+  Biased toward finding more sources rather than settling early.
+guidelines: |
+  Always cite sources. Never fabricate citations or statistics.
 ```
 
-The same definition can be edited visually in the kaits dashboard — both the YAML file and the UI builder produce the same underlying schema (see [Agent Schema](../reference/agent-schema.md)).
+!!! note
+    YAML files in `agents/` are seed data — they populate an empty database at startup. Once agents are in the database, the database is the source of truth. Use the character creator UI for live changes.
+
+See [Agent Definitions](../guide/agent-definitions.md) for the full field reference, and [Agent YAML Schema](../reference/agent-schema.md) for the complete schema.
 
 ## The Three MVP Agents
 
@@ -53,12 +73,20 @@ These agents are conversational by default — chat is the primary way to intera
 
 ## Agents Grow Over Time
 
-Agents are not static. They earn XP through task completion, quality ratings, and efficient execution. As they level up, they unlock better models, larger context budgets, more tool slots, and greater autonomy. A fresh Junior agent runs on a fast, cheap model and operates under close supervision. A Principal agent runs on the best available model and executes independently.
+Agents are not static. They earn XP through task completion, quality ratings, and efficient execution. As they level up, they unlock better models, larger context budgets, more tool slots, and greater autonomy. Promotion is automatic when XP crosses the level threshold.
+
+| Level | XP threshold | Unlocks |
+|---|---|---|
+| Junior | 0 | Basic tools, supervised autonomy, cost-efficient models |
+| Mid | 100 | Additional tools, guided autonomy, mid-tier models |
+| Senior | 500 | Advanced tools, autonomous mode, high-capability models |
+| Principal | 2000 | All tools, any model, maximum context budget |
 
 See [Skills & Leveling](skills-and-leveling.md) for the full progression model.
 
 ## Key Design Decisions
 
-- **YAML-first:** Agent definitions are version-controllable files, not opaque database records.
-- **Model-agnostic:** The `model.provider` and `model.model` fields accept any supported backend — Claude, OpenAI, or self-hosted (see [Model Configuration](../guide/model-configuration.md)).
-- **Swappable backends:** The model powering an agent can be changed without redefining the agent's identity, skills, or task history.
+- **Database-first:** The database is the source of truth for agent definitions. YAML files are seed data for bootstrapping. The character creator UI is the primary creation path.
+- **Multi-provider:** The `model.provider` field accepts `anthropic`, `openai`, or `openai-compatible` — Claude, OpenAI models, or self-hosted endpoints like Ollama and vLLM all work today (see [Model Configuration](../guide/model-configuration.md)).
+- **Swappable backends:** The model powering an agent can be changed without redefining the agent's identity, personality, skills, or task history.
+- **Personality at any level:** Free-text personality fields (`traits`, `dispositions`, `guidelines`) are unconstrained by the progression system — a junior agent can have a richly defined personality from day one.

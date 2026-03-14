@@ -4,34 +4,61 @@ Significant decisions are recorded in `context/DECISIONS.md` (in the repository 
 
 ## DEC-001 — Reflex for the frontend
 
-**Reflex.dev** was chosen as the web framework. A Python-first full-stack framework eliminates the context-switch cost of maintaining a separate JavaScript frontend. The Python ecosystem also aligns naturally with AI tooling. Alternatives were evaluated and Reflex was confirmed as the best fit. Server-side state management over WebSocket means all business logic, including LLM calls, stays in Python.
+**Reflex.dev** was chosen as the web framework. A Python-first full-stack framework eliminates the context-switch cost of maintaining a separate JavaScript frontend. The Python ecosystem also aligns naturally with AI tooling. Server-side state management over WebSocket means all business logic, including LLM calls, stays in Python.
 
 ## DEC-002 — Step-wise development
 
-The project starts with the simplest possible artifact — a working dashboard with agent cards and a chat interface — before adding infrastructure, Kubernetes, or advanced features. This reduces initial complexity and allows core concepts to be validated early. Every phase builds on a working foundation. Complexity is earned, not assumed.
+The project starts with the simplest possible artifact — a working dashboard with agent cards and a chat interface — before adding infrastructure, Kubernetes, or advanced features. Complexity is earned, not assumed.
 
 ## DEC-003 — Multi-model support, no vendor lock-in
 
-The architecture is designed to support any LLM provider: Claude (Anthropic), OpenAI, and self-hosted models (vLLM, Ollama) via OpenAI-compatible APIs. Agent YAML files specify `model.provider` and `model.model` independently, so swapping providers requires only a config change. The backend abstraction must not bake in assumptions specific to any one provider.
+The architecture supports any LLM provider: Claude (Anthropic), OpenAI, and self-hosted models (vLLM, Ollama) via OpenAI-compatible APIs. Agent definitions specify `model.provider` and `model.model` independently. The provider abstraction (`kaits/providers.py`) maps provider names to streaming implementations.
 
 ## DEC-004 — YAML + UI builder for agent definitions
 
-Agents are defined in YAML files — version-controllable, diff-able, composable. A visual UI builder (planned for Phase 1) will provide a graphical editing experience that produces the same underlying YAML schema. Developers use files; non-technical users use the UI. Both produce the same output and are first-class citizens.
+Agents can be defined via YAML files (seed data) or the character creator UI (primary). Both produce the same `AgentDefinition` stored in the database.
 
 ## DEC-007 — API-first, self-host later
 
-Start with commercial LLM APIs (Claude, OpenAI). Pay-per-use means zero infrastructure overhead during early development. The backend abstraction must not lock in to any provider. Self-hosted models (vLLM on vast.ai, local Ollama) are a valid future option once model quality is comparable and cost justifies the infrastructure overhead.
+Start with commercial LLM APIs. Self-hosted models are supported via OpenAI-compatible endpoints.
 
 ## DEC-009 — MVP definition
 
-The smallest valuable artifact is: a Reflex dashboard showing three agents with their profiles, plus a chat interface for each with real-time streaming. Concrete, demoable, and limited enough to ship quickly. Everything else — level gating, task management, multi-agent communication, Kubernetes — comes after this baseline works and is validated.
+A Reflex dashboard showing three agents with profiles and streaming chat. Everything else comes after this baseline is validated.
 
 ## DEC-011 — Autoresearch principles adopted
 
-Karpathy's autoresearch loop (receive objective → plan → execute → evaluate → iterate) is adopted as the core agentic design pattern. Key implications: system prompts define behaviour (not code), evaluation metrics are fixed up front, conversation history is the working memory, and abstraction is minimised. Single-agent simplicity is validated before multi-agent complexity is introduced. See [Agent Execution](agent-execution.md) for how this manifests in the codebase.
+Karpathy's autoresearch loop is the core agentic design pattern: system prompts define behaviour, conversation history is working memory, abstraction is minimised.
 
 ## DEC-015 — RPG-style gamification with level gating
 
-Agent capabilities are gated by an RPG-inspired leveling system. Levels (Junior → Mid → Senior → Principal) control model quality, context budget, tool slots, autonomy defaults, and retry budget. XP is earned from task completion, quality ratings, and efficiency. In the MVP, levels are informational only — displayed on agent cards but not enforced. Functional gating lands in Phase 2.
+Agent capabilities are gated by levels (Junior → Mid → Senior → Principal). Levels control model quality, context budget, tool slots, and autonomy. XP is earned from task completion and quality ratings. The RPG metaphor creates intuitive cost discipline and earned trust.
 
-The RPG metaphor serves two purposes: it creates intuitive cost discipline (junior agents run cheaper models) and it creates earned trust (autonomy increases with a proven track record). Managing agents feels like developing a team, not filling in a config file.
+## DEC-018 — SQLite for conversation persistence
+
+Write-through caching: messages are stored in memory (for streaming) and persisted to SQLite after each exchange. Raw `sqlite3` with no ORM, per the minimal-dependency philosophy.
+
+## DEC-019 — Free-text personality fields
+
+Agents have three personality fields — **traits**, **dispositions**, and **guidelines** — on top of structured RPG stats. These are free-text strings interpreted by the LLM at runtime. The character creator UI is the primary way to set them; the database is the source of truth.
+
+## DEC-020 — Company simulation as long-term vision
+
+kaits models a real company, not a training tool. Departments, process templates, and org charts are Phase 3+ aspirations that inform architecture without blocking current work.
+
+## DEC-021 — Voice interaction is paramount
+
+Speech input (STT) and spoken output (TTS) with agents via the browser's Web Speech API. Client-side only, no server-side processing or additional dependencies.
+
+## DEC-022 — Frontend design: pragmatic RPG with enterprise acceptability
+
+Three-phase UI strategy: (A) polish — surface existing state like XP, personality, gates; (B) RPG elements — level-tiered visuals, character sheets; (C) voice-first improvements. RPG gamification must remain professional enough for enterprise stakeholders.
+
+## DEC-023 — Configuration and logging with minimal dependencies
+
+Adopt yaafc-pt's patterns (hierarchical config, structured logging) using only `python-dotenv` + stdlib. `Settings` dataclass replaces scattered defaults. `dictConfig` with console handler (always) and rotating JSON file handler (opt-in via `LOG_FILE_ENABLED`).
+
+---
+
+!!! note
+    For the full decision record with detailed rationale, see `context/DECISIONS.md` in the repository root.
