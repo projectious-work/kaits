@@ -9,6 +9,7 @@ from typing import Any
 import reflex as rx
 
 from kaits.agents import AgentDefinition
+from kaits.config import settings
 from kaits.db import init_db, load_all_agents_from_db, load_histories, save_agent, save_message, seed_agents_from_yaml
 from kaits.progression import award_xp, xp_for_action
 from kaits.providers import ProviderError, get_provider
@@ -77,15 +78,12 @@ class ChatState(rx.State):
     _agents: dict[str, AgentDefinition] = {}
 
     # Database path (injectable for tests)
-    _db_path: str = "kaits.db"
+    _db_path: str = settings.db_path
 
     @rx.var
     def agents_list(self) -> list[dict[str, str]]:
         """All agent definitions as serialisable dicts for the UI."""
-        return [
-            {**_agent_ui_dict(a), "status": "idle"}
-            for a in self._agents.values()
-        ]
+        return [{**_agent_ui_dict(a), "status": "idle"} for a in self._agents.values()]
 
     @rx.var
     def current_agent_def(self) -> dict[str, str]:

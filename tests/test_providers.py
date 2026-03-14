@@ -219,6 +219,18 @@ class TestAnthropicProvider:
             ):
                 pass
 
+    async def test_stream_raises_provider_error_when_api_key_missing(self, monkeypatch: pytest.MonkeyPatch):
+        """A clear ProviderError is raised when ANTHROPIC_API_KEY is not configured."""
+        monkeypatch.setattr("kaits.providers.settings.anthropic_api_key", "")
+        provider = AnthropicProvider()
+        with pytest.raises(ProviderError, match="ANTHROPIC_API_KEY"):
+            async for _ in provider.stream(
+                model="claude-haiku-4-5-20251001",
+                system="",
+                messages=[{"role": "user", "content": "hi"}],
+            ):
+                pass
+
 
 # ---------------------------------------------------------------------------
 # OpenAIProvider
@@ -362,8 +374,8 @@ class TestOpenAIProvider:
                     pass
 
     async def test_stream_includes_auth_header_when_key_set(self, monkeypatch: pytest.MonkeyPatch):
-        """Authorization header is sent when OPENAI_API_KEY is in the environment."""
-        monkeypatch.setenv("OPENAI_API_KEY", "sk-test-key")
+        """Authorization header is sent when openai_api_key is configured."""
+        monkeypatch.setattr("kaits.providers.settings.openai_api_key", "sk-test-key")
         mock_response = _make_sse_response([])
         mock_cls, mock_client = _make_openai_mock(mock_response)
 
@@ -376,8 +388,8 @@ class TestOpenAIProvider:
         assert kwargs["headers"]["Authorization"] == "Bearer sk-test-key"
 
     async def test_stream_omits_auth_header_when_no_key(self, monkeypatch: pytest.MonkeyPatch):
-        """Authorization header is omitted when OPENAI_API_KEY is not set."""
-        monkeypatch.delenv("OPENAI_API_KEY", raising=False)
+        """Authorization header is omitted when openai_api_key is empty."""
+        monkeypatch.setattr("kaits.providers.settings.openai_api_key", "")
         mock_response = _make_sse_response([])
         mock_cls, mock_client = _make_openai_mock(mock_response)
 

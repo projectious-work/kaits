@@ -4,6 +4,28 @@ All significant decisions and their rationale, inverse chronological order.
 
 ---
 
+## DEC-023 — kaits: Configuration and logging — adapt yaafc-pt patterns with minimal dependencies (2026-03-14)
+
+**Decision:** Adopt the *patterns* from yaafc-pt (hierarchical config, structured logging, custom formatters, rotating file handlers) but implement them using Python standard library + `python-dotenv` only. Do not adopt Dynaconf, platformdirs, or loguru.
+
+**Implementation (3 backlog items):**
+- **BACK-034** `.env` loading + provider key validation — `python-dotenv` loads `.env` at app startup. Early validation raises clear `ProviderError` when API key is missing.
+- **BACK-035** Centralized config module (`kaits/config.py`) — `Settings` dataclass replaces scattered hardcoded defaults (DB path, model defaults, app name). Layer: defaults → `.env` → env vars.
+- **BACK-036** Structured logging with `logging.config.dictConfig` — console handler (human-readable), rotating JSON file handler, verbosity driven by `LOG_LEVEL` env var. Custom JSON formatter inspired by yaafc-pt's `YaafcJSONFormatter`.
+
+**Rationale:** The reference repo (yaafc-pt) uses Dynaconf, platformdirs, and Rich for config/logging — solid patterns but heavy dependencies. Per DEC-001 (minimal dependencies, maximum ownership), the same outcomes are achievable with `python-dotenv` (7 lines of code we'd otherwise write ourselves, widely used, no transitive deps), stdlib `logging.config.dictConfig`, and stdlib `dataclasses`. The `python-dotenv` dependency is justified because it handles `.env` file parsing edge cases (quoting, escaping, multiline values) and is a single-purpose, well-maintained package with no transitive dependencies.
+
+**Key patterns adopted from yaafc-pt:**
+- Hierarchical config (defaults → file → env vars)
+- Structured JSON log output for production
+- Custom formatter classes for JSON and human-readable output
+- Rotating file handler (prevents unbounded log growth)
+- Verbosity-driven log levels per module
+
+**Status:** Confirmed by principal.
+
+---
+
 ## DEC-022 — kaits: Frontend design direction — pragmatic RPG with enterprise acceptability (2026-03-13)
 
 **Decision:** Adopt a three-phase frontend design strategy: (A) immediate polish — fix inconsistencies, surface existing data (XP progress, personality, gate enforcement, promotion toasts), (B) incremental RPG elements — level-tiered card visuals, character sheet cards, stat displays, party status, (C) voice-first improvements as voice mode matures. Three alternatives were evaluated:

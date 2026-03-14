@@ -39,6 +39,9 @@ Single source of truth for all tasks across all projects at projectious.work. Ea
 | BACK-031 | kaits: Live environment testing — verify all features end-to-end in running app | Todo | Developer | PROJ-001 | High | 2026-03-13 |
 | BACK-032 | kaits: RPG UI elements — level-tiered cards, character sheet, party status (DEC-022, Phase B) | Todo | Developer | PROJ-001 | Medium | 2026-03-13 |
 | BACK-033 | kaits: Voice UX improvements — centered orb, waveform, responsive agent switcher (DEC-022, Phase C) | Todo | Developer | PROJ-001 | Medium | 2026-03-13 |
+| BACK-034 | kaits: .env loading + provider key validation (DEC-023) | Done | Developer | PROJ-001 | High | 2026-03-14 |
+| BACK-035 | kaits: Centralized configuration module — Settings dataclass (DEC-023) | Done | Developer | PROJ-001 | Medium | 2026-03-14 |
+| BACK-036 | kaits: Structured logging setup — dictConfig, JSON file handler, verbosity (DEC-023) | Done | Developer | PROJ-001 | Medium | 2026-03-14 |
 
 ## Notes
 
@@ -60,4 +63,7 @@ Single source of truth for all tasks across all projects at projectious.work. Ea
 - BACK-031 scope: Manual verification of all features in running Reflex app — chat, voice, agent switching, character creator, XP awarding, promotion, DB persistence.
 - BACK-032 scope (DEC-022 Phase B): Level-gated card borders/glow (green/blue/purple/gold), character sheet sidebar cards with stat summary, avatar XP ring, mission-style chat header, collapsible sidebar, party status bar. Enterprise-friendly styling — professional enough for corporate stakeholders.
 - BACK-033 scope (DEC-022 Phase C): Centered voice orb, pulsing/waveform animation, TTS visualizer, responsive layout (mobile single-column with horizontal agent pills), quick-create single-screen option.
-- Priority order: BACK-029 (frontend polish) → BACK-030 (MkDocs) → BACK-031 (live testing) → BACK-032 (RPG UI) → BACK-033 (voice UX) → BACK-020 (autonomy) → BACK-021/022 (tasks) → BACK-023 (handoffs) → BACK-026 (skill tree viz) → BACK-027 (company sim spike).
+- BACK-034 scope (DEC-023): Add `python-dotenv` dependency, load `.env` at app startup, validate API keys early with clear error messages. Fix the immediate pain point of empty/invalid API keys producing cryptic SDK errors.
+- BACK-035 scope (DEC-023): Create `kaits/config.py` with a `Settings` dataclass. Centralize defaults (DB path, default model, app name, log level). Layer: defaults → `.env` → env vars. Replace scattered `os.environ.get()` and hardcoded defaults.
+- BACK-036 scope (DEC-023): Initialize logging via `logging.config.dictConfig` at app startup. Console handler (human-readable), rotating JSON file handler (`logs/kaits.jsonl`, 1MB, 3 backups). Custom `JSONFormatter`. Verbosity driven by `LOG_LEVEL` env var. Add structured context (agent name, model) to LLM-related log calls.
+- Priority order: BACK-034 (env loading) → BACK-035 (config) → BACK-036 (logging) → BACK-029 (frontend polish) → BACK-030 (MkDocs) → BACK-031 (live testing) → BACK-032 (RPG UI) → BACK-033 (voice UX) → BACK-020 (autonomy) → BACK-021/022 (tasks) → BACK-023 (handoffs) → BACK-026 (skill tree viz) → BACK-027 (company sim spike).

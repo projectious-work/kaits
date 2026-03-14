@@ -13,13 +13,14 @@ from __future__ import annotations
 
 import json
 import logging
-import os
 from abc import ABC, abstractmethod
 from collections.abc import AsyncIterator
 from typing import Any
 
 import anthropic
 import httpx
+
+from kaits.config import settings
 
 logger = logging.getLogger(__name__)
 
@@ -85,7 +86,12 @@ class AnthropicProvider(Provider):
         messages: list[dict[str, str]],
         max_tokens: int = 4096,
     ) -> AsyncIterator[str]:
-        api_key = os.environ.get("ANTHROPIC_API_KEY", "")
+        api_key = settings.anthropic_api_key
+        if not api_key:
+            raise ProviderError(
+                "ANTHROPIC_API_KEY environment variable is not set. "
+                "Please set it in your .env file or environment to use the Anthropic provider."
+            )
         client = anthropic.AsyncAnthropic(api_key=api_key)
         try:
             async with client.messages.stream(
@@ -133,7 +139,7 @@ class OpenAIProvider(Provider):
         messages: list[dict[str, str]],
         max_tokens: int = 4096,
     ) -> AsyncIterator[str]:
-        api_key = os.environ.get("OPENAI_API_KEY", "")
+        api_key = settings.openai_api_key
         headers: dict[str, str] = {
             "Content-Type": "application/json",
             "Accept": "text/event-stream",

@@ -2,8 +2,6 @@
 
 from __future__ import annotations
 
-from tests.conftest import make_agent
-
 from kaits.progression import (
     award_xp,
     check_gate_violations,
@@ -14,6 +12,7 @@ from kaits.progression import (
     xp_for_next_level,
     xp_progress,
 )
+from tests.conftest import make_agent
 
 # ---------------------------------------------------------------------------
 # Level basics

@@ -5,8 +5,13 @@ import reflex as rx
 from kaits.components.agent_card import agent_card
 from kaits.components.chat import chat_panel
 from kaits.components.creator import character_creator_dialog
+from kaits.config import setup_logging
 from kaits.state.chat import ChatState
 from kaits.state.creator import CreatorState
+
+# Initialize structured logging early. Called after imports so all loggers
+# created at module level (via getLogger(__name__)) pick up the config.
+setup_logging()
 
 
 def sidebar() -> rx.Component:

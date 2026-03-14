@@ -1,7 +1,5 @@
 """Tests for the SQLite persistence layer."""
 
-from tests.conftest import make_agent
-
 from kaits.db import (
     delete_agent,
     init_db,
@@ -12,6 +10,7 @@ from kaits.db import (
     save_message,
     seed_agents_from_yaml,
 )
+from tests.conftest import make_agent
 
 
 class TestInitDb:
@@ -190,9 +189,7 @@ class TestSeedAgentsFromYaml:
         # Create a minimal YAML agents dir
         agents_dir = tmp_path / "agents"
         agents_dir.mkdir()
-        (agents_dir / "bot.yaml").write_text(
-            "name: bot\nrole: Bot\ngoal: Be a bot.\nskills: []\n"
-        )
+        (agents_dir / "bot.yaml").write_text("name: bot\nrole: Bot\ngoal: Be a bot.\nskills: []\n")
         count = seed_agents_from_yaml(db, agents_dir)
         assert count == 1
         assert load_agent_by_name("bot", db) is not None
@@ -203,9 +200,7 @@ class TestSeedAgentsFromYaml:
         save_agent(make_agent(), db)
         agents_dir = tmp_path / "agents"
         agents_dir.mkdir()
-        (agents_dir / "bot.yaml").write_text(
-            "name: bot\nrole: Bot\ngoal: Be a bot.\nskills: []\n"
-        )
+        (agents_dir / "bot.yaml").write_text("name: bot\nrole: Bot\ngoal: Be a bot.\nskills: []\n")
         count = seed_agents_from_yaml(db, agents_dir)
         assert count == 0
         assert load_agent_by_name("bot", db) is None

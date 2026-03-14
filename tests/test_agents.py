@@ -133,8 +133,12 @@ class TestAgentToYaml:
 
     def test_includes_personality_fields(self):
         agent = AgentDefinition(
-            name="bot", role="Bot", goal="G",
-            traits="calm", dispositions="careful", guidelines="be nice",
+            name="bot",
+            role="Bot",
+            goal="G",
+            traits="calm",
+            dispositions="careful",
+            guidelines="be nice",
         )
         yaml_str = agent_to_yaml(agent)
         data = yaml.safe_load(yaml_str)
@@ -152,7 +156,9 @@ class TestAgentToYaml:
 
     def test_includes_base_url_when_set(self):
         agent = AgentDefinition(
-            name="bot", role="Bot", goal="G",
+            name="bot",
+            role="Bot",
+            goal="G",
             model_base_url="http://localhost:11434",
         )
         yaml_str = agent_to_yaml(agent)

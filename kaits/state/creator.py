@@ -8,6 +8,7 @@ from typing import Any
 import reflex as rx
 
 from kaits.agents import AgentDefinition, validate_agent_data
+from kaits.config import settings
 from kaits.db import load_all_agents_from_db, save_agent
 
 logger = logging.getLogger(__name__)
@@ -34,8 +35,8 @@ class CreatorState(rx.State):
     agent_guidelines: str = ""
 
     # Step 3: Configuration
-    agent_model_provider: str = "anthropic"
-    agent_model_name: str = "claude-haiku-4-5-20251001"
+    agent_model_provider: str = settings.default_model_provider
+    agent_model_name: str = settings.default_model_name
     agent_model_base_url: str = ""
     agent_system_prompt: str = ""
     agent_autonomy: str = "supervised"
@@ -47,7 +48,7 @@ class CreatorState(rx.State):
     created_agent_name: str = ""
 
     # Database path (injectable for tests)
-    _db_path: str = "kaits.db"
+    _db_path: str = settings.db_path
 
     @rx.var
     def current_step(self) -> str:
@@ -85,6 +86,46 @@ class CreatorState(rx.State):
             "tools": self.agent_tools or "(none)",
         }
 
+    # Explicit setters (required since Reflex 0.8.9, auto-setters deprecated).
+    def set_agent_name(self, value: str) -> None:
+        self.agent_name = value
+
+    def set_agent_role(self, value: str) -> None:
+        self.agent_role = value
+
+    def set_agent_goal(self, value: str) -> None:
+        self.agent_goal = value
+
+    def set_agent_traits(self, value: str) -> None:
+        self.agent_traits = value
+
+    def set_agent_dispositions(self, value: str) -> None:
+        self.agent_dispositions = value
+
+    def set_agent_guidelines(self, value: str) -> None:
+        self.agent_guidelines = value
+
+    def set_agent_model_provider(self, value: str) -> None:
+        self.agent_model_provider = value
+
+    def set_agent_model_name(self, value: str) -> None:
+        self.agent_model_name = value
+
+    def set_agent_model_base_url(self, value: str) -> None:
+        self.agent_model_base_url = value
+
+    def set_agent_system_prompt(self, value: str) -> None:
+        self.agent_system_prompt = value
+
+    def set_agent_autonomy(self, value: str) -> None:
+        self.agent_autonomy = value
+
+    def set_agent_skills(self, value: str) -> None:
+        self.agent_skills = value
+
+    def set_agent_tools(self, value: str) -> None:
+        self.agent_tools = value
+
     def open_creator(self) -> None:
         """Open the creator dialog and reset all fields."""
         self.show_creator = True
@@ -95,8 +136,8 @@ class CreatorState(rx.State):
         self.agent_traits = ""
         self.agent_dispositions = ""
         self.agent_guidelines = ""
-        self.agent_model_provider = "anthropic"
-        self.agent_model_name = "claude-haiku-4-5-20251001"
+        self.agent_model_provider = settings.default_model_provider
+        self.agent_model_name = settings.default_model_name
         self.agent_model_base_url = ""
         self.agent_system_prompt = ""
         self.agent_autonomy = "supervised"
@@ -188,8 +229,6 @@ class CreatorState(rx.State):
             from kaits.state.chat import ChatState
 
             chat_state = await self.get_state(ChatState)
-            chat_state._agents = await asyncio.to_thread(
-                load_all_agents_from_db, chat_state._db_path
-            )
+            chat_state._agents = await asyncio.to_thread(load_all_agents_from_db, chat_state._db_path)
         except RuntimeError:
             pass  # get_state unavailable outside Reflex runtime (e.g. tests)

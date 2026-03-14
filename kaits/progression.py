@@ -86,6 +86,7 @@ def award_xp(agent: AgentDefinition, amount: int) -> tuple[AgentDefinition, str 
 # Stat gating — what each level unlocks (DEC-015)
 # ---------------------------------------------------------------------------
 
+
 @dataclass
 class LevelGate:
     """Capabilities available at a given level."""
@@ -139,10 +140,7 @@ def check_gate_violations(agent: AgentDefinition) -> list[str]:
     violations: list[str] = []
 
     if len(agent.tools) > gate.max_tools:
-        violations.append(
-            f"Level '{agent.level}' allows max {gate.max_tools} tools, "
-            f"agent has {len(agent.tools)}"
-        )
+        violations.append(f"Level '{agent.level}' allows max {gate.max_tools} tools, agent has {len(agent.tools)}")
 
     if agent.autonomy not in gate.allowed_autonomy:
         violations.append(
