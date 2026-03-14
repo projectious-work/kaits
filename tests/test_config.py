@@ -12,6 +12,7 @@ class TestSettings:
         assert s.db_path == "kaits.db"
         assert s.log_level == "INFO"
         assert s.log_dir == "logs"
+        assert s.log_file_enabled == ""
         assert s.log_max_bytes == 1_048_576
         assert s.log_backup_count == 3
         assert s.default_model_provider == "anthropic"
@@ -43,20 +44,27 @@ class TestSettings:
 
 
 class TestSetupLogging:
-    def test_setup_logging_creates_log_dir(self, tmp_path, monkeypatch):
-        monkeypatch.setattr("kaits.config.settings.log_dir", str(tmp_path / "test-logs"))
-        monkeypatch.setattr("kaits.config.settings.app_name", "test")
+    def test_console_only_by_default(self, monkeypatch):
+        """Without LOG_FILE_ENABLED, only the console handler is configured."""
+        import logging
+
+        monkeypatch.setattr("kaits.config.settings.log_file_enabled", "")
 
         from kaits.config import setup_logging
 
         setup_logging()
-        assert (tmp_path / "test-logs").is_dir()
+        root = logging.getLogger()
+        handler_types = {type(h).__name__ for h in root.handlers}
+        assert "StreamHandler" in handler_types
+        assert "RotatingFileHandler" not in handler_types
 
-    def test_setup_logging_configures_root_logger(self, tmp_path, monkeypatch):
+    def test_file_handler_when_enabled(self, tmp_path, monkeypatch):
+        """With LOG_FILE_ENABLED=1, both console and file handlers are configured."""
         import logging
 
+        monkeypatch.setattr("kaits.config.settings.log_file_enabled", "1")
         monkeypatch.setattr("kaits.config.settings.log_dir", str(tmp_path / "logs"))
-        monkeypatch.setattr("kaits.config.settings.log_level", "WARNING")
+        monkeypatch.setattr("kaits.config.settings.app_name", "test")
 
         from kaits.config import setup_logging
 
@@ -65,3 +73,4 @@ class TestSetupLogging:
         handler_types = {type(h).__name__ for h in root.handlers}
         assert "StreamHandler" in handler_types
         assert "RotatingFileHandler" in handler_types
+        assert (tmp_path / "logs").is_dir()

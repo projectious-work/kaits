@@ -325,3 +325,67 @@ class TestSendMessagePersistence:
         histories = load_histories(db)
         assert len(histories["assistant"]) == 2
         assert "Error:" in histories["assistant"][1]["content"]
+
+
+class TestAgentUIDict:
+    def test_includes_xp_progress_fields(self):
+        state = _make_state(_default_agents())
+        agents = state.agents_list
+        for a in agents:
+            assert "xp_progress" in a
+            assert "xp_target" in a
+            assert "autonomy" in a
+
+    def test_xp_progress_is_percentage_string(self):
+        state = _make_state(_default_agents())
+        for a in state.agents_list:
+            progress = int(a["xp_progress"])
+            assert 0 <= progress <= 100
+
+    def test_includes_personality_fields(self):
+        state = _make_state(_default_agents())
+        for a in state.agents_list:
+            assert "traits" in a
+            assert "dispositions" in a
+            assert "guidelines" in a
+
+    def test_dynamic_status_active_when_processing(self):
+        state = _make_state(_default_agents())
+        state.processing = True
+        state.current_agent = "assistant"
+        agents = {a["name"]: a for a in state.agents_list}
+        assert agents["assistant"]["status"] == "active"
+        assert agents["researcher"]["status"] == "idle"
+
+    def test_dynamic_status_idle_when_not_processing(self):
+        state = _make_state(_default_agents())
+        state.processing = False
+        agents = {a["name"]: a for a in state.agents_list}
+        assert agents["assistant"]["status"] == "idle"
+        assert agents["researcher"]["status"] == "idle"
+
+
+class TestPromotionToast:
+    def test_promotion_toast_initially_empty(self):
+        state = _make_state(_default_agents())
+        assert state.promotion_toast == ""
+
+    def test_dismiss_promotion_clears_toast(self):
+        state = _make_state(_default_agents())
+        state.promotion_toast = "assistant promoted to mid!"
+        state.dismiss_promotion()
+        assert state.promotion_toast == ""
+
+    async def test_promotion_sets_toast(self, mock_anthropic_stream, monkeypatch):
+        """When an agent earns enough XP for promotion, the toast is set."""
+        agents = _default_agents()
+        # Set assistant to just below mid threshold (100 XP), so 5 XP pushes it over
+        agents["assistant"].xp = 96
+        state = _make_state(agents)
+        monkeypatch.setattr("kaits.state.chat.save_agent", lambda *args, **kwargs: None)
+
+        async for _ in state.send_message({"message": "hello"}):
+            pass
+
+        assert "promoted" in state.promotion_toast
+        assert "mid" in state.promotion_toast

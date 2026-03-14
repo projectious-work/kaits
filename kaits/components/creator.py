@@ -38,6 +38,7 @@ def _step_identity() -> rx.Component:
                 value=CreatorState.agent_goal,
                 placeholder="What does this agent do? What is its purpose?",
                 on_change=CreatorState.set_agent_goal,
+                size="3",
                 rows="3",
             ),
             direction="column",
@@ -66,6 +67,7 @@ def _step_personality() -> rx.Component:
                 value=CreatorState.agent_traits,
                 placeholder="e.g. calm, analytical, slightly formal, uses metaphors from nature",
                 on_change=CreatorState.set_agent_traits,
+                size="3",
                 rows="3",
             ),
             direction="column",
@@ -78,6 +80,7 @@ def _step_personality() -> rx.Component:
                 value=CreatorState.agent_dispositions,
                 placeholder="e.g. cautious about external dependencies, favours simplicity over cleverness",
                 on_change=CreatorState.set_agent_dispositions,
+                size="3",
                 rows="3",
             ),
             direction="column",
@@ -90,6 +93,7 @@ def _step_personality() -> rx.Component:
                 value=CreatorState.agent_guidelines,
                 placeholder="e.g. always cite sources, never make up data, ask clarifying questions before acting",
                 on_change=CreatorState.set_agent_guidelines,
+                size="3",
                 rows="3",
             ),
             direction="column",
@@ -102,16 +106,32 @@ def _step_personality() -> rx.Component:
 
 
 def _step_configuration() -> rx.Component:
-    """Step 3: Model, tools, autonomy."""
+    """Step 3: Model, tools, autonomy — with gate enforcement info."""
     return rx.flex(
         rx.heading("Configuration", size="4"),
-        rx.text("Technical settings for this agent.", size="2", color_scheme="gray"),
+        rx.text(
+            "Technical settings for this agent. New agents start at junior level.",
+            size="2",
+            color_scheme="gray",
+        ),
+        # Gate info callout
+        rx.callout(
+            rx.text(
+                "Junior agents are limited to: supervised autonomy, "
+                "Haiku-class models, max 3 tools. Earn XP to unlock more.",
+                size="2",
+            ),
+            icon="info",
+            color_scheme="blue",
+            width="100%",
+        ),
         rx.flex(
             rx.text("Model Provider", size="2", weight="medium"),
             rx.select(
                 ["anthropic", "openai"],
                 value=CreatorState.agent_model_provider,
                 on_change=CreatorState.set_agent_model_provider,
+                size="3",
             ),
             direction="column",
             spacing="1",
@@ -145,6 +165,7 @@ def _step_configuration() -> rx.Component:
                 ["supervised", "guided", "autonomous"],
                 value=CreatorState.agent_autonomy,
                 on_change=CreatorState.set_agent_autonomy,
+                size="3",
             ),
             direction="column",
             spacing="1",
@@ -177,6 +198,7 @@ def _step_configuration() -> rx.Component:
                 value=CreatorState.agent_system_prompt,
                 placeholder="Instructions the agent receives at the start of every conversation...",
                 on_change=CreatorState.set_agent_system_prompt,
+                size="3",
                 rows="4",
             ),
             direction="column",
@@ -220,6 +242,22 @@ def _step_review() -> rx.Component:
         _review_row("Autonomy", summary["autonomy"]),
         _review_row("Skills", summary["skills"]),
         _review_row("Tools", summary["tools"]),
+        _review_row("System Prompt", summary["system_prompt"]),
+        # Gate violations warning
+        rx.cond(
+            CreatorState.gate_warnings.length() > 0,
+            rx.callout(
+                rx.flex(
+                    rx.text("Gate violations (will be enforced at runtime):", size="2", weight="bold"),
+                    rx.foreach(CreatorState.gate_warnings, lambda w: rx.text(w, size="2")),
+                    direction="column",
+                    spacing="1",
+                ),
+                icon="triangle_alert",
+                color_scheme="orange",
+                width="100%",
+            ),
+        ),
         direction="column",
         spacing="2",
         width="100%",

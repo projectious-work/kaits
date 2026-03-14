@@ -11,7 +11,7 @@ import reflex as rx
 from kaits.agents import AgentDefinition
 from kaits.config import settings
 from kaits.db import init_db, load_all_agents_from_db, load_histories, save_agent, save_message, seed_agents_from_yaml
-from kaits.progression import award_xp, xp_for_action
+from kaits.progression import award_xp, xp_for_action, xp_for_next_level, xp_progress
 from kaits.providers import ProviderError, get_provider
 
 logger = logging.getLogger(__name__)
@@ -36,14 +36,23 @@ new Promise((resolve) => {
 
 def _agent_ui_dict(agent: AgentDefinition) -> dict[str, str]:
     """Convert an AgentDefinition to a serialisable dict for UI rendering."""
+    target = xp_for_next_level(agent)
+    xp_target_str = str(target) if target is not None else "MAX"
+    progress = str(int(xp_progress(agent) * 100))
     return {
         "name": agent.name,
         "initials": agent.name[:2].upper(),
         "role": agent.role,
         "level": agent.level,
         "xp": str(agent.xp),
+        "xp_target": xp_target_str,
+        "xp_progress": progress,
         "goal": agent.goal,
         "skills": ", ".join(agent.skills),
+        "autonomy": agent.autonomy,
+        "traits": agent.traits,
+        "dispositions": agent.dispositions,
+        "guidelines": agent.guidelines,
     }
 
 
@@ -53,8 +62,14 @@ _UNKNOWN_AGENT: dict[str, str] = {
     "role": "Unknown",
     "level": "junior",
     "xp": "0",
+    "xp_target": "100",
+    "xp_progress": "0",
     "goal": "",
     "skills": "",
+    "autonomy": "supervised",
+    "traits": "",
+    "dispositions": "",
+    "guidelines": "",
 }
 
 
@@ -74,6 +89,9 @@ class ChatState(rx.State):
     voice_enabled: bool = False
     is_listening: bool = False
 
+    # Promotion toast (set when an agent levels up, cleared after display)
+    promotion_toast: str = ""
+
     # Agent definitions (loaded once)
     _agents: dict[str, AgentDefinition] = {}
 
@@ -83,7 +101,13 @@ class ChatState(rx.State):
     @rx.var
     def agents_list(self) -> list[dict[str, str]]:
         """All agent definitions as serialisable dicts for the UI."""
-        return [{**_agent_ui_dict(a), "status": "idle"} for a in self._agents.values()]
+        return [
+            {
+                **_agent_ui_dict(a),
+                "status": "active" if (self.processing and a.name == self.current_agent) else "idle",
+            }
+            for a in self._agents.values()
+        ]
 
     @rx.var
     def current_agent_def(self) -> dict[str, str]:
@@ -113,6 +137,10 @@ class ChatState(rx.State):
     def toggle_voice(self) -> None:
         """Toggle spoken output (TTS) on or off."""
         self.voice_enabled = not self.voice_enabled
+
+    def dismiss_promotion(self) -> None:
+        """Clear the promotion toast."""
+        self.promotion_toast = ""
 
     def start_listening(self) -> rx.event.EventSpec:
         """Activate the microphone via the browser Web Speech API."""
@@ -199,6 +227,7 @@ class ChatState(rx.State):
                 logger.exception("Failed to persist XP update")
             if new_level:
                 logger.info("Agent '%s' promoted to %s!", agent.name, new_level)
+                self.promotion_toast = f"{agent.name} promoted to {new_level}!"
 
         self.processing = False
 

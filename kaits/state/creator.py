@@ -10,6 +10,7 @@ import reflex as rx
 from kaits.agents import AgentDefinition, validate_agent_data
 from kaits.config import settings
 from kaits.db import load_all_agents_from_db, save_agent
+from kaits.progression import check_gate_violations
 
 logger = logging.getLogger(__name__)
 
@@ -84,7 +85,14 @@ class CreatorState(rx.State):
             "autonomy": self.agent_autonomy,
             "skills": self.agent_skills or "(none)",
             "tools": self.agent_tools or "(none)",
+            "system_prompt": self.agent_system_prompt or "(none)",
         }
+
+    @rx.var
+    def gate_warnings(self) -> list[str]:
+        """Check the current config against junior-level gates."""
+        agent = self._build_agent()
+        return check_gate_violations(agent)
 
     # Explicit setters (required since Reflex 0.8.9, auto-setters deprecated).
     def set_agent_name(self, value: str) -> None:

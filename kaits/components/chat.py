@@ -1,4 +1,4 @@
-"""Chat interface component — message list and input."""
+"""Chat interface component — message list, input, and promotion toast."""
 
 import reflex as rx
 
@@ -56,12 +56,14 @@ def chat_input() -> rx.Component:
                 color_scheme=rx.cond(ChatState.is_listening, "red", "gray"),
                 disabled=ChatState.processing,
                 on_click=ChatState.start_listening,
+                aria_label="Voice input",
             ),
             rx.button(
                 rx.cond(ChatState.processing, "...", "Send"),
                 type="submit",
                 size="3",
                 disabled=ChatState.processing,
+                aria_label="Send message",
             ),
             spacing="2",
             width="100%",
@@ -70,6 +72,46 @@ def chat_input() -> rx.Component:
         on_submit=ChatState.send_message,
         reset_on_submit=True,
         width="100%",
+    )
+
+
+def _personality_section(label: str, value: rx.Var[str]) -> rx.Component:
+    """A single personality field displayed below the chat header."""
+    return rx.cond(
+        value != "",
+        rx.text(
+            rx.text.strong(label, size="1"),
+            " ",
+            value,
+            size="1",
+            color_scheme="gray",
+            style={"max_height": "1.6em", "overflow": "hidden"},
+        ),
+    )
+
+
+def _promotion_toast() -> rx.Component:
+    """A dismissible banner shown when an agent levels up."""
+    return rx.cond(
+        ChatState.promotion_toast != "",
+        rx.callout(
+            rx.flex(
+                rx.text(ChatState.promotion_toast, weight="bold"),
+                rx.spacer(),
+                rx.icon_button(
+                    rx.icon("x", size=14),
+                    variant="ghost",
+                    size="1",
+                    on_click=ChatState.dismiss_promotion,
+                    aria_label="Dismiss promotion notification",
+                ),
+                align="center",
+                width="100%",
+            ),
+            icon="trophy",
+            color_scheme="green",
+            width="100%",
+        ),
     )
 
 
@@ -98,8 +140,9 @@ def chat_panel() -> rx.Component:
                 rx.icon_button(
                     rx.icon(rx.cond(ChatState.voice_enabled, "volume-2", "volume-x")),
                     variant=rx.cond(ChatState.voice_enabled, "solid", "ghost"),
-                    size="2",
+                    size="3",
                     on_click=ChatState.toggle_voice,
+                    aria_label="Toggle voice output",
                 ),
                 content=rx.cond(
                     ChatState.voice_enabled,
@@ -112,6 +155,25 @@ def chat_panel() -> rx.Component:
             padding="16px",
             border_bottom="1px solid var(--gray-5)",
         ),
+        # Personality preview (collapsible section under header)
+        rx.cond(
+            (ChatState.current_agent_def["traits"] != "")
+            | (ChatState.current_agent_def["dispositions"] != "")
+            | (ChatState.current_agent_def["guidelines"] != ""),
+            rx.flex(
+                _personality_section("Traits:", ChatState.current_agent_def["traits"]),
+                _personality_section("Dispositions:", ChatState.current_agent_def["dispositions"]),
+                _personality_section("Guidelines:", ChatState.current_agent_def["guidelines"]),
+                direction="column",
+                spacing="1",
+                padding_x="16px",
+                padding_y="8px",
+                bg="var(--gray-2)",
+                border_bottom="1px solid var(--gray-5)",
+            ),
+        ),
+        # Promotion toast
+        rx.box(_promotion_toast(), padding_x="16px", padding_top="8px"),
         # Messages
         chat_messages(),
         # Input

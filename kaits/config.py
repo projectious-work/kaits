@@ -29,6 +29,7 @@ class Settings:
     # Logging
     log_level: str = "INFO"
     log_dir: str = "logs"
+    log_file_enabled: str = ""  # set to "1" or "true" to enable file logging
     log_max_bytes: int = 1_048_576  # 1 MB
     log_backup_count: int = 3
 
@@ -63,16 +64,16 @@ settings = Settings.from_env()
 def setup_logging() -> None:
     """Configure application logging via dictConfig.
 
-    Console: human-readable format for development.
-    File: rotating JSON lines for production/analysis.
+    Console handler is always active (human-readable, stderr).
+    File handler (rotating JSON lines) is only enabled when LOG_FILE_ENABLED=1.
+    This avoids a hot-reload loop in Reflex dev mode where log writes trigger
+    filesystem-watcher recompilation.
     """
     import json as _json
     import logging.config
-    import logging.handlers  # required for dictConfig to resolve RotatingFileHandler
 
-    log_dir = Path(settings.log_dir)
-    log_dir.mkdir(parents=True, exist_ok=True)
-    log_file = str(log_dir / f"{settings.app_name}.jsonl")
+    level = settings.log_level.upper()
+    file_enabled = settings.log_file_enabled.lower() in ("1", "true", "yes")
 
     # ── Custom JSON formatter ──────────────────────────────────────────────
     class JSONFormatter(logging.Formatter):
@@ -103,44 +104,53 @@ def setup_logging() -> None:
                 entry["exception"] = self.formatException(record.exc_info)
             return _json.dumps(entry, default=str)
 
-    # Register the formatter class so dictConfig can reference it.
-    # We do this by subclassing in the module namespace before dictConfig runs.
     _module_formatters: dict[str, type] = {"JSONFormatter": JSONFormatter}
 
-    level = settings.log_level.upper()
+    # Build handler config — always console, optionally file.
+    handlers: dict[str, dict[str, object]] = {
+        "console": {
+            "class": "logging.StreamHandler",
+            "formatter": "console",
+            "level": level,
+            "stream": "ext://sys.stderr",
+        },
+    }
+    root_handlers = ["console"]
+
+    formatters: dict[str, dict[str, object]] = {
+        "console": {
+            "format": "[%(levelname)s|%(name)s|L%(lineno)d] %(asctime)s: %(message)s",
+            "datefmt": "%Y-%m-%d %H:%M:%S",
+        },
+    }
+
+    if file_enabled:
+        import logging.handlers  # required for dictConfig to resolve RotatingFileHandler
+
+        log_dir = Path(settings.log_dir)
+        log_dir.mkdir(parents=True, exist_ok=True)
+        log_file = str(log_dir / f"{settings.app_name}.jsonl")
+
+        formatters["json"] = {"()": lambda: _module_formatters["JSONFormatter"]()}
+        handlers["file_json"] = {
+            "class": "logging.handlers.RotatingFileHandler",
+            "formatter": "json",
+            "level": "DEBUG",
+            "filename": log_file,
+            "maxBytes": settings.log_max_bytes,
+            "backupCount": settings.log_backup_count,
+            "encoding": "utf-8",
+        }
+        root_handlers.append("file_json")
 
     config: dict[str, object] = {
         "version": 1,
         "disable_existing_loggers": False,
-        "formatters": {
-            "console": {
-                "format": "[%(levelname)s|%(name)s|L%(lineno)d] %(asctime)s: %(message)s",
-                "datefmt": "%Y-%m-%d %H:%M:%S",
-            },
-            "json": {
-                "()": lambda: _module_formatters["JSONFormatter"](),
-            },
-        },
-        "handlers": {
-            "console": {
-                "class": "logging.StreamHandler",
-                "formatter": "console",
-                "level": level,
-                "stream": "ext://sys.stderr",
-            },
-            "file_json": {
-                "class": "logging.handlers.RotatingFileHandler",
-                "formatter": "json",
-                "level": "DEBUG",
-                "filename": log_file,
-                "maxBytes": settings.log_max_bytes,
-                "backupCount": settings.log_backup_count,
-                "encoding": "utf-8",
-            },
-        },
+        "formatters": formatters,
+        "handlers": handlers,
         "root": {
             "level": "DEBUG",
-            "handlers": ["console", "file_json"],
+            "handlers": root_handlers,
         },
         # Keep noisy third-party loggers quiet unless explicitly set.
         "loggers": {

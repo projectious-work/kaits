@@ -200,3 +200,55 @@ class TestCreateAgent:
         assert loaded.traits == "warm, witty"
         assert loaded.dispositions == "bold"
         assert loaded.guidelines == "no jargon"
+
+
+class TestReviewSummarySystemPrompt:
+    def test_system_prompt_in_review(self):
+        state = _make_creator()
+        state.agent_system_prompt = "Be helpful."
+        summary = state.review_summary
+        assert summary["system_prompt"] == "Be helpful."
+
+    def test_empty_system_prompt_shows_none(self):
+        state = _make_creator()
+        summary = state.review_summary
+        assert summary["system_prompt"] == "(none)"
+
+
+class TestGateWarnings:
+    def test_no_warnings_for_valid_junior(self):
+        state = _make_creator()
+        state.agent_name = "bot"
+        state.agent_role = "R"
+        state.agent_goal = "G"
+        state.agent_autonomy = "supervised"
+        state.agent_model_name = "claude-haiku-4-5-20251001"
+        state.agent_tools = "a, b"
+        assert state.gate_warnings == []
+
+    def test_warns_on_autonomy_violation(self):
+        state = _make_creator()
+        state.agent_name = "bot"
+        state.agent_role = "R"
+        state.agent_goal = "G"
+        state.agent_autonomy = "autonomous"
+        warnings = state.gate_warnings
+        assert any("autonomy" in w for w in warnings)
+
+    def test_warns_on_model_violation(self):
+        state = _make_creator()
+        state.agent_name = "bot"
+        state.agent_role = "R"
+        state.agent_goal = "G"
+        state.agent_model_name = "claude-opus-4-20250514"
+        warnings = state.gate_warnings
+        assert any("model" in w for w in warnings)
+
+    def test_warns_on_too_many_tools(self):
+        state = _make_creator()
+        state.agent_name = "bot"
+        state.agent_role = "R"
+        state.agent_goal = "G"
+        state.agent_tools = "a, b, c, d"
+        warnings = state.gate_warnings
+        assert any("tools" in w for w in warnings)
