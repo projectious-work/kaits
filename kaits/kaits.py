@@ -136,5 +136,11 @@ def index() -> rx.Component:
 
 app = rx.App(
     theme=rx.theme(appearance="dark", accent_color="blue"),
+    style={
+        "@keyframes pulse": {
+            "0%, 100%": {"opacity": "1", "transform": "scale(1)"},
+            "50%": {"opacity": "0.7", "transform": "scale(1.05)"},
+        },
+    },
 )
 app.add_page(index, route="/", title="kaits — AI Agent Orchestrator", on_load=ChatState.on_load)
