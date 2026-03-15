@@ -4,7 +4,7 @@ Each agent specifies its own model. This means different agents in the same kait
 
 ## Per-Agent Model Block
 
-Model configuration lives inside the agent's YAML definition under the `model` key:
+Model configuration lives inside the agent definition under the `model` key:
 
 ```yaml
 model:
@@ -12,23 +12,34 @@ model:
   model: claude-haiku-4-5-20251001
 ```
 
-`provider` identifies the API backend. `model` is the model identifier string exactly as the provider's API expects it.
+`provider` identifies the API backend. `model` is the model identifier string exactly as the provider's API expects it. For self-hosted and OpenAI-compatible endpoints, add `base_url`:
+
+```yaml
+model:
+  provider: openai-compatible
+  model: mistral-7b-instruct
+  base_url: http://localhost:11434/v1
+```
 
 See [Agent YAML Schema](../reference/agent-schema.md) for the full field reference.
 
 ## Supported Providers
 
-### Anthropic (current)
+### Anthropic
 
-All three built-in agents use Anthropic's Claude API. Set your API key before starting kaits:
+Uses the official Anthropic Python SDK. Set your API key before starting kaits:
 
 ```bash
 export ANTHROPIC_API_KEY="your-key-here"
 ```
 
-The key is read from the environment at runtime by `kaits/state/chat.py`. No config file change is needed. See [Environment Variables](../reference/environment-variables.md) for details.
+Or add it to your `.env` file at the project root:
 
-Any model available through the Anthropic Messages API can be used:
+```
+ANTHROPIC_API_KEY=your-key-here
+```
+
+The key is loaded at startup by `kaits/config.py` via `python-dotenv`. Any model available through the Anthropic Messages API can be used:
 
 | Model | Identifier | Recommended use |
 |---|---|---|
@@ -36,41 +47,78 @@ Any model available through the Anthropic Messages API can be used:
 | Claude Sonnet 4.5 | `claude-sonnet-4-5-20251001` | Balanced capability and cost; good for mid-level agents |
 | Claude Opus 4 | `claude-opus-4-5-20251001` | Highest capability; reserve for complex reasoning and senior/principal agents |
 
-### Future Providers
+### OpenAI
 
-The following providers are planned but not yet implemented:
+Uses the OpenAI Chat Completions API via httpx (no `openai` package required). Set your API key:
 
-**OpenAI** — Use `provider: openai` with any OpenAI model identifier (e.g. `gpt-4o`). Requires `OPENAI_API_KEY`.
+```bash
+export OPENAI_API_KEY="your-key-here"
+```
 
-**Self-hosted via OpenAI-compatible API** — Providers such as [vLLM](https://github.com/vllm-project/vllm) and [Ollama](https://ollama.com/) expose an OpenAI-compatible endpoint. The plan is to support these via a `base_url` field in the model block, enabling fully local or private inference with no external API dependency.
+Then configure the agent:
+
+```yaml
+model:
+  provider: openai
+  model: gpt-4o
+```
+
+| Model | Identifier | Recommended use |
+|---|---|---|
+| GPT-4o Mini | `gpt-4o-mini` | Fast, cost-efficient; suitable for junior and mid agents |
+| GPT-4o | `gpt-4o` | High capability; suitable for senior agents |
+| o1 | `o1` | Reasoning-optimised; suitable for principal agents |
+
+### Self-Hosted (OpenAI-Compatible)
+
+Providers such as [vLLM](https://github.com/vllm-project/vllm) and [Ollama](https://ollama.com/) expose an OpenAI-compatible Chat Completions endpoint. Use `provider: openai-compatible` and set `base_url` to point at your local or private instance:
+
+```yaml
+# Ollama running locally
+model:
+  provider: openai-compatible
+  model: llama3.2
+  base_url: http://localhost:11434/v1
+
+# vLLM on a cloud GPU
+model:
+  provider: openai-compatible
+  model: mistral-7b-instruct
+  base_url: http://your-server:8000/v1
+```
+
+No API key is required for most local deployments. If the endpoint is secured, set `OPENAI_API_KEY` and it will be sent automatically.
+
+!!! note
+    All three providers use the same streaming interface internally (`get_provider(name, base_url)` in `kaits/providers.py`). Swapping a provider requires only a YAML change — no code modification.
 
 ## Model Quality and Agent Level
 
-The RPG-inspired leveling system (junior → mid → senior → principal) is designed to gate model quality by earned trust: junior agents use cost-efficient models; senior and principal agents unlock higher-capability models. This creates natural cost discipline — you do not pay for a powerful model until the agent has demonstrated it warrants one.
+The RPG-inspired leveling system (junior → mid → senior → principal) gates model quality by earned trust. Model gating is **enforced at runtime**: the character creator prevents assigning high-tier models to lower-level agents, and the backend validates assignments on save.
 
-This gating is **informational-only in the current release**. You can assign any model to any agent regardless of level. Automatic level-based model selection is planned for Phase 2.
+| Level | XP threshold | Allowed model tier |
+|---|---|---|
+| `junior` | 0 | Cost-efficient (Haiku, GPT-4o Mini, small local models) |
+| `mid` | 100 | Mid-tier (Sonnet, GPT-4o) |
+| `senior` | 500 | High-capability (Opus, GPT-4o, frontier local models) |
+| `principal` | 2000 | Any model |
 
-Suggested alignment between levels and models:
+This creates natural cost discipline — you do not pay for a powerful model until the agent has demonstrated it warrants one.
 
-| Level | Suggested model |
-|---|---|
-| `junior` | `claude-haiku-4-5-20251001` |
-| `mid` | `claude-sonnet-4-5-20251001` |
-| `senior` | `claude-opus-4-5-20251001` |
-| `principal` | `claude-opus-4-5-20251001` (or future frontier model) |
+Suggested alignment:
+
+| Level | Anthropic | OpenAI |
+|---|---|---|
+| `junior` | `claude-haiku-4-5-20251001` | `gpt-4o-mini` |
+| `mid` | `claude-sonnet-4-5-20251001` | `gpt-4o` |
+| `senior` | `claude-opus-4-5-20251001` | `gpt-4o` |
+| `principal` | `claude-opus-4-5-20251001` | `o1` |
 
 ## Changing an Agent's Model
 
-Edit the agent's YAML file and restart kaits:
+The primary way to change an agent's model is through the **character creator UI** (Configuration step). Changes are saved to the database immediately.
 
-```yaml
-# agents/researcher.yaml
-model:
-  provider: anthropic
-  model: claude-sonnet-4-5-20251001   # upgraded from haiku
-```
-
-No code change is required. The new model takes effect on the next conversation request after restart.
+Alternatively, edit the agent's YAML seed file. Note that YAML files are seed data — they only populate an empty database at startup. Edits to YAML will not override data already in the database. Use the UI for live changes.
 
 See [Change LLM Provider](../how-to/change-provider.md) for a step-by-step how-to.
 
@@ -79,4 +127,4 @@ See [Change LLM Provider](../how-to/change-provider.md) for a step-by-step how-t
 Each agent runs its full conversation history through the API on every message — there is no summarisation or truncation in the current release. Longer conversations accumulate more tokens per request. Choose cost-efficient models for agents that handle high-volume or exploratory conversations, and reserve expensive models for agents where output quality is critical.
 
 !!! tip
-    Monitor token usage in the [Anthropic console](https://console.anthropic.com) to understand per-agent costs. Assigning Haiku to junior agents and Opus only to senior/principal agents can reduce costs significantly on longer sessions.
+    Self-hosted models (Ollama, vLLM) eliminate per-token API costs for agents handling sensitive or high-volume workloads. A junior agent on a local `llama3.2` costs nothing to run continuously.
