@@ -14,12 +14,60 @@ from kaits.state.creator import CreatorState
 setup_logging()
 
 
-def sidebar() -> rx.Component:
-    """Left sidebar with agent cards and new-agent button."""
+def _party_status_bar() -> rx.Component:
+    """Team-wide summary bar at the top of the sidebar."""
+    ps = ChatState.party_summary
     return rx.flex(
-        rx.heading("kaits", size="5", padding="16px"),
-        rx.text("Your AI Agent Team", size="2", color_scheme="gray", padding_x="16px"),
-        rx.separator(),
+        rx.flex(
+            rx.icon("users", size=14, color="var(--gray-11)"),
+            rx.text(ps["count"], size="1", weight="bold"),
+            spacing="1",
+            align="center",
+        ),
+        rx.flex(
+            rx.icon("zap", size=14, color="var(--orange-9)"),
+            rx.text(ps["total_xp"], " XP", size="1"),
+            spacing="1",
+            align="center",
+        ),
+        rx.flex(
+            rx.icon("trophy", size=14, color="var(--purple-9)"),
+            rx.text(ps["top_level"], size="1"),
+            spacing="1",
+            align="center",
+        ),
+        spacing="4",
+        padding_x="16px",
+        padding_y="8px",
+        bg="var(--gray-3)",
+        border_bottom="1px solid var(--gray-5)",
+        justify="center",
+    )
+
+
+def sidebar() -> rx.Component:
+    """Left sidebar with party stats, agent cards, and new-agent button."""
+    return rx.flex(
+        # Header with collapse toggle
+        rx.flex(
+            rx.heading("kaits", size="5"),
+            rx.spacer(),
+            rx.icon_button(
+                rx.icon(
+                    rx.cond(ChatState.sidebar_collapsed, "panel-left-open", "panel-left-close"),
+                    size=16,
+                ),
+                variant="ghost",
+                size="1",
+                on_click=ChatState.toggle_sidebar,
+                aria_label="Toggle sidebar",
+            ),
+            align="center",
+            padding="16px",
+        ),
+        # Party status bar
+        _party_status_bar(),
+        # Agent cards
         rx.flex(
             rx.foreach(ChatState.agents_list, agent_card),
             direction="column",
@@ -28,6 +76,7 @@ def sidebar() -> rx.Component:
             overflow_y="auto",
             flex="1",
         ),
+        # New Agent button
         rx.box(
             rx.button(
                 rx.icon("plus", size=16),
@@ -41,11 +90,13 @@ def sidebar() -> rx.Component:
             width="100%",
         ),
         direction="column",
-        width="320px",
-        min_width="320px",
+        width=rx.cond(ChatState.sidebar_collapsed, "0px", "320px"),
+        min_width=rx.cond(ChatState.sidebar_collapsed, "0px", "320px"),
         height="100vh",
-        border_right="1px solid var(--gray-5)",
+        border_right=rx.cond(ChatState.sidebar_collapsed, "none", "1px solid var(--gray-5)"),
         bg="var(--gray-2)",
+        overflow="hidden",
+        transition="width 0.2s, min-width 0.2s",
     )
 
 
@@ -54,9 +105,27 @@ def index() -> rx.Component:
     return rx.flex(
         sidebar(),
         rx.box(
+            # Show expand button when sidebar is collapsed
+            rx.cond(
+                ChatState.sidebar_collapsed,
+                rx.box(
+                    rx.icon_button(
+                        rx.icon("panel-left-open", size=16),
+                        variant="ghost",
+                        size="2",
+                        on_click=ChatState.toggle_sidebar,
+                        aria_label="Open sidebar",
+                    ),
+                    position="absolute",
+                    top="16px",
+                    left="8px",
+                    z_index="10",
+                ),
+            ),
             chat_panel(),
             flex="1",
             height="100vh",
+            position="relative",
         ),
         character_creator_dialog(),
         direction="row",

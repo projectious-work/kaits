@@ -389,3 +389,55 @@ class TestPromotionToast:
 
         assert "promoted" in state.promotion_toast
         assert "mid" in state.promotion_toast
+
+
+class TestPartySummary:
+    def test_party_summary_counts_agents(self):
+        state = _make_state(_default_agents())
+        ps = state.party_summary
+        assert ps["count"] == "2"
+
+    def test_party_summary_totals_xp(self):
+        state = _make_state(_default_agents())
+        ps = state.party_summary
+        # assistant=0 + researcher=100
+        assert ps["total_xp"] == "100"
+
+    def test_party_summary_top_level(self):
+        state = _make_state(_default_agents())
+        ps = state.party_summary
+        assert ps["top_level"] == "mid"
+
+    def test_party_summary_empty(self):
+        state = _make_state({})
+        ps = state.party_summary
+        assert ps["count"] == "0"
+
+    def test_party_summary_level_counts(self):
+        state = _make_state(_default_agents())
+        ps = state.party_summary
+        assert ps["juniors"] == "1"
+        assert ps["mids"] == "1"
+
+
+class TestSidebarCollapse:
+    def test_sidebar_initially_expanded(self):
+        state = _make_state(_default_agents())
+        assert state.sidebar_collapsed is False
+
+    def test_toggle_sidebar(self):
+        state = _make_state(_default_agents())
+        state.toggle_sidebar()
+        assert state.sidebar_collapsed is True
+        state.toggle_sidebar()
+        assert state.sidebar_collapsed is False
+
+
+class TestUIDict:
+    def test_includes_model_and_tools(self):
+        state = _make_state(_default_agents())
+        agents = state.agents_list
+        for a in agents:
+            assert "model" in a
+            assert "tool_count" in a
+            assert "max_tools" in a
