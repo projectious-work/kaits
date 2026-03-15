@@ -1,4 +1,4 @@
-"""Character creator state — guided agent creation wizard."""
+"""Character creator state — guided agent creation and editing wizard."""
 
 import asyncio
 import logging
@@ -19,11 +19,17 @@ STEPS = ("identity", "personality", "configuration", "review")
 
 
 class CreatorState(rx.State):
-    """State for the multi-step agent character creator."""
+    """State for the multi-step agent character creator/editor."""
 
     # Wizard control
     show_creator: bool = False
     step_index: int = 0
+
+    # Editing mode (vs create mode)
+    editing_mode: bool = False
+    editing_agent_name: str = ""
+    _editing_level: str = "junior"
+    _editing_xp: int = 0
 
     # Step 1: Identity
     agent_name: str = ""
@@ -90,9 +96,26 @@ class CreatorState(rx.State):
 
     @rx.var
     def gate_warnings(self) -> list[str]:
-        """Check the current config against junior-level gates."""
+        """Check the current config against the agent's level gates."""
         agent = self._build_agent()
         return check_gate_violations(agent)
+
+    @rx.var
+    def creator_title(self) -> str:
+        """Dialog title — varies by mode."""
+        if self.editing_mode:
+            return f"Edit Agent: {self.editing_agent_name}"
+        return "Create New Agent"
+
+    @rx.var
+    def save_button_label(self) -> str:
+        """Final step button label — varies by mode."""
+        return "Save Changes" if self.editing_mode else "Create Agent"
+
+    @rx.var
+    def is_name_readonly(self) -> bool:
+        """Name field is read-only in editing mode."""
+        return self.editing_mode
 
     # Explicit setters (required since Reflex 0.8.9, auto-setters deprecated).
     def set_agent_name(self, value: str) -> None:
@@ -135,9 +158,13 @@ class CreatorState(rx.State):
         self.agent_tools = value
 
     def open_creator(self) -> None:
-        """Open the creator dialog and reset all fields."""
+        """Open the creator dialog in create mode and reset all fields."""
         self.show_creator = True
         self.step_index = 0
+        self.editing_mode = False
+        self.editing_agent_name = ""
+        self._editing_level = "junior"
+        self._editing_xp = 0
         self.agent_name = ""
         self.agent_role = ""
         self.agent_goal = ""
@@ -154,6 +181,44 @@ class CreatorState(rx.State):
         self.errors = []
         self.created_agent_name = ""
 
+    def _populate_from_agent(self, agent: AgentDefinition) -> None:
+        """Fill all form fields from an existing AgentDefinition."""
+        self.agent_name = agent.name
+        self.agent_role = agent.role
+        self.agent_goal = agent.goal
+        self.agent_traits = agent.traits
+        self.agent_dispositions = agent.dispositions
+        self.agent_guidelines = agent.guidelines
+        self.agent_model_provider = agent.model_provider
+        self.agent_model_name = agent.model_name
+        self.agent_model_base_url = agent.model_base_url or ""
+        self.agent_system_prompt = agent.system_prompt
+        self.agent_autonomy = agent.autonomy
+        self.agent_skills = ", ".join(agent.skills)
+        self.agent_tools = ", ".join(agent.tools)
+        self._editing_level = agent.level
+        self._editing_xp = agent.xp
+
+    async def open_editor(self, agent_name: str) -> None:
+        """Open the wizard in edit mode, populated with an existing agent's data."""
+        try:
+            from kaits.state.chat import ChatState
+
+            chat_state = await self.get_state(ChatState)
+            agent = chat_state._agents.get(agent_name)
+            if agent is None:
+                return
+        except RuntimeError:
+            return  # get_state unavailable outside Reflex runtime
+
+        self.editing_mode = True
+        self.editing_agent_name = agent.name
+        self._populate_from_agent(agent)
+        self.step_index = 0
+        self.errors = []
+        self.created_agent_name = ""
+        self.show_creator = True
+
     def close_creator(self) -> None:
         """Close the creator dialog."""
         self.show_creator = False
@@ -162,8 +227,8 @@ class CreatorState(rx.State):
         """Advance to the next wizard step after validation."""
         self.errors = []
         if self.step_index == 0:
-            # Validate identity
-            if not self.agent_name.strip():
+            # Validate identity (name only required in create mode)
+            if not self.editing_mode and not self.agent_name.strip():
                 self.errors.append("Name is required.")
             if not self.agent_role.strip():
                 self.errors.append("Role is required.")
@@ -186,10 +251,22 @@ class CreatorState(rx.State):
 
     def _build_agent(self) -> AgentDefinition:
         """Construct an AgentDefinition from the current form state."""
+        # In edit mode, preserve the original name, level, and XP.
+        if self.editing_mode:
+            name = self.editing_agent_name
+            level = self._editing_level
+            xp = self._editing_xp
+        else:
+            name = self.agent_name.strip().lower().replace(" ", "-")
+            level = "junior"
+            xp = 0
+
         return AgentDefinition(
-            name=self.agent_name.strip().lower().replace(" ", "-"),
+            name=name,
             role=self.agent_role.strip(),
             goal=self.agent_goal.strip(),
+            level=level,
+            xp=xp,
             traits=self.agent_traits.strip(),
             dispositions=self.agent_dispositions.strip(),
             guidelines=self.agent_guidelines.strip(),
@@ -203,7 +280,7 @@ class CreatorState(rx.State):
         )
 
     async def create_agent(self) -> None:
-        """Validate and persist the new agent to the DB."""
+        """Validate and persist the agent to the DB (create or update)."""
         self.errors = []
         agent = self._build_agent()
 
@@ -232,7 +309,7 @@ class CreatorState(rx.State):
         self.created_agent_name = agent.name
         self.show_creator = False
 
-        # Reload agents in ChatState so the new agent appears immediately
+        # Reload agents in ChatState so changes appear immediately
         try:
             from kaits.state.chat import ChatState
 

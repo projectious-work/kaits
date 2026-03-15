@@ -17,6 +17,7 @@ def _step_identity() -> rx.Component:
                 placeholder="e.g. analyst",
                 on_change=CreatorState.set_agent_name,
                 size="3",
+                disabled=CreatorState.is_name_readonly,
             ),
             direction="column",
             spacing="1",
@@ -304,7 +305,12 @@ def _nav_buttons() -> rx.Component:
         rx.spacer(),
         rx.cond(
             CreatorState.is_final_step,
-            rx.button("Create Agent", color_scheme="green", on_click=CreatorState.create_agent, size="3"),
+            rx.button(
+                CreatorState.save_button_label,
+                color_scheme="green",
+                on_click=CreatorState.create_agent,
+                size="3",
+            ),
             rx.button("Next", on_click=CreatorState.next_step, size="3"),
         ),
         width="100%",
@@ -318,7 +324,7 @@ def character_creator_dialog() -> rx.Component:
         rx.dialog.content(
             rx.flex(
                 rx.flex(
-                    rx.dialog.title("Create New Agent"),
+                    rx.dialog.title(CreatorState.creator_title),
                     rx.badge(CreatorState.step_label, variant="outline"),
                     justify="between",
                     align="center",

@@ -3,6 +3,7 @@
 import reflex as rx
 
 from kaits.state.chat import ChatState
+from kaits.state.creator import CreatorState
 
 
 def message_bubble(msg: dict[str, str]) -> rx.Component:
@@ -157,6 +158,16 @@ def chat_panel() -> rx.Component:
                 align="center",
             ),
             rx.spacer(),
+            rx.tooltip(
+                rx.icon_button(
+                    rx.icon("pencil"),
+                    variant="ghost",
+                    size="3",
+                    on_click=CreatorState.open_editor(ChatState.current_agent),
+                    aria_label="Edit agent",
+                ),
+                content="Edit this agent",
+            ),
             rx.tooltip(
                 rx.icon_button(
                     rx.icon(rx.cond(ChatState.voice_enabled, "volume-2", "volume-x")),

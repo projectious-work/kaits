@@ -252,3 +252,137 @@ class TestGateWarnings:
         state.agent_tools = "a, b, c, d"
         warnings = state.gate_warnings
         assert any("tools" in w for w in warnings)
+
+
+class TestEditingMode:
+    def test_populate_from_agent(self):
+        from tests.conftest import make_agent
+
+        state = _make_creator()
+        agent = make_agent(
+            name="analyst",
+            role="Data Analyst",
+            goal="Analyse data.",
+            level="mid",
+            xp=150,
+            traits="calm, precise",
+            dispositions="cautious",
+            guidelines="cite sources",
+            model_provider="openai",
+            model_name="gpt-4o",
+            model_base_url="http://localhost:8000/v1",
+            system_prompt="You analyse data.",
+            autonomy="guided",
+            skills=["analysis", "stats"],
+            tools=["web_search"],
+        )
+        state._populate_from_agent(agent)
+
+        assert state.agent_name == "analyst"
+        assert state.agent_role == "Data Analyst"
+        assert state.agent_goal == "Analyse data."
+        assert state.agent_traits == "calm, precise"
+        assert state.agent_dispositions == "cautious"
+        assert state.agent_guidelines == "cite sources"
+        assert state.agent_model_provider == "openai"
+        assert state.agent_model_name == "gpt-4o"
+        assert state.agent_model_base_url == "http://localhost:8000/v1"
+        assert state.agent_system_prompt == "You analyse data."
+        assert state.agent_autonomy == "guided"
+        assert state.agent_skills == "analysis, stats"
+        assert state.agent_tools == "web_search"
+        assert state._editing_level == "mid"
+        assert state._editing_xp == 150
+
+    def test_build_agent_preserves_name_in_edit_mode(self):
+        state = _make_creator()
+        state.editing_mode = True
+        state.editing_agent_name = "original-name"
+        state.agent_name = "changed-name"
+        state.agent_role = "R"
+        state.agent_goal = "G"
+        state._editing_level = "senior"
+        state._editing_xp = 600
+        agent = state._build_agent()
+        assert agent.name == "original-name"
+        assert agent.level == "senior"
+        assert agent.xp == 600
+
+    def test_build_agent_uses_form_name_in_create_mode(self):
+        state = _make_creator()
+        state.editing_mode = False
+        state.agent_name = "New Bot"
+        state.agent_role = "R"
+        state.agent_goal = "G"
+        agent = state._build_agent()
+        assert agent.name == "new-bot"
+        assert agent.level == "junior"
+        assert agent.xp == 0
+
+    def test_open_creator_resets_editing_mode(self):
+        state = _make_creator()
+        state.editing_mode = True
+        state.editing_agent_name = "old"
+        state.open_creator()
+        assert state.editing_mode is False
+        assert state.editing_agent_name == ""
+
+    def test_creator_title_create_mode(self):
+        state = _make_creator()
+        state.editing_mode = False
+        assert state.creator_title == "Create New Agent"
+
+    def test_creator_title_edit_mode(self):
+        state = _make_creator()
+        state.editing_mode = True
+        state.editing_agent_name = "analyst"
+        assert state.creator_title == "Edit Agent: analyst"
+
+    def test_save_button_label_create(self):
+        state = _make_creator()
+        state.editing_mode = False
+        assert state.save_button_label == "Create Agent"
+
+    def test_save_button_label_edit(self):
+        state = _make_creator()
+        state.editing_mode = True
+        assert state.save_button_label == "Save Changes"
+
+    def test_name_readonly_in_edit_mode(self):
+        state = _make_creator()
+        state.editing_mode = True
+        assert state.is_name_readonly is True
+        state.editing_mode = False
+        assert state.is_name_readonly is False
+
+    async def test_edit_updates_db(self, tmp_path):
+        """Editing an agent updates the existing DB row."""
+        from tests.conftest import make_agent
+
+        db = str(tmp_path / "test.db")
+        init_db(db)
+
+        # Create the original agent
+        agent = make_agent(name="bot", role="Original", goal="G", level="mid", xp=100)
+        from kaits.db import save_agent as db_save
+
+        db_save(agent, db)
+
+        # Edit via CreatorState
+        state = _make_creator(db)
+        state.editing_mode = True
+        state.editing_agent_name = "bot"
+        state._editing_level = "mid"
+        state._editing_xp = 100
+        state.agent_name = "bot"
+        state.agent_role = "Updated Role"
+        state.agent_goal = "Updated goal."
+        await state.create_agent()
+
+        assert state.errors == []
+        loaded = load_agent_by_name("bot", db)
+        assert loaded is not None
+        assert loaded.role == "Updated Role"
+        assert loaded.goal == "Updated goal."
+        assert loaded.level == "mid"
+        assert loaded.xp == 100
