@@ -95,6 +95,7 @@ class ChatState(rx.State):
     # Voice interaction state
     voice_enabled: bool = False
     is_listening: bool = False
+    is_speaking: bool = False
 
     # Promotion toast (set when an agent levels up, cleared after display)
     promotion_toast: str = ""
@@ -177,6 +178,10 @@ class ChatState(rx.State):
     def dismiss_promotion(self) -> None:
         """Clear the promotion toast."""
         self.promotion_toast = ""
+
+    def _on_speech_end(self, _result: str) -> None:
+        """Callback when TTS finishes speaking."""
+        self.is_speaking = False
 
     def toggle_sidebar(self) -> None:
         """Toggle sidebar collapsed state."""
@@ -274,10 +279,19 @@ class ChatState(rx.State):
         # Speak the response aloud when voice mode is enabled.
         # json.dumps safely encodes text as a JS string literal (escapes quotes,
         # backslashes, control chars). Do NOT replace with f-string interpolation.
+        # The Promise resolves when speech finishes, triggering the callback to
+        # clear is_speaking.
         if self.voice_enabled:
             response_text = self.histories[self.current_agent][-1]["content"]
             if response_text and not response_text.startswith("Error:"):
+                self.is_speaking = True
                 yield rx.call_script(
-                    f"window.speechSynthesis && window.speechSynthesis.speak("
-                    f"new SpeechSynthesisUtterance({json.dumps(response_text)}))"
+                    f"new Promise((resolve) => {{"
+                    f"  if (!window.speechSynthesis) {{ resolve('done'); return; }}"
+                    f"  const u = new SpeechSynthesisUtterance({json.dumps(response_text)});"
+                    f"  u.onend = () => resolve('done');"
+                    f"  u.onerror = () => resolve('done');"
+                    f"  window.speechSynthesis.speak(u);"
+                    f"}})",
+                    callback=type(self)._on_speech_end,
                 )

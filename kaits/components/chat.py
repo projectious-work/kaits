@@ -1,4 +1,4 @@
-"""Chat interface component — message list, input, and promotion toast."""
+"""Chat interface component — message list, input, voice orb, and promotion toast."""
 
 import reflex as rx
 
@@ -37,8 +37,54 @@ def chat_messages() -> rx.Component:
     )
 
 
+def _voice_orb() -> rx.Component:
+    """Prominent voice input button with visual feedback."""
+    return rx.box(
+        rx.icon_button(
+            rx.icon(
+                rx.cond(ChatState.is_listening, "mic-off", "mic"),
+                size=20,
+            ),
+            size="4",
+            variant=rx.cond(ChatState.is_listening, "solid", "outline"),
+            color_scheme=rx.cond(ChatState.is_listening, "red", "blue"),
+            disabled=ChatState.processing,
+            on_click=ChatState.start_listening,
+            aria_label="Voice input",
+            style={
+                "border_radius": "50%",
+                "width": "48px",
+                "height": "48px",
+                "animation": rx.cond(
+                    ChatState.is_listening,
+                    "pulse 1.5s ease-in-out infinite",
+                    "none",
+                ),
+            },
+        ),
+    )
+
+
+def _speaking_indicator() -> rx.Component:
+    """Visual indicator when TTS is actively speaking."""
+    return rx.cond(
+        ChatState.is_speaking,
+        rx.flex(
+            rx.icon("volume-2", size=14, color="var(--accent-9)"),
+            rx.text("Speaking...", size="1", color_scheme="blue"),
+            spacing="1",
+            align="center",
+            padding_x="8px",
+            padding_y="4px",
+            bg="var(--accent-3)",
+            border_radius="12px",
+            style={"animation": "pulse 2s ease-in-out infinite"},
+        ),
+    )
+
+
 def chat_input() -> rx.Component:
-    """Message input with send and mic buttons."""
+    """Message input with voice orb and send button."""
     return rx.form(
         rx.flex(
             rx.input(
@@ -49,16 +95,7 @@ def chat_input() -> rx.Component:
                 size="3",
                 disabled=ChatState.processing,
             ),
-            rx.icon_button(
-                rx.icon(rx.cond(ChatState.is_listening, "mic-off", "mic")),
-                type="button",
-                size="3",
-                variant=rx.cond(ChatState.is_listening, "solid", "soft"),
-                color_scheme=rx.cond(ChatState.is_listening, "red", "gray"),
-                disabled=ChatState.processing,
-                on_click=ChatState.start_listening,
-                aria_label="Voice input",
-            ),
+            _voice_orb(),
             rx.button(
                 rx.cond(ChatState.processing, "...", "Send"),
                 type="submit",
@@ -69,6 +106,7 @@ def chat_input() -> rx.Component:
             spacing="2",
             width="100%",
             padding="16px",
+            align="center",
         ),
         on_submit=ChatState.send_message,
         reset_on_submit=True,
@@ -158,20 +196,14 @@ def chat_panel() -> rx.Component:
                 align="center",
             ),
             rx.spacer(),
-            rx.tooltip(
-                rx.icon_button(
-                    rx.icon("pencil"),
-                    variant="ghost",
-                    size="3",
-                    on_click=CreatorState.open_editor(ChatState.current_agent),
-                    aria_label="Edit agent",
-                ),
-                content="Edit this agent",
-            ),
+            # Speaking indicator
+            _speaking_indicator(),
+            # Voice toggle (TTS on/off)
             rx.tooltip(
                 rx.icon_button(
                     rx.icon(rx.cond(ChatState.voice_enabled, "volume-2", "volume-x")),
                     variant=rx.cond(ChatState.voice_enabled, "solid", "ghost"),
+                    color_scheme=rx.cond(ChatState.voice_enabled, "blue", "gray"),
                     size="3",
                     on_click=ChatState.toggle_voice,
                     aria_label="Toggle voice output",
@@ -181,6 +213,17 @@ def chat_panel() -> rx.Component:
                     "Voice output on",
                     "Voice output off",
                 ),
+            ),
+            # Edit agent
+            rx.tooltip(
+                rx.icon_button(
+                    rx.icon("pencil"),
+                    variant="ghost",
+                    size="3",
+                    on_click=CreatorState.open_editor(ChatState.current_agent),
+                    aria_label="Edit agent",
+                ),
+                content="Edit this agent",
             ),
             spacing="3",
             align="center",
