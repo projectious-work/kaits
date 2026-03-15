@@ -118,22 +118,43 @@ def _promotion_toast() -> rx.Component:
 def chat_panel() -> rx.Component:
     """Full chat panel — header, messages, and input."""
     return rx.flex(
-        # Chat header
+        # Mission-style chat header
         rx.flex(
-            rx.avatar(
-                fallback=ChatState.current_agent_def["initials"],
-                size="3",
-            ),
-            rx.box(
-                rx.heading(
-                    ChatState.current_agent_def["name"],
+            rx.flex(
+                rx.avatar(
+                    fallback=ChatState.current_agent_def["initials"],
                     size="3",
                 ),
-                rx.text(
-                    ChatState.current_agent_def["role"],
-                    size="2",
-                    color_scheme="gray",
+                rx.box(
+                    rx.flex(
+                        rx.heading(
+                            ChatState.current_agent_def["name"],
+                            size="3",
+                        ),
+                        rx.badge(
+                            ChatState.current_agent_def["level"],
+                            color_scheme=rx.match(
+                                ChatState.current_agent_def["level"],
+                                ("junior", "green"),
+                                ("mid", "blue"),
+                                ("senior", "purple"),
+                                "orange",
+                            ),
+                            size="1",
+                        ),
+                        align="center",
+                        spacing="2",
+                    ),
+                    rx.text(
+                        ChatState.current_agent_def["role"],
+                        " · ",
+                        ChatState.current_agent_def["model"],
+                        size="1",
+                        color_scheme="gray",
+                    ),
                 ),
+                spacing="3",
+                align="center",
             ),
             rx.spacer(),
             rx.tooltip(

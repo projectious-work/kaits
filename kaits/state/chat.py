@@ -11,7 +11,7 @@ import reflex as rx
 from kaits.agents import AgentDefinition
 from kaits.config import settings
 from kaits.db import init_db, load_all_agents_from_db, load_histories, save_agent, save_message, seed_agents_from_yaml
-from kaits.progression import award_xp, xp_for_action, xp_for_next_level, xp_progress
+from kaits.progression import award_xp, get_gate, xp_for_action, xp_for_next_level, xp_progress
 from kaits.providers import ProviderError, get_provider
 
 logger = logging.getLogger(__name__)
@@ -39,6 +39,7 @@ def _agent_ui_dict(agent: AgentDefinition) -> dict[str, str]:
     target = xp_for_next_level(agent)
     xp_target_str = str(target) if target is not None else "MAX"
     progress = str(int(xp_progress(agent) * 100))
+    gate = get_gate(agent.level)
     return {
         "name": agent.name,
         "initials": agent.name[:2].upper(),
@@ -53,6 +54,9 @@ def _agent_ui_dict(agent: AgentDefinition) -> dict[str, str]:
         "traits": agent.traits,
         "dispositions": agent.dispositions,
         "guidelines": agent.guidelines,
+        "model": agent.model_name,
+        "tool_count": str(len(agent.tools)),
+        "max_tools": str(gate.max_tools),
     }
 
 
@@ -70,6 +74,9 @@ _UNKNOWN_AGENT: dict[str, str] = {
     "traits": "",
     "dispositions": "",
     "guidelines": "",
+    "model": "",
+    "tool_count": "0",
+    "max_tools": "3",
 }
 
 
@@ -91,6 +98,9 @@ class ChatState(rx.State):
 
     # Promotion toast (set when an agent levels up, cleared after display)
     promotion_toast: str = ""
+
+    # Sidebar collapsed state
+    sidebar_collapsed: bool = False
 
     # Agent definitions (loaded once)
     _agents: dict[str, AgentDefinition] = {}
@@ -122,6 +132,32 @@ class ChatState(rx.State):
         """Messages for the current agent's conversation."""
         return self.histories.get(self.current_agent, [])
 
+    @rx.var
+    def party_summary(self) -> dict[str, str]:
+        """Team-wide stats for the party status bar."""
+        agents = list(self._agents.values())
+        if not agents:
+            return {"count": "0", "total_xp": "0", "avg_level": "—"}
+        total_xp = sum(a.xp for a in agents)
+        levels = {"junior": 0, "mid": 0, "senior": 0, "principal": 0}
+        for a in agents:
+            levels[a.level] = levels.get(a.level, 0) + 1
+        # Find highest level with at least one agent
+        top = "junior"
+        for lvl in ("principal", "senior", "mid", "junior"):
+            if levels.get(lvl, 0) > 0:
+                top = lvl
+                break
+        return {
+            "count": str(len(agents)),
+            "total_xp": str(total_xp),
+            "top_level": top,
+            "juniors": str(levels["junior"]),
+            "mids": str(levels["mid"]),
+            "seniors": str(levels["senior"]),
+            "principals": str(levels["principal"]),
+        }
+
     async def on_load(self) -> None:
         """Initialise DB, seed agents from YAML if needed, and load state."""
         await asyncio.to_thread(init_db, self._db_path)
@@ -141,6 +177,10 @@ class ChatState(rx.State):
     def dismiss_promotion(self) -> None:
         """Clear the promotion toast."""
         self.promotion_toast = ""
+
+    def toggle_sidebar(self) -> None:
+        """Toggle sidebar collapsed state."""
+        self.sidebar_collapsed = not self.sidebar_collapsed
 
     def start_listening(self) -> rx.event.EventSpec:
         """Activate the microphone via the browser Web Speech API."""

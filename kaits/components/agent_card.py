@@ -1,17 +1,64 @@
-"""Agent card component — displays an agent's profile summary."""
+"""Agent card component — RPG-style agent profile with level-gated visuals."""
 
 import reflex as rx
 
 from kaits.state.chat import ChatState
 
+# Level-to-color mapping for borders and accents (enterprise-friendly palette).
+_LEVEL_COLORS: dict[str, str] = {
+    "junior": "var(--green-9)",
+    "mid": "var(--blue-9)",
+    "senior": "var(--purple-9)",
+    "principal": "var(--orange-9)",
+}
+
+
+def _level_border_color(level: rx.Var[str]) -> rx.Var[str]:
+    """Return the border color for a given level."""
+    return rx.match(
+        level,
+        ("junior", "var(--green-7)"),
+        ("mid", "var(--blue-7)"),
+        ("senior", "var(--purple-7)"),
+        ("principal", "var(--orange-7)"),
+        "var(--gray-7)",
+    )
+
+
+def _stat_pill(label: str, value: rx.Var[str]) -> rx.Component:
+    """A compact stat display: label + value."""
+    return rx.flex(
+        rx.text(label, size="1", color_scheme="gray"),
+        rx.text(value, size="1", weight="medium"),
+        direction="column",
+        align="center",
+        padding_x="8px",
+        padding_y="4px",
+        bg="var(--gray-3)",
+        border_radius="6px",
+        flex="1",
+    )
+
 
 def agent_card(agent: dict[str, str]) -> rx.Component:
-    """A card showing an agent's name, role, level, XP progress, and status."""
+    """A card showing an agent's profile with RPG-style level visuals."""
     return rx.card(
         rx.flex(
-            # Avatar + name + role
+            # Avatar with XP ring + name + role
             rx.flex(
-                rx.avatar(fallback=agent["initials"], size="4"),
+                rx.box(
+                    rx.avatar(fallback=agent["initials"], size="4"),
+                    # XP ring: circular progress border around avatar
+                    style={
+                        "border": rx.cond(
+                            agent["xp_progress"].to(int) > 0,
+                            "3px solid " + _level_border_color(agent["level"]),
+                            "3px solid var(--gray-5)",
+                        ),
+                        "border_radius": "50%",
+                        "padding": "2px",
+                    },
+                ),
                 rx.box(
                     rx.heading(agent["name"], size="4"),
                     rx.text(agent["role"], size="2", color_scheme="gray"),
@@ -65,6 +112,13 @@ def agent_card(agent: dict[str, str]) -> rx.Component:
                 spacing="1",
                 width="100%",
             ),
+            # Character sheet stats row
+            rx.flex(
+                _stat_pill("Tools", rx.text(agent["tool_count"], " / ", agent["max_tools"])),
+                _stat_pill("Model", agent["model"]),
+                spacing="2",
+                width="100%",
+            ),
             # Goal
             rx.text(agent["goal"], size="2", color_scheme="gray"),
             # Personality preview (show traits if set)
@@ -88,6 +142,9 @@ def agent_card(agent: dict[str, str]) -> rx.Component:
         ),
         cursor="pointer",
         on_click=ChatState.select_agent(agent["name"]),
-        _hover={"border_color": "var(--accent-9)"},
+        style={
+            "border": "1px solid " + _level_border_color(agent["level"]),
+            "&:hover": {"border_color": "var(--accent-9)", "box_shadow": "0 0 8px var(--accent-5)"},
+        },
         width="100%",
     )
