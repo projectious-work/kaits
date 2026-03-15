@@ -4,32 +4,24 @@ import reflex as rx
 
 from kaits.state.chat import ChatState
 
-# Level-to-color mapping for borders and accents (enterprise-friendly palette).
-_LEVEL_COLORS: dict[str, str] = {
-    "junior": "var(--green-9)",
-    "mid": "var(--blue-9)",
-    "senior": "var(--purple-9)",
-    "principal": "var(--orange-9)",
-}
 
-
-def _level_border_color(level: rx.Var[str]) -> rx.Var[str]:
-    """Return the border color for a given level."""
+def _level_border(level: rx.Var[str], width: str = "1px") -> rx.Var[str]:
+    """Return a full CSS border string for a given level."""
     return rx.match(
         level,
-        ("junior", "var(--green-7)"),
-        ("mid", "var(--blue-7)"),
-        ("senior", "var(--purple-7)"),
-        ("principal", "var(--orange-7)"),
-        "var(--gray-7)",
+        ("junior", f"{width} solid var(--green-7)"),
+        ("mid", f"{width} solid var(--blue-7)"),
+        ("senior", f"{width} solid var(--purple-7)"),
+        ("principal", f"{width} solid var(--orange-7)"),
+        f"{width} solid var(--gray-7)",
     )
 
 
-def _stat_pill(label: str, value: rx.Var[str]) -> rx.Component:
+def _stat_pill(label: str, value: rx.Var[str] | rx.Component) -> rx.Component:
     """A compact stat display: label + value."""
     return rx.flex(
         rx.text(label, size="1", color_scheme="gray"),
-        rx.text(value, size="1", weight="medium"),
+        rx.text(value, size="1", weight="medium") if isinstance(value, rx.Var) else value,
         direction="column",
         align="center",
         padding_x="8px",
@@ -48,11 +40,11 @@ def agent_card(agent: dict[str, str]) -> rx.Component:
             rx.flex(
                 rx.box(
                     rx.avatar(fallback=agent["initials"], size="4"),
-                    # XP ring: circular progress border around avatar
+                    # XP ring: colored border around avatar when XP > 0
                     style={
                         "border": rx.cond(
                             agent["xp_progress"].to(int) > 0,
-                            "3px solid " + _level_border_color(agent["level"]),
+                            _level_border(agent["level"], "3px"),
                             "3px solid var(--gray-5)",
                         ),
                         "border_radius": "50%",
@@ -114,7 +106,7 @@ def agent_card(agent: dict[str, str]) -> rx.Component:
             ),
             # Character sheet stats row
             rx.flex(
-                _stat_pill("Tools", rx.text(agent["tool_count"], " / ", agent["max_tools"])),
+                _stat_pill("Tools", rx.text(agent["tool_count"], " / ", agent["max_tools"], size="1", weight="medium")),
                 _stat_pill("Model", agent["model"]),
                 spacing="2",
                 width="100%",
@@ -143,7 +135,7 @@ def agent_card(agent: dict[str, str]) -> rx.Component:
         cursor="pointer",
         on_click=ChatState.select_agent(agent["name"]),
         style={
-            "border": "1px solid " + _level_border_color(agent["level"]),
+            "border": _level_border(agent["level"]),
             "&:hover": {"border_color": "var(--accent-9)", "box_shadow": "0 0 8px var(--accent-5)"},
         },
         width="100%",
