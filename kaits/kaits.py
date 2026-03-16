@@ -5,9 +5,11 @@ import reflex as rx
 from kaits.components.agent_card import agent_card
 from kaits.components.chat import chat_panel
 from kaits.components.creator import character_creator_dialog
+from kaits.components.task_list import task_overview
 from kaits.config import setup_logging
 from kaits.state.chat import ChatState
 from kaits.state.creator import CreatorState
+from kaits.state.tasks import TaskState
 
 # Initialize structured logging early. Called after imports so all loggers
 # created at module level (via getLogger(__name__)) pick up the config.
@@ -64,6 +66,23 @@ def sidebar() -> rx.Component:
             ),
             align="center",
             padding="16px",
+        ),
+        # Navigation
+        rx.flex(
+            rx.link(
+                rx.flex(rx.icon("message-square", size=14), rx.text("Chat", size="1"), spacing="1", align="center"),
+                href="/",
+                underline="none",
+            ),
+            rx.link(
+                rx.flex(rx.icon("list-checks", size=14), rx.text("Tasks", size="1"), spacing="1", align="center"),
+                href="/tasks",
+                underline="none",
+            ),
+            spacing="4",
+            padding_x="16px",
+            padding_y="8px",
+            border_bottom="1px solid var(--gray-5)",
         ),
         # Party status bar
         _party_status_bar(),
@@ -143,4 +162,37 @@ app = rx.App(
         },
     },
 )
+def tasks_page() -> rx.Component:
+    """Tasks page — sidebar + task overview."""
+    return rx.flex(
+        sidebar(),
+        rx.box(
+            rx.cond(
+                ChatState.sidebar_collapsed,
+                rx.box(
+                    rx.icon_button(
+                        rx.icon("panel-left-open", size=16),
+                        variant="ghost",
+                        size="2",
+                        on_click=ChatState.toggle_sidebar,
+                        aria_label="Open sidebar",
+                    ),
+                    position="absolute",
+                    top="16px",
+                    left="8px",
+                    z_index="10",
+                ),
+            ),
+            task_overview(),
+            flex="1",
+            height="100vh",
+            position="relative",
+        ),
+        direction="row",
+        width="100%",
+        height="100vh",
+    )
+
+
 app.add_page(index, route="/", title="kaits — AI Agent Orchestrator", on_load=ChatState.on_load)
+app.add_page(tasks_page, route="/tasks", title="kaits — Tasks", on_load=[ChatState.on_load, TaskState.on_load])
