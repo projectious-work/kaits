@@ -11,6 +11,7 @@ from pathlib import Path
 from typing import Any
 
 from kaits.agents import AgentDefinition, agent_from_db_row, agent_to_db_row, load_all_agents
+from kaits.tasks import TaskDefinition, task_from_db_row, task_to_db_row
 
 
 @dataclass
@@ -63,6 +64,33 @@ CREATE TRIGGER IF NOT EXISTS agents_updated_at
     FOR EACH ROW
 BEGIN
     UPDATE agents SET updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now')
+    WHERE id = OLD.id;
+END;
+
+CREATE TABLE IF NOT EXISTS tasks (
+    id                  INTEGER PRIMARY KEY AUTOINCREMENT,
+    title               TEXT    NOT NULL,
+    goal                TEXT    NOT NULL,
+    assignee            TEXT    NOT NULL DEFAULT '',
+    priority            TEXT    NOT NULL DEFAULT 'medium'
+                                CHECK(priority IN ('low', 'medium', 'high', 'critical')),
+    status              TEXT    NOT NULL DEFAULT 'created'
+                                CHECK(status IN ('created', 'assigned', 'running', 'paused', 'completed', 'failed')),
+    parent_id           INTEGER REFERENCES tasks(id),
+    context             TEXT    NOT NULL DEFAULT '',
+    acceptance_criteria TEXT    NOT NULL DEFAULT '',
+    created_at          TEXT    NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
+    updated_at          TEXT    NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))
+);
+CREATE INDEX IF NOT EXISTS idx_tasks_assignee ON tasks(assignee);
+CREATE INDEX IF NOT EXISTS idx_tasks_status ON tasks(status);
+CREATE INDEX IF NOT EXISTS idx_tasks_parent ON tasks(parent_id);
+
+CREATE TRIGGER IF NOT EXISTS tasks_updated_at
+    AFTER UPDATE ON tasks
+    FOR EACH ROW
+BEGIN
+    UPDATE tasks SET updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now')
     WHERE id = OLD.id;
 END;
 """
@@ -193,3 +221,81 @@ def seed_agents_from_yaml(db_path: str = "kaits.db", agents_dir: Path | None = N
     for agent in yaml_agents.values():
         save_agent(agent, db_path)
     return len(yaml_agents)
+
+
+# ---------------------------------------------------------------------------
+# Tasks
+# ---------------------------------------------------------------------------
+
+
+def save_task(task: TaskDefinition, db_path: str = "kaits.db") -> int:
+    """Insert a new task. Returns the task's DB id."""
+    row = task_to_db_row(task)
+    with _connect(db_path) as conn:
+        cursor = conn.execute(
+            """INSERT INTO tasks (title, goal, assignee, priority, status,
+                                  parent_id, context, acceptance_criteria)
+               VALUES (:title, :goal, :assignee, :priority, :status,
+                       :parent_id, :context, :acceptance_criteria)""",
+            row,
+        )
+        conn.commit()
+        return cursor.lastrowid  # type: ignore[return-value]
+
+
+def update_task(task_id: int, updates: dict[str, Any], db_path: str = "kaits.db") -> bool:
+    """Update specific fields on a task. Returns True if a row was updated.
+
+    Only the keys present in ``updates`` are changed. Valid keys match
+    TaskDefinition field names (title, goal, assignee, priority, status,
+    parent_id, context, acceptance_criteria).
+    """
+    allowed = {"title", "goal", "assignee", "priority", "status", "parent_id", "context", "acceptance_criteria"}
+    filtered = {k: v for k, v in updates.items() if k in allowed}
+    if not filtered:
+        return False
+    set_clause = ", ".join(f"{k} = :{k}" for k in filtered)
+    filtered["id"] = task_id
+    with _connect(db_path) as conn:
+        cursor = conn.execute(f"UPDATE tasks SET {set_clause} WHERE id = :id", filtered)  # noqa: S608
+        conn.commit()
+        return cursor.rowcount > 0
+
+
+def load_task(task_id: int, db_path: str = "kaits.db") -> TaskDefinition | None:
+    """Load a single task by ID. Returns None if not found."""
+    with _connect(db_path) as conn:
+        cursor = conn.execute("SELECT * FROM tasks WHERE id = ?", (task_id,))
+        row = cursor.fetchone()
+        if row is None:
+            return None
+        return task_from_db_row(row)
+
+
+def load_all_tasks(db_path: str = "kaits.db") -> list[TaskDefinition]:
+    """Load all tasks ordered by creation time (newest first)."""
+    with _connect(db_path) as conn:
+        cursor = conn.execute("SELECT * FROM tasks ORDER BY created_at DESC")
+        return [task_from_db_row(row) for row in cursor]
+
+
+def load_tasks_by_assignee(assignee: str, db_path: str = "kaits.db") -> list[TaskDefinition]:
+    """Load all tasks assigned to a specific agent."""
+    with _connect(db_path) as conn:
+        cursor = conn.execute("SELECT * FROM tasks WHERE assignee = ? ORDER BY created_at DESC", (assignee,))
+        return [task_from_db_row(row) for row in cursor]
+
+
+def load_tasks_by_status(status: str, db_path: str = "kaits.db") -> list[TaskDefinition]:
+    """Load all tasks with a given status."""
+    with _connect(db_path) as conn:
+        cursor = conn.execute("SELECT * FROM tasks WHERE status = ? ORDER BY created_at DESC", (status,))
+        return [task_from_db_row(row) for row in cursor]
+
+
+def delete_task(task_id: int, db_path: str = "kaits.db") -> bool:
+    """Delete a task by ID. Returns True if a row was deleted."""
+    with _connect(db_path) as conn:
+        cursor = conn.execute("DELETE FROM tasks WHERE id = ?", (task_id,))
+        conn.commit()
+        return cursor.rowcount > 0
