@@ -299,6 +299,12 @@ class CreatorState(rx.State):
             self.errors = validation_errors
             return
 
+        # Enforce level-gated autonomy and model restrictions
+        gate_violations = check_gate_violations(agent)
+        if gate_violations:
+            self.errors = gate_violations
+            return
+
         try:
             await asyncio.to_thread(save_agent, agent, self._db_path)
         except sqlite3.DatabaseError:

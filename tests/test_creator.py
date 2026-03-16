@@ -386,3 +386,56 @@ class TestEditingMode:
         assert loaded.goal == "Updated goal."
         assert loaded.level == "mid"
         assert loaded.xp == 100
+
+
+class TestGateEnforcement:
+    @pytest.fixture(autouse=True)
+    def _setup_db(self, tmp_path):
+        self.db_path = str(tmp_path / "test.db")
+        init_db(self.db_path)
+
+    async def test_blocks_autonomous_for_junior(self):
+        """Junior agents cannot be created with autonomous mode."""
+        state = _make_creator(self.db_path)
+        state.agent_name = "bot"
+        state.agent_role = "R"
+        state.agent_goal = "G"
+        state.agent_autonomy = "autonomous"
+        await state.create_agent()
+        assert len(state.errors) > 0
+        assert any("autonomy" in e for e in state.errors)
+
+    async def test_blocks_opus_model_for_junior(self):
+        """Junior agents cannot use Opus-class models."""
+        state = _make_creator(self.db_path)
+        state.agent_name = "bot"
+        state.agent_role = "R"
+        state.agent_goal = "G"
+        state.agent_model_name = "claude-opus-4-20250514"
+        await state.create_agent()
+        assert len(state.errors) > 0
+        assert any("model" in e for e in state.errors)
+
+    async def test_blocks_too_many_tools_for_junior(self):
+        """Junior agents cannot have more than 3 tools."""
+        state = _make_creator(self.db_path)
+        state.agent_name = "bot"
+        state.agent_role = "R"
+        state.agent_goal = "G"
+        state.agent_tools = "a, b, c, d"
+        await state.create_agent()
+        assert len(state.errors) > 0
+        assert any("tools" in e for e in state.errors)
+
+    async def test_allows_valid_junior_config(self):
+        """Valid junior config passes gate enforcement."""
+        state = _make_creator(self.db_path)
+        state.agent_name = "bot"
+        state.agent_role = "R"
+        state.agent_goal = "G"
+        state.agent_autonomy = "supervised"
+        state.agent_model_name = "claude-haiku-4-5-20251001"
+        state.agent_tools = "a, b"
+        await state.create_agent()
+        assert state.errors == []
+        assert state.created_agent_name == "bot"

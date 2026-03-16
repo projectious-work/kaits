@@ -9,6 +9,7 @@ from typing import Any
 import reflex as rx
 
 from kaits.agents import AgentDefinition
+from kaits.autonomy import build_system_prompt
 from kaits.config import settings
 from kaits.db import init_db, load_all_agents_from_db, load_histories, save_agent, save_message, seed_agents_from_yaml
 from kaits.progression import award_xp, get_gate, xp_for_action, xp_for_next_level, xp_progress
@@ -234,9 +235,11 @@ class ChatState(rx.State):
                 {"role": m["role"], "content": m["content"]} for m in self.histories[self.current_agent][:-1]
             ]
 
+            system_prompt = build_system_prompt(agent)
+
             async for text in provider.stream(
                 model=agent.model_name,
-                system=agent.system_prompt,
+                system=system_prompt,
                 messages=api_messages,
             ):
                 self.histories[self.current_agent][-1]["content"] += text
