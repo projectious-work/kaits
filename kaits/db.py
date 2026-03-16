@@ -257,7 +257,7 @@ def update_task(task_id: int, updates: dict[str, Any], db_path: str = "kaits.db"
     set_clause = ", ".join(f"{k} = :{k}" for k in filtered)
     filtered["id"] = task_id
     with _connect(db_path) as conn:
-        cursor = conn.execute(f"UPDATE tasks SET {set_clause} WHERE id = :id", filtered)  # noqa: S608
+        cursor = conn.execute(f"UPDATE tasks SET {set_clause} WHERE id = :id", filtered)
         conn.commit()
         return cursor.rowcount > 0
 

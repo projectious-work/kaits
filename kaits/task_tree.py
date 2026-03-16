@@ -15,7 +15,6 @@ MAX_DEPTH = 5
 
 def load_children(parent_id: int, db_path: str = "kaits.db") -> list[TaskDefinition]:
     """Load direct children of a task."""
-    import sqlite3
 
     from kaits.db import _connect
     from kaits.tasks import task_from_db_row

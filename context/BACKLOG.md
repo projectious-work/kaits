@@ -25,9 +25,9 @@ Single source of truth for all tasks across all projects at projectious.work. Ea
 | BACK-017 | kaits: Conversation persistence (SQLite) | Done | Developer | PROJ-001 | High | 2026-03-12 |
 | BACK-018 | kaits: Multi-model support (OpenAI, OpenAI-compatible) | Done | Developer | PROJ-001 | High | 2026-03-12 |
 | BACK-019 | kaits: Agent character creator — guided creation with RPG progression + free-text personality (DEC-019) | Done | Developer | PROJ-001 | High | 2026-03-12 |
-| BACK-020 | kaits: Autonomy boundary enforcement (supervised/guided/autonomous) | Todo | Developer | PROJ-001 | Medium | 2026-03-12 |
-| BACK-021 | kaits: Task model and PM agent intake | Todo | Developer | PROJ-001 | Medium | 2026-03-12 |
-| BACK-022 | kaits: Hierarchical task tree (parent/child decomposition) | Todo | Developer | PROJ-001 | Medium | 2026-03-12 |
+| BACK-020 | kaits: Autonomy boundary enforcement (supervised/guided/autonomous) | Done | Developer | PROJ-001 | Medium | 2026-03-12 |
+| BACK-021 | kaits: Task model and PM agent intake | Done | Developer | PROJ-001 | Medium | 2026-03-12 |
+| BACK-022 | kaits: Hierarchical task tree (parent/child decomposition) | Done | Developer | PROJ-001 | Medium | 2026-03-12 |
 | BACK-023 | kaits: Agent-to-agent handoff (structured format) | Todo | Developer | PROJ-001 | Medium | 2026-03-12 |
 | BACK-024 | kaits: Agent data model — DB-authoritative state with YAML export/import + validation (DEC-019) | Done | Developer | PROJ-001 | High | 2026-03-13 |
 | BACK-025 | kaits: XP/leveling engine — progression curves, stat gating, milestone promotions (DEC-019) | Done | Developer | PROJ-001 | Medium | 2026-03-13 |
@@ -35,13 +35,16 @@ Single source of truth for all tasks across all projects at projectious.work. Ea
 | BACK-027 | kaits: Company simulation design spike — departments, process templates, org chart (DEC-020) | Todo | Researcher | PROJ-001 | Low | 2026-03-13 |
 | BACK-028 | kaits: Voice interaction — speech input and spoken output with agents (DEC-021) | Done | Developer | PROJ-001 | High | 2026-03-13 |
 | BACK-029 | kaits: Frontend polish — fix inconsistencies, surface missing state (DEC-022, Phase A) | Done | Developer | PROJ-001 | High | 2026-03-13 |
-| BACK-030 | kaits: MkDocs documentation update — architecture, new features, outdated pages | Todo | Developer | PROJ-001 | High | 2026-03-13 |
-| BACK-031 | kaits: Live environment testing — verify all features end-to-end in running app | Todo | Developer | PROJ-001 | High | 2026-03-13 |
-| BACK-032 | kaits: RPG UI elements — level-tiered cards, character sheet, party status (DEC-022, Phase B) | Todo | Developer | PROJ-001 | Medium | 2026-03-13 |
-| BACK-033 | kaits: Voice UX improvements — centered orb, waveform, responsive agent switcher (DEC-022, Phase C) | Todo | Developer | PROJ-001 | Medium | 2026-03-13 |
+| BACK-030 | kaits: MkDocs documentation update — architecture, new features, outdated pages | Done | Developer | PROJ-001 | High | 2026-03-13 |
+| BACK-031 | kaits: Live environment testing — verify all features end-to-end in running app | Done | Developer | PROJ-001 | High | 2026-03-13 |
+| BACK-032 | kaits: RPG UI elements — level-tiered cards, character sheet, party status (DEC-022, Phase B) | Done | Developer | PROJ-001 | Medium | 2026-03-13 |
+| BACK-033 | kaits: Voice UX improvements — centered orb, waveform, responsive agent switcher (DEC-022, Phase C) | Done | Developer | PROJ-001 | Medium | 2026-03-13 |
 | BACK-034 | kaits: .env loading + provider key validation (DEC-023) | Done | Developer | PROJ-001 | High | 2026-03-14 |
 | BACK-035 | kaits: Centralized configuration module — Settings dataclass (DEC-023) | Done | Developer | PROJ-001 | Medium | 2026-03-14 |
 | BACK-036 | kaits: Structured logging setup — dictConfig, JSON file handler, verbosity (DEC-023) | Done | Developer | PROJ-001 | Medium | 2026-03-14 |
+| BACK-037 | kaits: Edit existing agents — reuse character creator wizard in edit mode | Done | Developer | PROJ-001 | High | 2026-03-15 |
+| BACK-038 | kaits: Task overview UI — dashboard page showing all tasks with status, agent, priority | Done | Developer | PROJ-001 | Medium | 2026-03-16 |
+| BACK-039 | kaits: Human input notifications — indicator when agents need approval (autonomy gating) | Todo | Developer | PROJ-001 | Medium | 2026-03-16 |
 
 ## Notes
 
@@ -67,4 +70,6 @@ Single source of truth for all tasks across all projects at projectious.work. Ea
 - BACK-034 scope (DEC-023): Add `python-dotenv` dependency, load `.env` at app startup, validate API keys early with clear error messages. Fix the immediate pain point of empty/invalid API keys producing cryptic SDK errors.
 - BACK-035 scope (DEC-023): Create `kaits/config.py` with a `Settings` dataclass. Centralize defaults (DB path, default model, app name, log level). Layer: defaults → `.env` → env vars. Replace scattered `os.environ.get()` and hardcoded defaults.
 - BACK-036 scope (DEC-023): Initialize logging via `logging.config.dictConfig` at app startup. Console handler (human-readable), rotating JSON file handler (`logs/kaits.jsonl`, 1MB, 3 backups). Custom `JSONFormatter`. Verbosity driven by `LOG_LEVEL` env var. Add structured context (agent name, model) to LLM-related log calls.
-- Priority order: BACK-034 (env loading) → BACK-035 (config) → BACK-036 (logging) → BACK-029 (frontend polish) → BACK-030 (MkDocs) → BACK-031 (live testing) → BACK-032 (RPG UI) → BACK-033 (voice UX) → BACK-020 (autonomy) → BACK-021/022 (tasks) → BACK-023 (handoffs) → BACK-026 (skill tree viz) → BACK-027 (company sim spike).
+- BACK-038 scope: Task overview page or panel in the dashboard. Table/board view showing all tasks with columns: title, status (todo/in-progress/done/blocked), assigned agent, priority, parent task. Filter by agent, status. Depends on BACK-021 (task model).
+- BACK-039 scope: When an agent in supervised/guided mode needs human approval, surface a notification or indicator in the UI. Badge on agent card, toast, or dedicated "needs attention" section. Depends on BACK-020 (autonomy enforcement).
+- Priority order: BACK-033 (voice UX) → BACK-020 (autonomy) → BACK-021 (task model) → BACK-022 (task tree) → BACK-038 (task overview UI) → BACK-039 (human input notifications) → BACK-023 (handoffs) → BACK-026 (skill tree viz) → BACK-027 (company sim spike).

@@ -2,9 +2,8 @@
 
 from __future__ import annotations
 
-from tests.conftest import make_agent
-
 from kaits.autonomy import build_system_prompt
+from tests.conftest import make_agent
 
 
 class TestBuildSystemPrompt:

@@ -42,12 +42,7 @@ _AUTONOMY_INSTRUCTIONS: dict[str, str] = {
 }
 
 # Personality field template — injected when any personality fields are set.
-_PERSONALITY_TEMPLATE = (
-    "\n\n[PERSONALITY]\n"
-    "{traits_line}"
-    "{dispositions_line}"
-    "{guidelines_line}"
-)
+_PERSONALITY_TEMPLATE = "\n\n[PERSONALITY]\n{traits_line}{dispositions_line}{guidelines_line}"
 
 
 def build_system_prompt(agent: AgentDefinition) -> str:

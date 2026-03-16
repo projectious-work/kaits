@@ -1,6 +1,6 @@
 """Task definition — dataclass and validation for the task model."""
 
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from typing import Any
 
 # Valid task statuses (lifecycle).

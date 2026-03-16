@@ -16,7 +16,6 @@ from kaits.db import (
 )
 from kaits.tasks import TaskDefinition, validate_task_data
 
-
 # ---------------------------------------------------------------------------
 # TaskDefinition and validation
 # ---------------------------------------------------------------------------

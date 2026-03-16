@@ -4,6 +4,23 @@ Daily standup records for all projectious.work agents, led by the Coach agent at
 
 ---
 
+## 2026-03-16 (session update)
+
+### Developer
+- **Yesterday (2026-03-15):** Completed BACK-034/035/036 (config + logging, v0.3.0), BACK-029 (frontend polish), BACK-032 (RPG UI), BACK-037 (agent editing). Fixed deprecation warnings (Reflex 0.8.9 auto-setters), log file hot-reload loop, str+Var concatenation error.
+- **Today:** Completed BACK-030 (MkDocs — 12 pages updated, 6 new), BACK-033 (voice UX — orb, speaking indicator), BACK-020 (autonomy enforcement — system prompt augmentation + gate blocking), BACK-021 (task data model + CRUD), BACK-022 (hierarchical task tree), BACK-038 (task overview UI — /tasks page). BACK-031 confirmed done by principal (live testing).
+- **Blockers:** None
+
+### PM (acting)
+- **Today:** Recorded DEC-023 (config/logging patterns from yaafc-pt). Added BACK-034–039 to backlog. Updated priority order. Marked 11 items Done this session.
+- **Blockers:** None
+
+### Coach
+- **Today:** High-velocity session — 11 backlog items completed across two days. Backlog now at 33 Done, 0 In Progress, 6 Todo. Feature branch workflow adopted after feedback (BACK-030 onwards). Key accomplishments: task system fully operational (model + tree + UI), autonomy enforcement active, voice UX improved, all docs updated. 242 tests passing. Next: BACK-039 (human input notifications), BACK-023 (handoffs), BACK-026 (skill tree viz), BACK-027 (company sim spike).
+- **Blockers:** None
+
+---
+
 ## 2026-03-13 (evening update)
 
 ### Developer
