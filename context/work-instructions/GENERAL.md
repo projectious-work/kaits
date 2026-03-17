@@ -259,6 +259,7 @@ kaits is a downstream consumer of dev-box (the devcontainer and context schema t
 - `context/RESEARCH.md` is used in kaits but not in the dev-box `product` schema. Consider adding it as an optional file in the `product` process flavor — research spikes are common in product development.
 - The `product` schema's `.gitkeep` files (`context/project-notes/`, `context/ideas/`) are useful directory placeholders — kaits already had `ideas/` but not `project-notes/`. Both now added.
 - `dev-box generate` overwrites the entire Dockerfile. Project-specific layers (e.g., Playwright for kaits) are lost and must be re-added manually. Suggest: support a `[container].post_install` or `Dockerfile.append` mechanism to preserve custom layers across regeneration.
+- **GHCR images not published yet** (2026-03-17): `ghcr.io/projectious-work/dev-box/python:latest` returns DENIED. The dev-box README documents 8 image flavors but the org's Packages section shows 0. Migration is blocked on image publication. Report to dev-box team.
 
 ## Glossary
 

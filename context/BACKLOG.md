@@ -50,7 +50,7 @@ Single source of truth for all tasks across all projects at projectious.work. Ea
 | BACK-042 | kaits: Agent execution engine — heartbeat loop architecture (tick interval, checkpoint/replay, event stream, pause/resume) (depends: BACK-040) | Todo | Developer | PROJ-001 | High | 2026-03-17 |
 | BACK-043 | kaits: Key agent architecture — always-on personal assistant daemon, multi-channel router, background team management (depends: BACK-041) | Todo | Developer | PROJ-001 | High | 2026-03-17 |
 | BACK-044 | kaits: Task-centered UI redesign — task description/assignment as primary flow, personal assistant as entry point (DEC-024) | Todo | Developer | PROJ-001 | High | 2026-03-17 |
-| BACK-045 | kaits: dev-box migration — replace hand-maintained .devcontainer/ with dev-box.toml + generated files | Todo | Developer | PROJ-001 | Medium | 2026-03-17 |
+| BACK-045 | kaits: dev-box migration — replace hand-maintained .devcontainer/ with dev-box.toml + generated files | Blocked | Developer | PROJ-001 | Medium | 2026-03-17 |
 
 ## Notes
 
