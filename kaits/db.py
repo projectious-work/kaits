@@ -51,6 +51,8 @@ CREATE TABLE IF NOT EXISTS agents (
     tools           TEXT    NOT NULL DEFAULT '[]',
     autonomy        TEXT    NOT NULL DEFAULT 'supervised'
                             CHECK(autonomy IN ('supervised', 'guided', 'autonomous')),
+    agent_class     TEXT    NOT NULL DEFAULT 'automation'
+                            CHECK(agent_class IN ('automation', 'subscription')),
     model_provider  TEXT    NOT NULL DEFAULT 'anthropic',
     model_name      TEXT    NOT NULL DEFAULT 'claude-haiku-4-5-20251001',
     model_base_url  TEXT,
@@ -113,6 +115,16 @@ def _connect(db_path: str) -> Any:
         yield conn
     finally:
         conn.close()
+
+
+def _migrate_agents_add_class(conn: sqlite3.Connection) -> None:
+    """Add agent_class column to agents table if missing (DEC-026)."""
+    cursor = conn.execute("PRAGMA table_info(agents)")
+    columns = {row[1] for row in cursor.fetchall()}
+    if "agent_class" in columns or not columns:
+        return  # Already has it, or table doesn't exist yet (fresh DB)
+    conn.execute("ALTER TABLE agents ADD COLUMN agent_class TEXT NOT NULL DEFAULT 'automation'")
+    conn.commit()
 
 
 def _migrate_tasks_v2(conn: sqlite3.Connection) -> None:
@@ -181,6 +193,7 @@ def init_db(db_path: str = "kaits.db") -> None:
     and initializes the event log table.
     """
     with _connect(db_path) as conn:
+        _migrate_agents_add_class(conn)
         _migrate_tasks_v2(conn)
         conn.executescript(_SCHEMA)
     init_event_log(db_path)
@@ -229,18 +242,19 @@ def save_agent(agent: AgentDefinition, db_path: str = "kaits.db") -> int:
     with _connect(db_path) as conn:
         cursor = conn.execute(
             """INSERT INTO agents (name, role, goal, system_prompt, level, xp,
-                                   skills, tools, autonomy, model_provider,
-                                   model_name, model_base_url, traits,
-                                   dispositions, guidelines)
+                                   skills, tools, autonomy, agent_class,
+                                   model_provider, model_name, model_base_url,
+                                   traits, dispositions, guidelines)
                VALUES (:name, :role, :goal, :system_prompt, :level, :xp,
-                       :skills, :tools, :autonomy, :model_provider,
-                       :model_name, :model_base_url, :traits,
-                       :dispositions, :guidelines)
+                       :skills, :tools, :autonomy, :agent_class,
+                       :model_provider, :model_name, :model_base_url,
+                       :traits, :dispositions, :guidelines)
                ON CONFLICT(name) DO UPDATE SET
                    role=excluded.role, goal=excluded.goal,
                    system_prompt=excluded.system_prompt, level=excluded.level,
                    xp=excluded.xp, skills=excluded.skills, tools=excluded.tools,
-                   autonomy=excluded.autonomy, model_provider=excluded.model_provider,
+                   autonomy=excluded.autonomy, agent_class=excluded.agent_class,
+                   model_provider=excluded.model_provider,
                    model_name=excluded.model_name, model_base_url=excluded.model_base_url,
                    traits=excluded.traits, dispositions=excluded.dispositions,
                    guidelines=excluded.guidelines""",

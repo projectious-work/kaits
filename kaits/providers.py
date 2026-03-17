@@ -199,6 +199,82 @@ def _parse_sse_line(line: str) -> str | None:
         return None
 
 
+# ---------------------------------------------------------------------------
+# Claude Code provider (subscription path, DEC-026)
+# ---------------------------------------------------------------------------
+
+
+class ClaudeCodeProvider(Provider):
+    """Streams responses via the Claude Agent SDK (subscription path).
+
+    Uses the locally installed Claude Code CLI through the claude-agent-sdk
+    Python package. This routes LLM calls through the user's Claude Max
+    subscription rather than the API, avoiding per-token costs for
+    human-interactive sessions (DEC-026).
+
+    Falls back to AnthropicProvider if the SDK is not available.
+    """
+
+    def __init__(self) -> None:
+        self._sdk_available: bool | None = None
+
+    def _check_sdk(self) -> bool:
+        """Lazy-check if claude-agent-sdk is installed."""
+        if self._sdk_available is None:
+            try:
+                import claude_agent_sdk  # noqa: F401
+
+                self._sdk_available = True
+            except ImportError:
+                self._sdk_available = False
+        return self._sdk_available
+
+    async def stream(  # type: ignore[override]
+        self,
+        *,
+        model: str,
+        system: str,
+        messages: list[dict[str, str]],
+        max_tokens: int = 4096,
+    ) -> AsyncIterator[str]:
+        if not self._check_sdk():
+            logger.warning(
+                "claude-agent-sdk not installed — falling back to Anthropic API provider. "
+                "Install with: uv add claude-agent-sdk"
+            )
+            async for chunk in AnthropicProvider().stream(
+                model=model, system=system, messages=messages, max_tokens=max_tokens
+            ):
+                yield chunk
+            return
+
+        from claude_agent_sdk import ClaudeAgentOptions, query
+        from claude_agent_sdk.types import AssistantMessage, TextBlock
+
+        # Build the prompt from the last user message
+        last_user_msg = ""
+        for msg in reversed(messages):
+            if msg.get("role") == "user":
+                last_user_msg = msg.get("content", "")
+                break
+
+        if not last_user_msg:
+            return
+
+        try:
+            options = ClaudeAgentOptions(
+                system_prompt=system,
+                max_turns=1,
+            )
+            async for message in query(prompt=last_user_msg, options=options):
+                if isinstance(message, AssistantMessage):
+                    for block in message.content:
+                        if isinstance(block, TextBlock):
+                            yield block.text
+        except Exception as exc:
+            raise ProviderError(f"Claude Code SDK error: {exc}") from exc
+
+
 def get_provider(provider_name: str, base_url: str | None = None) -> Provider:
     """Return a Provider instance for the given provider name.
 
@@ -221,6 +297,34 @@ def get_provider(provider_name: str, base_url: str | None = None) -> Provider:
         effective_base_url = base_url if base_url else _OPENAI_DEFAULT_BASE_URL
         return OpenAIProvider(base_url=effective_base_url)
 
+    if provider_name == "claude-code":
+        return ClaudeCodeProvider()
+
     raise ProviderError(
-        f"Unknown provider: {provider_name!r}. Supported values are: 'anthropic', 'openai', 'openai-compatible'."
+        f"Unknown provider: {provider_name!r}. "
+        "Supported: 'anthropic', 'openai', 'openai-compatible', 'claude-code'."
     )
+
+
+def get_provider_for_agent(
+    agent_class: str,
+    model_provider: str,
+    base_url: str | None = None,
+) -> Provider:
+    """Return the appropriate provider based on agent class (DEC-026).
+
+    For subscription agents, routes through ClaudeCodeProvider (uses
+    the user's subscription). For automation agents, uses the standard
+    API provider based on model_provider setting.
+
+    Args:
+        agent_class: "automation" or "subscription"
+        model_provider: Provider name from agent config (e.g., "anthropic")
+        base_url: Optional base URL for OpenAI-compatible providers
+
+    Returns:
+        A Provider instance appropriate for the agent class.
+    """
+    if agent_class == "subscription":
+        return ClaudeCodeProvider()
+    return get_provider(model_provider, base_url)
