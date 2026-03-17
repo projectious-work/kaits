@@ -28,11 +28,11 @@ Single source of truth for all tasks across all projects at projectious.work. Ea
 | BACK-020 | kaits: Autonomy boundary enforcement (supervised/guided/autonomous) | Done | Developer | PROJ-001 | Medium | 2026-03-12 |
 | BACK-021 | kaits: Task model and PM agent intake | Done | Developer | PROJ-001 | Medium | 2026-03-12 |
 | BACK-022 | kaits: Hierarchical task tree (parent/child decomposition) | Done | Developer | PROJ-001 | Medium | 2026-03-12 |
-| BACK-023 | kaits: Agent-to-agent handoff (structured format) | Todo | Developer | PROJ-001 | Medium | 2026-03-12 |
+| BACK-023 | kaits: Agent-to-agent handoff (structured format) | Done | Developer | PROJ-001 | Medium | 2026-03-12 |
 | BACK-024 | kaits: Agent data model — DB-authoritative state with YAML export/import + validation (DEC-019) | Done | Developer | PROJ-001 | High | 2026-03-13 |
 | BACK-025 | kaits: XP/leveling engine — progression curves, stat gating, milestone promotions (DEC-019) | Done | Developer | PROJ-001 | Medium | 2026-03-13 |
-| BACK-026 | kaits: Skill tree visualization — role-based trees with unlock/lock states (DEC-019) | Todo | Developer | PROJ-001 | Medium | 2026-03-13 |
-| BACK-027 | kaits: Company simulation design spike — departments, process templates, org chart (DEC-020) | Todo | Researcher | PROJ-001 | Low | 2026-03-13 |
+| BACK-026 | kaits: Skill tree visualization — role-based trees with unlock/lock states (DEC-019) | Done | Developer | PROJ-001 | Medium | 2026-03-13 |
+| BACK-027 | kaits: Company simulation design spike — departments, process templates, org chart (DEC-020) | Done | Researcher | PROJ-001 | Low | 2026-03-13 |
 | BACK-028 | kaits: Voice interaction — speech input and spoken output with agents (DEC-021) | Done | Developer | PROJ-001 | High | 2026-03-13 |
 | BACK-029 | kaits: Frontend polish — fix inconsistencies, surface missing state (DEC-022, Phase A) | Done | Developer | PROJ-001 | High | 2026-03-13 |
 | BACK-030 | kaits: MkDocs documentation update — architecture, new features, outdated pages | Done | Developer | PROJ-001 | High | 2026-03-13 |
