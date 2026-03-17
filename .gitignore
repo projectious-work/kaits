@@ -10,6 +10,14 @@ logs/
 .worktrees/
 
 # =============================================================================
+# dev-box — generated devcontainer files (source of truth: dev-box.toml)
+# =============================================================================
+.devcontainer/Dockerfile
+.devcontainer/docker-compose.yml
+.devcontainer/devcontainer.json
+.dev-box-version
+
+# =============================================================================
 # Environment variables
 # =============================================================================
 
