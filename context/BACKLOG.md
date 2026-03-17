@@ -44,7 +44,7 @@ Single source of truth for all tasks across all projects at projectious.work. Ea
 | BACK-036 | kaits: Structured logging setup — dictConfig, JSON file handler, verbosity (DEC-023) | Done | Developer | PROJ-001 | Medium | 2026-03-14 |
 | BACK-037 | kaits: Edit existing agents — reuse character creator wizard in edit mode | Done | Developer | PROJ-001 | High | 2026-03-15 |
 | BACK-038 | kaits: Task overview UI — dashboard page showing all tasks with status, agent, priority | Done | Developer | PROJ-001 | Medium | 2026-03-16 |
-| BACK-039 | kaits: Human input notifications — indicator when agents need approval (autonomy gating) | Todo | Developer | PROJ-001 | Medium | 2026-03-16 |
+| BACK-039 | kaits: Human input notifications — indicator when agents need approval (autonomy gating) | Done | Developer | PROJ-001 | Medium | 2026-03-16 |
 | BACK-040 | kaits: Research spike — heartbeat-driven agent loops, current state of art (OpenClaw, Claude Agent SDK, Letta, A2A, persistent agent patterns) | Done | Researcher | PROJ-001 | High | 2026-03-17 |
 | BACK-041 | kaits: Research spike — always-on companion agent, multi-channel access (Telegram, voice daemon, webhooks), background team orchestration | Done | Researcher | PROJ-001 | High | 2026-03-17 |
 | BACK-042 | kaits: Unified task model — extend TaskDefinition with source, target, requires_human_review, briefing format, status flow (DEC-026) | Done | Developer | PROJ-001 | High | 2026-03-17 |
@@ -53,10 +53,10 @@ Single source of truth for all tasks across all projects at projectious.work. Ea
 | BACK-045 | kaits: dev-box migration — replace hand-maintained .devcontainer/ with dev-box.toml + generated files | Done | Developer | PROJ-001 | Medium | 2026-03-17 |
 | BACK-046 | kaits: Heartbeat scheduler — cron-driven agent tick, configurable interval as autonomy knob, cost caps, HEARTBEAT_OK suppression (depends: BACK-042, BACK-043) | Done | Developer | PROJ-001 | High | 2026-03-17 |
 | BACK-047 | kaits: Personal assistant agent — privileged always-on agent, task intake/delegation, briefing-first workflow (depends: BACK-042, BACK-044) | Done | Developer | PROJ-001 | High | 2026-03-17 |
-| BACK-048 | kaits: Unified task panel UI — all tasks with source/target/status, "needs review" indicator, Execute button for subscription tasks (DEC-024, DEC-026) (depends: BACK-042) | Todo | Developer | PROJ-001 | High | 2026-03-17 |
+| BACK-048 | kaits: Unified task panel UI — all tasks with source/target/status, "needs review" indicator, Execute button for subscription tasks (DEC-024, DEC-026) (depends: BACK-042) | Done | Developer | PROJ-001 | High | 2026-03-17 |
 | BACK-049 | kaits: Telegram channel adapter — aiogram 3.x, webhook, voice messages, personal assistant reachable via Telegram (depends: BACK-047) | Todo | Developer | PROJ-001 | Medium | 2026-03-17 |
-| BACK-050 | kaits: Event log → human-readable sync — materialize events into DECISIONS.md, STANDUPS.md, BACKLOG.md; manual sync button in UI + heartbeat scheduled duty (depends: BACK-043, BACK-046) | Todo | Developer | PROJ-001 | Medium | 2026-03-17 |
-| BACK-051 | kaits: Standing tasks / recurring duties — heartbeat agent has scheduled recurring work (daily standup, file sync, health checks) alongside ad-hoc task monitoring (depends: BACK-046) | Todo | Developer | PROJ-001 | Medium | 2026-03-17 |
+| BACK-050 | kaits: Event log → human-readable sync — materialize events into DECISIONS.md, STANDUPS.md, BACKLOG.md; manual sync button in UI + heartbeat scheduled duty (depends: BACK-043, BACK-046) | Done | Developer | PROJ-001 | Medium | 2026-03-17 |
+| BACK-051 | kaits: Standing tasks / recurring duties — heartbeat agent has scheduled recurring work (daily standup, file sync, health checks) alongside ad-hoc task monitoring (depends: BACK-046) | Done | Developer | PROJ-001 | Medium | 2026-03-17 |
 
 ## Notes
 
