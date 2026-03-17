@@ -3,7 +3,7 @@
 # To regenerate: dev-box generate
 
 [dev-box]
-version = "0.1.0"
+version = "0.2.1"
 image = "python"
 process = "product"
 
