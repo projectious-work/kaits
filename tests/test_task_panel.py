@@ -61,6 +61,7 @@ class TestTaskUiDict:
             "priority",
             "status",
             "triggers",
+            "project_id",
             "parent_id",
             "created_at",
         }

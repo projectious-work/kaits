@@ -6,6 +6,7 @@ from kaits.components.agent_card import agent_card
 from kaits.components.chat import chat_panel
 from kaits.components.creator import character_creator_dialog
 from kaits.components.notifications import attention_badge
+from kaits.components.project_list import project_overview
 from kaits.components.skill_tree import skill_tree_page_content
 from kaits.components.sync_panel import sync_panel
 from kaits.components.task_list import task_overview
@@ -13,6 +14,7 @@ from kaits.config import setup_logging
 from kaits.state.chat import ChatState
 from kaits.state.creator import CreatorState
 from kaits.state.notifications import NotificationState
+from kaits.state.projects import ProjectState
 from kaits.state.skill_tree import SkillTreeState
 from kaits.state.sync import SyncState
 from kaits.state.tasks import TaskState
@@ -99,6 +101,16 @@ def sidebar() -> rx.Component:
                     align="center",
                 ),
                 href="/skills",
+                underline="none",
+            ),
+            rx.link(
+                rx.flex(
+                    rx.icon("folder-kanban", size=14),
+                    rx.text("Projects", size="1"),
+                    spacing="1",
+                    align="center",
+                ),
+                href="/projects",
                 underline="none",
             ),
             spacing="4",
@@ -274,4 +286,44 @@ app.add_page(
     route="/skills",
     title="kaits — Skill Tree",
     on_load=[ChatState.on_load, SkillTreeState.on_load],
+)
+
+
+def projects_page() -> rx.Component:
+    """Projects page — sidebar + project overview (BACK-052)."""
+    return rx.flex(
+        sidebar(),
+        rx.box(
+            rx.cond(
+                ChatState.sidebar_collapsed,
+                rx.box(
+                    rx.icon_button(
+                        rx.icon("panel-left-open", size=16),
+                        variant="ghost",
+                        size="2",
+                        on_click=ChatState.toggle_sidebar,
+                        aria_label="Open sidebar",
+                    ),
+                    position="absolute",
+                    top="16px",
+                    left="8px",
+                    z_index="10",
+                ),
+            ),
+            project_overview(),
+            flex="1",
+            height="100vh",
+            position="relative",
+        ),
+        direction="row",
+        width="100%",
+        height="100vh",
+    )
+
+
+app.add_page(
+    projects_page,
+    route="/projects",
+    title="kaits — Projects",
+    on_load=[ChatState.on_load, ProjectState.on_load],
 )

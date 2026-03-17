@@ -10,6 +10,7 @@ from kaits.config import settings
 from kaits.db import (
     init_db,
     load_all_agents_from_db,
+    load_all_projects,
     load_all_tasks,
     save_task,
     update_task,
@@ -21,6 +22,7 @@ from kaits.event_log import (
     replay_task_events,
 )
 from kaits.hooks import activate_trigger
+from kaits.projects import ProjectDefinition
 from kaits.state.notifications import NotificationState
 from kaits.tasks import TaskDefinition, validate_task_data
 
@@ -42,6 +44,7 @@ def _task_ui_dict(task: TaskDefinition) -> dict[str, str]:
         "priority": task.priority,
         "status": task.status,
         "triggers": task.triggers,
+        "project_id": str(task.project_id or ""),
         "parent_id": str(task.parent_id or ""),
         "created_at": task.created_at[:10] if task.created_at else "",
     }
@@ -69,6 +72,9 @@ class TaskState(rx.State):
     _agent_names: list[str] = []
     _agent_classes: dict[str, str] = {}
 
+    # Projects for project selector
+    _projects: list[ProjectDefinition] = []
+
     # Filter
     status_filter: str = "all"
     review_filter: bool = False
@@ -88,6 +94,7 @@ class TaskState(rx.State):
     new_priority: str = "medium"
     new_requires_review: bool = False
     new_triggers: str = ""
+    new_project_id: str = ""
     create_errors: list[str] = []
 
     # DB path
@@ -123,6 +130,11 @@ class TaskState(rx.State):
         return ["(unassigned)", *self._agent_names]
 
     @rx.var
+    def project_options(self) -> list[str]:
+        """Active project names for the project selector dropdown."""
+        return ["(no project)", *[p.name for p in self._projects if p.status == "active"]]
+
+    @rx.var
     def has_selected_task(self) -> bool:
         """Whether a task is selected for detail view."""
         return self.selected_task_id != ""
@@ -152,6 +164,7 @@ class TaskState(rx.State):
         agents = await asyncio.to_thread(load_all_agents_from_db, self._db_path)
         self._agent_names = sorted(agents.keys())
         self._agent_classes = {name: a.agent_class for name, a in agents.items()}
+        self._projects = await asyncio.to_thread(load_all_projects, self._db_path)
         yield NotificationState.refresh()
 
     # Explicit setters
@@ -188,6 +201,9 @@ class TaskState(rx.State):
     def set_new_triggers(self, value: str) -> None:
         self.new_triggers = value
 
+    def set_new_project_id(self, value: str) -> None:
+        self.new_project_id = value
+
     def set_status_filter(self, value: str) -> None:
         self.status_filter = value
         self.review_filter = False
@@ -210,6 +226,7 @@ class TaskState(rx.State):
         self.new_priority = "medium"
         self.new_requires_review = False
         self.new_triggers = ""
+        self.new_project_id = ""
         self.create_errors = []
 
     def close_create(self) -> None:
@@ -241,6 +258,14 @@ class TaskState(rx.State):
         if target and self._agent_classes.get(target) == "subscription":
             requires_review = True
 
+        # Resolve project_id from selected project name
+        project_id: int | None = None
+        if self.new_project_id and self.new_project_id != "(no project)":
+            for p in self._projects:
+                if p.name == self.new_project_id:
+                    project_id = p.id
+                    break
+
         data = {
             "title": self.new_title,
             "goal": self.new_goal,
@@ -263,6 +288,7 @@ class TaskState(rx.State):
             priority=self.new_priority,
             status="assigned" if target else "draft",
             triggers=self.new_triggers.strip(),
+            project_id=project_id,
         )
 
         try:

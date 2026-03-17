@@ -13,6 +13,7 @@ from typing import Any
 from kaits.agents import AgentDefinition, agent_from_db_row, agent_to_db_row, load_all_agents
 from kaits.event_log import init_event_log
 from kaits.materializer import init_sync_state
+from kaits.projects import ProjectDefinition, project_from_db_row, project_to_db_row
 from kaits.standing_tasks import init_standing_tasks_table
 from kaits.tasks import TaskDefinition, task_from_db_row, task_to_db_row
 
@@ -72,6 +73,30 @@ BEGIN
     WHERE id = OLD.id;
 END;
 
+CREATE TABLE IF NOT EXISTS projects (
+    id          INTEGER PRIMARY KEY AUTOINCREMENT,
+    name        TEXT    NOT NULL UNIQUE,
+    goal        TEXT    NOT NULL,
+    description TEXT    NOT NULL DEFAULT '',
+    repo_url    TEXT    NOT NULL DEFAULT '',
+    status      TEXT    NOT NULL DEFAULT 'active'
+                        CHECK(status IN ('active', 'paused', 'completed', 'archived')),
+    owner       TEXT    NOT NULL DEFAULT '',
+    triggers    TEXT    NOT NULL DEFAULT '',
+    created_at  TEXT    NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
+    updated_at  TEXT    NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))
+);
+CREATE INDEX IF NOT EXISTS idx_projects_status ON projects(status);
+CREATE INDEX IF NOT EXISTS idx_projects_owner ON projects(owner);
+
+CREATE TRIGGER IF NOT EXISTS projects_updated_at
+    AFTER UPDATE ON projects
+    FOR EACH ROW
+BEGIN
+    UPDATE projects SET updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now')
+    WHERE id = OLD.id;
+END;
+
 CREATE TABLE IF NOT EXISTS tasks (
     id                    INTEGER PRIMARY KEY AUTOINCREMENT,
     title                 TEXT    NOT NULL,
@@ -89,6 +114,7 @@ CREATE TABLE IF NOT EXISTS tasks (
                                                    'executing', 'paused', 'completed', 'failed')),
     triggers              TEXT    NOT NULL DEFAULT '',
     parent_id             INTEGER REFERENCES tasks(id),
+    project_id            INTEGER REFERENCES projects(id),
     created_at            TEXT    NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
     updated_at            TEXT    NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))
 );
@@ -97,6 +123,7 @@ CREATE INDEX IF NOT EXISTS idx_tasks_target ON tasks(target);
 CREATE INDEX IF NOT EXISTS idx_tasks_status ON tasks(status);
 CREATE INDEX IF NOT EXISTS idx_tasks_parent ON tasks(parent_id);
 CREATE INDEX IF NOT EXISTS idx_tasks_review ON tasks(requires_human_review);
+CREATE INDEX IF NOT EXISTS idx_tasks_project ON tasks(project_id);
 
 CREATE TRIGGER IF NOT EXISTS tasks_updated_at
     AFTER UPDATE ON tasks
@@ -137,6 +164,16 @@ def _migrate_tasks_add_triggers(conn: sqlite3.Connection) -> None:
     if "triggers" in columns or not columns:
         return  # Already has it, or table doesn't exist yet (fresh DB)
     conn.execute("ALTER TABLE tasks ADD COLUMN triggers TEXT NOT NULL DEFAULT ''")
+    conn.commit()
+
+
+def _migrate_tasks_add_project_id(conn: sqlite3.Connection) -> None:
+    """Add project_id column to tasks table if missing (BACK-052)."""
+    cursor = conn.execute("PRAGMA table_info(tasks)")
+    columns = {row[1] for row in cursor.fetchall()}
+    if "project_id" in columns or not columns:
+        return  # Already has it, or table doesn't exist yet (fresh DB)
+    conn.execute("ALTER TABLE tasks ADD COLUMN project_id INTEGER REFERENCES projects(id)")
     conn.commit()
 
 
@@ -209,6 +246,7 @@ def init_db(db_path: str = "kaits.db") -> None:
         _migrate_agents_add_class(conn)
         _migrate_tasks_v2(conn)
         _migrate_tasks_add_triggers(conn)
+        _migrate_tasks_add_project_id(conn)
         conn.executescript(_SCHEMA)
     init_event_log(db_path)
     init_sync_state(db_path)
@@ -337,10 +375,10 @@ def save_task(task: TaskDefinition, db_path: str = "kaits.db") -> int:
         cursor = conn.execute(
             """INSERT INTO tasks (title, goal, description, acceptance_criteria, context,
                                   source, target, requires_human_review,
-                                  priority, status, triggers, parent_id)
+                                  priority, status, triggers, parent_id, project_id)
                VALUES (:title, :goal, :description, :acceptance_criteria, :context,
                        :source, :target, :requires_human_review,
-                       :priority, :status, :triggers, :parent_id)""",
+                       :priority, :status, :triggers, :parent_id, :project_id)""",
             row,
         )
         conn.commit()
@@ -366,6 +404,7 @@ def update_task(task_id: int, updates: dict[str, Any], db_path: str = "kaits.db"
         "status",
         "triggers",
         "parent_id",
+        "project_id",
     }
     filtered = {k: v for k, v in updates.items() if k in allowed}
     if not filtered:
@@ -434,5 +473,69 @@ def delete_task(task_id: int, db_path: str = "kaits.db") -> bool:
     """Delete a task by ID. Returns True if a row was deleted."""
     with _connect(db_path) as conn:
         cursor = conn.execute("DELETE FROM tasks WHERE id = ?", (task_id,))
+        conn.commit()
+        return cursor.rowcount > 0
+
+
+def load_tasks_by_project(project_id: int, db_path: str = "kaits.db") -> list[TaskDefinition]:
+    """Load all tasks belonging to a specific project."""
+    with _connect(db_path) as conn:
+        cursor = conn.execute("SELECT * FROM tasks WHERE project_id = ? ORDER BY created_at DESC", (project_id,))
+        return [task_from_db_row(row) for row in cursor]
+
+
+# ---------------------------------------------------------------------------
+# Projects (BACK-052)
+# ---------------------------------------------------------------------------
+
+
+def save_project(project: ProjectDefinition, db_path: str = "kaits.db") -> int:
+    """Insert a new project. Returns the project's DB id."""
+    row = project_to_db_row(project)
+    with _connect(db_path) as conn:
+        cursor = conn.execute(
+            """INSERT INTO projects (name, goal, description, repo_url, status, owner, triggers)
+               VALUES (:name, :goal, :description, :repo_url, :status, :owner, :triggers)""",
+            row,
+        )
+        conn.commit()
+        return cursor.lastrowid  # type: ignore[return-value]
+
+
+def load_project(project_id: int, db_path: str = "kaits.db") -> ProjectDefinition | None:
+    """Load a single project by ID. Returns None if not found."""
+    with _connect(db_path) as conn:
+        cursor = conn.execute("SELECT * FROM projects WHERE id = ?", (project_id,))
+        row = cursor.fetchone()
+        if row is None:
+            return None
+        return project_from_db_row(row)
+
+
+def load_all_projects(db_path: str = "kaits.db") -> list[ProjectDefinition]:
+    """Load all projects ordered by creation time (newest first)."""
+    with _connect(db_path) as conn:
+        cursor = conn.execute("SELECT * FROM projects ORDER BY created_at DESC")
+        return [project_from_db_row(row) for row in cursor]
+
+
+def update_project(project_id: int, updates: dict[str, Any], db_path: str = "kaits.db") -> bool:
+    """Update specific fields on a project. Returns True if a row was updated."""
+    allowed = {"name", "goal", "description", "repo_url", "status", "owner", "triggers"}
+    filtered = {k: v for k, v in updates.items() if k in allowed}
+    if not filtered:
+        return False
+    set_clause = ", ".join(f"{k} = :{k}" for k in filtered)
+    filtered["id"] = project_id
+    with _connect(db_path) as conn:
+        cursor = conn.execute(f"UPDATE projects SET {set_clause} WHERE id = :id", filtered)
+        conn.commit()
+        return cursor.rowcount > 0
+
+
+def delete_project(project_id: int, db_path: str = "kaits.db") -> bool:
+    """Delete a project by ID. Returns True if a row was deleted."""
+    with _connect(db_path) as conn:
+        cursor = conn.execute("DELETE FROM projects WHERE id = ?", (project_id,))
         conn.commit()
         return cursor.rowcount > 0

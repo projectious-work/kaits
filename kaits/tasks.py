@@ -69,6 +69,9 @@ class TaskDefinition:
     # Hierarchy (BACK-022)
     parent_id: int | None = None
 
+    # Project (BACK-052)
+    project_id: int | None = None
+
     # DB identity
     id: int | None = None
     created_at: str = ""
@@ -114,6 +117,7 @@ def task_to_db_row(task: TaskDefinition) -> dict[str, Any]:
         "status": task.status,
         "triggers": task.triggers,
         "parent_id": task.parent_id,
+        "project_id": task.project_id,
     }
 
 
@@ -134,6 +138,7 @@ def task_from_db_row(row: Any) -> TaskDefinition:
         status=row_dict["status"],
         triggers=row_dict.get("triggers", ""),
         parent_id=row_dict["parent_id"],
+        project_id=row_dict.get("project_id"),
         created_at=row_dict["created_at"],
         updated_at=row_dict["updated_at"],
     )

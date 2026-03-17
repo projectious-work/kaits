@@ -50,6 +50,10 @@ def _task_row(task: dict[str, str]) -> rx.Component:
                     task["triggers"] != "",
                     rx.badge(rx.icon("zap", size=10), task["triggers"], color_scheme="amber", variant="outline"),
                 ),
+                rx.cond(
+                    task["project_id"] != "",
+                    rx.badge(rx.icon("folder-kanban", size=10), "project", variant="outline", color_scheme="blue"),
+                ),
                 spacing="2",
                 align="center",
                 wrap="wrap",
@@ -422,6 +426,17 @@ def _create_dialog() -> rx.Component:
                         value=TaskState.new_triggers,
                         placeholder="Comma-separated, e.g. /release, /quality-gate",
                         on_change=TaskState.set_new_triggers,
+                        size="3",
+                    ),
+                    direction="column",
+                    spacing="1",
+                ),
+                rx.flex(
+                    rx.text("Project", size="2", weight="medium"),
+                    rx.select(
+                        TaskState.project_options,
+                        value=TaskState.new_project_id,
+                        on_change=TaskState.set_new_project_id,
                         size="3",
                     ),
                     direction="column",
