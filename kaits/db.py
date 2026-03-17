@@ -11,6 +11,7 @@ from pathlib import Path
 from typing import Any
 
 from kaits.agents import AgentDefinition, agent_from_db_row, agent_to_db_row, load_all_agents
+from kaits.event_log import init_event_log
 from kaits.tasks import TaskDefinition, task_from_db_row, task_to_db_row
 
 
@@ -176,11 +177,13 @@ def _migrate_tasks_v2(conn: sqlite3.Connection) -> None:
 def init_db(db_path: str = "kaits.db") -> None:
     """Create tables and indexes if they do not exist. Idempotent.
 
-    Also runs migrations for existing databases (v1 tasks → v2).
+    Also runs migrations for existing databases (v1 tasks → v2)
+    and initializes the event log table.
     """
     with _connect(db_path) as conn:
         _migrate_tasks_v2(conn)
         conn.executescript(_SCHEMA)
+    init_event_log(db_path)
 
 
 # ---------------------------------------------------------------------------
