@@ -4,6 +4,22 @@ Daily standup records for all projectious.work agents, led by the Coach agent at
 
 ---
 
+## 2026-03-17 (session update)
+
+### Developer
+- **Today:** Completed BACK-042 (unified task model — source/target/review/description, DB migration, 61 tests), BACK-043 (event log — append-only SQLite, 23 tests), BACK-044 (dual-path provider routing — ClaudeCodeProvider + agent_class, 117 tests total), BACK-045 (dev-box migration — dev-box.toml, gitignored generated files), BACK-046 (heartbeat scheduler — cron-driven tick, autonomy knob, TTL, 21 tests), BACK-047 (personal assistant — task intake/delegation/heartbeat eval, 26 tests). Installed dev-box CLI v0.2.1→v0.2.2. Filed and resolved dev-box#1 (GHCR image path).
+- **Blockers:** None
+
+### PM (acting)
+- **Today:** Recorded DEC-024 (task-centered UI), DEC-025 (provider independence), DEC-026 (dual-path execution, unified task model). Added BACK-040–051 to backlog. Restructured priority order for DEC-026. Completed BACK-040/041 research spikes (§13 heartbeat loops, §14 always-on agents).
+- **Blockers:** None
+
+### Coach
+- **Today:** Massive session — 9 backlog items completed (BACK-040–047, BACK-045). 3 major decisions recorded (DEC-024–026). Research §13-14 published. Backlog now at 42 Done, 9 Todo. Key architecture established: unified task model, event sourcing, dual-path subscription/automation split, heartbeat scheduler, personal assistant. All merged and pushed to main. Next: BACK-048 (unified task panel UI), then BACK-050/051 (event log sync, standing tasks).
+- **Blockers:** None
+
+---
+
 ## 2026-03-16 (session update)
 
 ### Developer
