@@ -4,7 +4,7 @@ version = "0.3.0"
 description = "AI agent orchestrator — the RPG for your AI agent team"
 requires-python = ">=3.13"
 dependencies = [
-    "reflex>=0.7.0",
+    "reflex>=0.8.28",
     "anthropic>=0.52.0",
     "pyyaml>=6.0",
     "python-dotenv>=1.2.2",
