@@ -259,7 +259,7 @@ kaits is a downstream consumer of dev-box (the devcontainer and context schema t
 - `context/RESEARCH.md` is used in kaits but not in the dev-box `product` schema. Consider adding it as an optional file in the `product` process flavor — research spikes are common in product development.
 - The `product` schema's `.gitkeep` files (`context/project-notes/`, `context/ideas/`) are useful directory placeholders — kaits already had `ideas/` but not `project-notes/`. Both now added.
 - `dev-box generate` overwrites the entire Dockerfile. Project-specific layers (e.g., Playwright for kaits) are lost and must be re-added manually. Suggest: support a `[container].post_install` or `Dockerfile.append` mechanism to preserve custom layers across regeneration.
-- **GHCR image path mismatch**: `dev-box generate` produces `ghcr.io/projectious-work/dev-box/python:latest` (nested path) but the actual registry uses tag-based naming: `ghcr.io/projectious-work/dev-box:python-latest`. The `generate.rs` `IMAGE_REGISTRY` constant and image format need updating. All 8 flavors published as of 2026-03-17 v0.2.0.
+- **GHCR image path mismatch** — FIXED in dev-box v0.2.2. Was: nested path (`dev-box/python:latest`), now correctly generates tag-based (`dev-box:python-v0.2.2`). Issue: projectious-work/dev-box#1.
 
 ## Glossary
 
