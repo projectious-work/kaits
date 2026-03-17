@@ -4,6 +4,34 @@ All significant decisions and their rationale, inverse chronological order.
 
 ---
 
+## DEC-026 — kaits: Dual-path execution with unified task model and subscription licensing compliance (2026-03-17)
+
+**Decision:** kaits uses a dual-path execution architecture with a unified task model:
+
+1. **Two agent classes:** Automation agents (heartbeat-driven, API pay-per-token, run 24/7) and subscription agents (human-initiated, use LLM subscription like Claude Max, only run when the human starts them).
+
+2. **Unified task model:** Tasks and "briefings" are the same entity. Every task has a description (the briefing), source (who created it), target (who executes it), and a human-review flag. Tasks targeted at subscription agents **always** require mandatory human review and explicit "Execute" action. This is a legal compliance requirement, not optional.
+
+3. **Briefing-first process standard:** Before any task is executed, a proper task description must exist — scope, context, acceptance criteria. Any agent (automated or subscription) can help the human refine ideas into proper tasks. Execution only begins after the description is ready.
+
+4. **Communication between agent classes:** Subscription → automation is direct (human is present, can delegate via tool/MCP). Automation → subscription is indirect: automation agent creates a task targeted at a subscription agent, it appears in the unified task panel with "human review required" flag, human reviews and clicks Execute. The automation agent **never** directly invokes a subscription. The human always bridges the gap.
+
+5. **Shared state:** Both agent classes access the same event log, memory, task tree, and process files. Full context continuity across the boundary.
+
+**Rationale:** LLM subscription licenses (Claude Max, ChatGPT Plus, etc.) are for human-initiated, human-supervised interactive use. Automated invocation violates terms. The dual-path design ensures compliance by construction — there is no code path where automation triggers a subscription agent. The human is always the bridge. The unified task model avoids a separate "briefing" system and keeps everything task-centered (DEC-024). The briefing-first standard enforces clarity before token spend and implements the "human programs the agent" principle (PRD §4.4).
+
+**Key implications:**
+- Unified task panel in UI shows all tasks regardless of source/target, with filtering
+- Tasks from automation agents targeted at subscription agents show "needs your review" indicator
+- "Execute" button on reviewed tasks launches the subscription agent with task pre-loaded
+- Task description format becomes a first-class schema (source, target, scope, context, acceptance criteria, human-review flag)
+- Provider abstraction gains a `SubscriptionProvider` class alongside `APIProvider` classes
+- The human bottleneck for subscription tasks is a feature (legal compliance + quality gate), not a limitation
+
+**Status:** Confirmed by principal.
+
+---
+
 ## DEC-025 — kaits: LLM-provider independence as architectural constraint (2026-03-17)
 
 **Decision:** kaits must be as independent from specific LLM providers as possible. All agent execution, heartbeat loops, tool use, and multi-channel access must be generic and provider-agnostic. The existing provider abstraction (AnthropicProvider + OpenAIProvider) is the right pattern — extend it, never bypass it. No provider-specific features should leak into core architecture. Building with Claude Code does not mean building for Claude only.
