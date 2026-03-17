@@ -14,6 +14,12 @@ from kaits.db import (
     save_task,
     update_task,
 )
+from kaits.event_log import (
+    EVENT_TASK_CREATED,
+    EVENT_TASK_UPDATED,
+    append_event,
+    replay_task_events,
+)
 from kaits.tasks import TaskDefinition, validate_task_data
 
 logger = logging.getLogger(__name__)
@@ -26,6 +32,8 @@ def _task_ui_dict(task: TaskDefinition) -> dict[str, str]:
         "title": task.title,
         "goal": task.goal,
         "description": task.description,
+        "acceptance_criteria": task.acceptance_criteria,
+        "context": task.context,
         "source": task.source or "(unknown)",
         "target": task.target or "(unassigned)",
         "requires_human_review": "yes" if task.requires_human_review else "no",
@@ -36,25 +44,46 @@ def _task_ui_dict(task: TaskDefinition) -> dict[str, str]:
     }
 
 
+def _event_ui_dict(event: dict) -> dict[str, str]:
+    """Convert an event dict from replay_task_events to a UI-safe dict."""
+    payload = event.get("payload", {})
+    summary = ", ".join(f"{k}={v}" for k, v in payload.items()) if payload else ""
+    return {
+        "timestamp": event.get("timestamp", "")[:19].replace("T", " "),
+        "event_type": event.get("event_type", ""),
+        "source": event.get("source", ""),
+        "summary": summary,
+    }
+
+
 class TaskState(rx.State):
     """State for the unified task panel (DEC-026)."""
 
     # Task list (loaded from DB)
     _tasks: list[TaskDefinition] = []
 
-    # Agent names for target dropdown
+    # Agent names and classes for target dropdown / auto-review
     _agent_names: list[str] = []
+    _agent_classes: dict[str, str] = {}
 
     # Filter
     status_filter: str = "all"
+    review_filter: bool = False
+
+    # Detail panel
+    selected_task_id: str = ""
+    selected_task_events: list[dict[str, str]] = []
 
     # Create dialog
     show_create: bool = False
     new_title: str = ""
     new_goal: str = ""
     new_description: str = ""
+    new_acceptance_criteria: str = ""
+    new_context: str = ""
     new_target: str = ""
     new_priority: str = "medium"
+    new_requires_review: bool = False
     create_errors: list[str] = []
 
     # DB path
@@ -64,7 +93,9 @@ class TaskState(rx.State):
     def tasks_list(self) -> list[dict[str, str]]:
         """Filtered task list for UI display."""
         tasks = self._tasks
-        if self.status_filter != "all":
+        if self.review_filter:
+            tasks = [t for t in tasks if t.requires_human_review and t.status in ("ready", "in_review")]
+        elif self.status_filter != "all":
             tasks = [t for t in tasks if t.status == self.status_filter]
         return [_task_ui_dict(t) for t in tasks]
 
@@ -79,10 +110,7 @@ class TaskState(rx.State):
     @rx.var
     def review_count(self) -> str:
         """Count of tasks needing human review."""
-        count = sum(
-            1 for t in self._tasks
-            if t.requires_human_review and t.status in ("ready", "in_review")
-        )
+        count = sum(1 for t in self._tasks if t.requires_human_review and t.status in ("ready", "in_review"))
         return str(count)
 
     @rx.var
@@ -90,12 +118,36 @@ class TaskState(rx.State):
         """Agent names for the target dropdown."""
         return ["(unassigned)", *self._agent_names]
 
+    @rx.var
+    def has_selected_task(self) -> bool:
+        """Whether a task is selected for detail view."""
+        return self.selected_task_id != ""
+
+    @rx.var
+    def selected_task(self) -> dict[str, str]:
+        """The currently selected task as a UI dict."""
+        if not self.selected_task_id:
+            return {}
+        for t in self._tasks:
+            if str(t.id) == self.selected_task_id:
+                return _task_ui_dict(t)
+        return {}
+
+    @rx.var
+    def target_is_subscription(self) -> bool:
+        """Whether the selected target agent is a subscription agent."""
+        target = self.new_target
+        if not target or target == "(unassigned)":
+            return False
+        return self._agent_classes.get(target, "automation") == "subscription"
+
     async def on_load(self) -> None:
         """Load tasks and agent names from DB."""
         await asyncio.to_thread(init_db, self._db_path)
         self._tasks = await asyncio.to_thread(load_all_tasks, self._db_path)
         agents = await asyncio.to_thread(load_all_agents_from_db, self._db_path)
         self._agent_names = sorted(agents.keys())
+        self._agent_classes = {name: a.agent_class for name, a in agents.items()}
 
     # Explicit setters
     def set_new_title(self, value: str) -> None:
@@ -107,14 +159,36 @@ class TaskState(rx.State):
     def set_new_description(self, value: str) -> None:
         self.new_description = value
 
+    def set_new_acceptance_criteria(self, value: str) -> None:
+        self.new_acceptance_criteria = value
+
+    def set_new_context(self, value: str) -> None:
+        self.new_context = value
+
     def set_new_target(self, value: str) -> None:
         self.new_target = value
+        # Auto-set review flag for subscription agents
+        if value and value != "(unassigned)" and self._agent_classes.get(value, "automation") == "subscription":
+            self.new_requires_review = True
 
     def set_new_priority(self, value: str) -> None:
         self.new_priority = value
 
+    def set_new_requires_review(self, value: bool) -> None:
+        # Cannot uncheck if target is subscription agent
+        if not value and self.target_is_subscription:
+            return
+        self.new_requires_review = value
+
     def set_status_filter(self, value: str) -> None:
         self.status_filter = value
+        self.review_filter = False
+
+    def set_review_filter(self) -> None:
+        """Toggle the review-only filter."""
+        self.review_filter = not self.review_filter
+        if self.review_filter:
+            self.status_filter = "all"
 
     def open_create(self) -> None:
         """Open the task creation dialog."""
@@ -122,18 +196,42 @@ class TaskState(rx.State):
         self.new_title = ""
         self.new_goal = ""
         self.new_description = ""
+        self.new_acceptance_criteria = ""
+        self.new_context = ""
         self.new_target = ""
         self.new_priority = "medium"
+        self.new_requires_review = False
         self.create_errors = []
 
     def close_create(self) -> None:
         """Close the task creation dialog."""
         self.show_create = False
 
+    async def select_task(self, task_id: str) -> None:
+        """Select a task to show in the detail panel."""
+        self.selected_task_id = task_id
+        try:
+            events = await asyncio.to_thread(replay_task_events, int(task_id), self._db_path)
+            self.selected_task_events = [_event_ui_dict(e) for e in events]
+        except (ValueError, sqlite3.DatabaseError):
+            logger.exception("Failed to load task events")
+            self.selected_task_events = []
+
+    def deselect_task(self) -> None:
+        """Close the detail panel."""
+        self.selected_task_id = ""
+        self.selected_task_events = []
+
     async def create_task(self) -> None:
         """Validate and save a new task (DEC-026 unified model)."""
         self.create_errors = []
         target = self.new_target if self.new_target != "(unassigned)" else ""
+
+        # Auto-set review for subscription agents
+        requires_review = self.new_requires_review
+        if target and self._agent_classes.get(target) == "subscription":
+            requires_review = True
+
         data = {
             "title": self.new_title,
             "goal": self.new_goal,
@@ -148,18 +246,35 @@ class TaskState(rx.State):
             title=self.new_title.strip(),
             goal=self.new_goal.strip(),
             description=self.new_description.strip(),
+            acceptance_criteria=self.new_acceptance_criteria.strip(),
+            context=self.new_context.strip(),
             source="human",
             target=target,
+            requires_human_review=requires_review,
             priority=self.new_priority,
             status="assigned" if target else "draft",
         )
 
         try:
-            await asyncio.to_thread(save_task, task, self._db_path)
+            task_id = await asyncio.to_thread(save_task, task, self._db_path)
         except sqlite3.DatabaseError:
             logger.exception("Failed to save task")
             self.create_errors.append("Failed to save task.")
             return
+
+        # Fire event log entry
+        try:
+            await asyncio.to_thread(
+                append_event,
+                EVENT_TASK_CREATED,
+                "human",
+                {"title": task.title, "target": task.target, "priority": task.priority},
+                task_id,
+                "",
+                self._db_path,
+            )
+        except sqlite3.DatabaseError:
+            logger.exception("Failed to log task creation event")
 
         self.show_create = False
         self._tasks = await asyncio.to_thread(load_all_tasks, self._db_path)
@@ -173,4 +288,27 @@ class TaskState(rx.State):
         except sqlite3.DatabaseError:
             logger.exception("Failed to update task status")
             return
+
+        # Fire event log entry
+        try:
+            await asyncio.to_thread(
+                append_event,
+                EVENT_TASK_UPDATED,
+                "human",
+                {"status": new_status},
+                task_id,
+                "",
+                self._db_path,
+            )
+        except sqlite3.DatabaseError:
+            logger.exception("Failed to log task update event")
+
         self._tasks = await asyncio.to_thread(load_all_tasks, self._db_path)
+
+        # Refresh detail panel events if this task is selected
+        if self.selected_task_id == str(task_id):
+            try:
+                events = await asyncio.to_thread(replay_task_events, task_id, self._db_path)
+                self.selected_task_events = [_event_ui_dict(e) for e in events]
+            except sqlite3.DatabaseError:
+                pass
