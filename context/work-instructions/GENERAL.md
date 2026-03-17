@@ -245,6 +245,19 @@ All docs assets live under `docs/assets/`, organised by type:
 | Files & dirs | `snake_case` for Python, `kebab-case` for docs/config | `agent_card.py`, `work-instructions/` |
 | Context files | `UPPER_CASE.md` | `BACKLOG.md`, `DECISIONS.md` |
 
+## Cross-Project Feedback
+
+### dev-box (PROJ-004) ← kaits (PROJ-001)
+
+kaits is a downstream consumer of dev-box (the devcontainer and context schema tooling). Any changes we make to our work instructions, context structure, or devcontainer setup that improve on the dev-box schema or reveal gaps should be:
+
+1. **Tracked** — note deviations or improvements in commit messages and this section.
+2. **Summarized** — once kaits has fully migrated to dev-box, compile a summary of all learnings, deviations, and suggested improvements.
+3. **Reported back** — submit the summary to the dev-box project (via issue or PR) so the schema and tooling can incorporate real-world usage feedback.
+
+**Active deviations / learnings to report:** *(update this list as migration proceeds)*
+- _(none yet — migration in progress via BACK-045)_
+
 ## Glossary
 
 | Term | Definition |

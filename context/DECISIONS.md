@@ -4,6 +4,32 @@ All significant decisions and their rationale, inverse chronological order.
 
 ---
 
+## DEC-025 — kaits: LLM-provider independence as architectural constraint (2026-03-17)
+
+**Decision:** kaits must be as independent from specific LLM providers as possible. All agent execution, heartbeat loops, tool use, and multi-channel access must be generic and provider-agnostic. The existing provider abstraction (AnthropicProvider + OpenAIProvider) is the right pattern — extend it, never bypass it. No provider-specific features should leak into core architecture. Building with Claude Code does not mean building for Claude only.
+
+**Rationale:** The LLM landscape moves too fast to bet on a single provider. Enterprise customers require model flexibility. The core engineering philosophy (DEC-001: minimal dependencies, maximum ownership) applies especially here — thin abstractions over provider APIs, not framework lock-in.
+
+**Status:** Confirmed by principal.
+
+---
+
+## DEC-024 — kaits: Task-centered UI with personal assistant as primary interface (2026-03-17)
+
+**Decision:** The frontend must shift from chat-centered to **task-centered**. The primary UX flow is: describe a task → assign it to an agent, team, or department (in the company simulation paradigm) → monitor progress. The user's primary contact point into the virtual organization is their **personal assistant** — an always-on agent that mediates between the human and the rest of the agent organization. Chat remains important but serves the task flow, not the other way around.
+
+**Rationale:** Principal feedback — the current chat-first UI doesn't reflect the product vision. kaits is about managing work through a virtual organization, not chatting with individual agents. The personal assistant pattern aligns with DEC-020 (company simulation) and the original vision items (always-on key agent, multi-channel access). The assistant is the user's "desk" — everything flows through it.
+
+**Key implications:**
+- Dashboard home should show tasks/projects, not agent cards
+- Agent selection happens in context of task assignment, not standalone
+- Personal assistant agent is architecturally privileged (always running, multi-channel, manages other agents)
+- Chat is a tool within task context, not the primary navigation
+
+**Status:** Confirmed by principal.
+
+---
+
 ## DEC-023 — kaits: Configuration and logging — adapt yaafc-pt patterns with minimal dependencies (2026-03-14)
 
 **Decision:** Adopt the *patterns* from yaafc-pt (hierarchical config, structured logging, custom formatters, rotating file handlers) but implement them using Python standard library + `python-dotenv` only. Do not adopt Dynaconf, platformdirs, or loguru.

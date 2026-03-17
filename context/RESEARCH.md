@@ -1086,3 +1086,948 @@ the productivity gain is the stick.
 *Sections 10-12 compiled from live web research, March 2026. Training knowledge
 supplemented with WebSearch results across AI agent orchestration, gamification,
 company simulation, serious games, and agile transformation domains.*
+
+---
+
+## 13. Heartbeat-Driven Agent Loops — State of the Art (March 2026)
+
+**Date:** 2026-03-17
+**Author:** Researcher agent
+**Task:** BACK-040 — Research spike on heartbeat-driven agent loops and persistent agent environments
+
+This section surveys the current landscape of persistent agent execution, heartbeat/tick mechanisms, and state management patterns as of March 2026. The goal is to inform kaits's architecture decisions for its agent loop, particularly regarding the company simulation vision (DEC-020), task-centered UI (DEC-024), and LLM-provider independence (DEC-025).
+
+---
+
+### 13.1 OpenClaw (openclaw.ai)
+
+**Status:** Actively maintained. TypeScript/Node.js (>=22). MIT license. 318k+ GitHub stars (most-starred non-aggregator software project on GitHub as of March 2026). Launched November 2025 as "Clawdbot," renamed to OpenClaw in early 2026. Rapid growth: 9k stars in the first 24 hours, 195k in 66 days. The original RESEARCH.md (section 1.1) described it as Python-based — this was incorrect. OpenClaw is TypeScript-native.
+
+**Correction from section 1.1:** The earlier research described OpenClaw as having a "Perceive → Plan → Act → Observe" cycle with a 5-second default tick, Redis/SQLite/file persistence, and tool calls via JSON Schema. This was inaccurate and likely conflated with another project or speculative content. The verified architecture is described below.
+
+**Architecture — the heartbeat model:**
+- A cron-driven periodic agent turn runs without user input. Default interval: **30 minutes** (1 hour for Anthropic OAuth setups). Configurable via `agents.defaults.heartbeat.every`; set to `0m` to disable.
+- On each heartbeat tick, the agent reads `HEARTBEAT.md` from its workspace (a short checklist of things to monitor), runs a reasoning loop, and decides whether to (a) respond `HEARTBEAT_OK` (silently dropped by the gateway) or (b) send an alert to the user via a configured delivery channel (WhatsApp, Telegram, Slack, etc.).
+- If `HEARTBEAT.md` is empty or missing, the agent still runs but decides what to do autonomously.
+- Heartbeat skips if the main queue is busy, retrying later (no parallel heartbeats).
+
+**State persistence:** Sessions persist configuration (thinking level, model selection) via the gateway's WebSocket control plane. Jobs are persisted in `jobs.json`. Heartbeat can run in the main session (context-aware) or in `isolatedSession` mode (fresh session each tick, ~2-5k tokens vs ~100k).
+
+**Cost optimization:** `lightContext: true` limits bootstrap to only `HEARTBEAT.md`. Combined with `isolatedSession: true` and a cheaper model override (`heartbeat.model`), token cost per tick drops dramatically.
+
+**Human-in-the-loop:** Delivery targets route alerts to specific channels. Active hours restrict execution windows. `directPolicy: "block"` suppresses DM delivery while preserving heartbeat execution. Manual trigger via `openclaw system event --text "message" --mode now`.
+
+**Provider independence:** Supports GPT, Claude, Gemini, DeepSeek, Llama, Minimax — fully model-agnostic via provider/model config.
+
+**What kaits should learn:**
+- The heartbeat-as-cron pattern is simple and battle-tested at massive scale. A 30-minute default with user-configurable interval is the right starting point.
+- `HEARTBEAT.md` as a "checklist file" is a clever, low-overhead way to define what a persistent agent monitors. kaits could adapt this as a task-bound heartbeat spec.
+- The `HEARTBEAT_OK` response contract (drop silent acks) prevents notification spam — essential for the personal assistant pattern (DEC-024).
+- `isolatedSession` vs main-session is a powerful knob: context-aware heartbeats are richer but costlier; isolated ones are cheap but amnesic.
+
+---
+
+### 13.2 Anthropic Claude Agent SDK
+
+**Status:** Actively maintained. Python package `claude-agent-sdk` v0.1.48 (PyPI, March 7, 2026). TypeScript package `@anthropic-ai/claude-agent-sdk` on npm. Renamed from "Claude Code SDK" to reflect broader agent capabilities.
+
+**Architecture — the agent loop:**
+- The SDK embeds the same execution loop that powers Claude Code: Receive prompt → Claude evaluates → tool calls → execute tools → repeat until no tool calls remain → return result.
+- A **turn** is one round trip: Claude produces output with tool calls, SDK executes them, feeds results back. Turns continue until Claude produces text with no tool calls.
+- Configurable limits: `max_turns` (caps tool-use round trips), `max_budget_usd` (caps cost). Without limits, runs until task completion.
+- Five message types stream from the loop: `SystemMessage`, `AssistantMessage`, `UserMessage`, `StreamEvent`, `ResultMessage`.
+
+**No native heartbeat/tick mechanism.** The SDK is request-driven, not tick-driven. It runs until done, then stops. Persistent execution requires external scheduling (cron, `/loop`, `/schedule`).
+
+**State persistence:**
+- Sessions saved to disk (`~/.claude/projects/`). Resume via session ID.
+- Automatic **compaction** when context window fills: older history summarized, recent exchanges preserved. `SystemMessage` with `"compact_boundary"` subtype emitted.
+- Subagents start fresh (no parent context), only return summary to parent — keeps main context lean.
+
+**Claude Code background execution:**
+- `/loop` skill: cron-style recurring prompt, session-scoped, 3-day auto-expiry.
+- `/schedule`: persistent scheduled tasks that survive restarts (Desktop only).
+- `--resume` / `-r`: resume specific sessions by ID. `-c`: continue most recent.
+
+**Human-in-the-loop:** Permission modes (`default`, `acceptEdits`, `plan`, `bypassPermissions`). Hooks (`PreToolUse`, `PostToolUse`, `Stop`, etc.) intercept/block/modify tool calls. `AskUserQuestion` tool for explicit user queries.
+
+**Provider independence:** **Claude-only.** The SDK calls Anthropic's API exclusively. It is not provider-agnostic.
+
+**What kaits should learn:**
+- The turn-based loop with `max_turns` and `max_budget_usd` is a clean execution model. kaits should adopt similar budget/turn caps as autonomy knobs.
+- Compaction (summarize older context when window fills) is essential for long-running agents. kaits needs this regardless of which loop pattern it uses.
+- The hook system (PreToolUse, PostToolUse, Stop) maps directly to kaits's autonomy gate concept — intercept before execution, block if gate violated.
+- Subagent isolation (fresh context, summary return) is the right pattern for kaits's task decomposition (BACK-022 task tree).
+- **Cannot adopt as execution engine** due to Claude-only lock-in, which violates DEC-025.
+
+---
+
+### 13.3 OpenAI Agents SDK
+
+**Status:** Actively maintained. Python package `openai-agents` on PyPI. TypeScript on npm. Launched March 2025 as production successor to experimental Swarm. Four primitives: Agents, Handoffs, Guardrails, Tools.
+
+**Architecture — the agent loop:**
+- LLM is called with current agent + input. Three outcomes per turn: (a) final output → loop ends, (b) handoff to another agent → update agent, restart loop, (c) tool calls → execute, append results, reiterate.
+- `max_turns` raises `MaxTurnsExceeded` when exceeded. Error handlers can return fallback output.
+- Three execution modes: `Runner.run()` (async), `Runner.run_sync()` (blocking), `Runner.run_streamed()` (streaming events).
+
+**State persistence — four strategies:**
+1. **Manual:** `result.to_input_list()` for application-managed history.
+2. **Sessions:** Automatic history via persistent storage.
+3. **Server-managed:** `conversation_id` for OpenAI-managed state.
+4. **Response chaining:** `previous_response_id` for lightweight continuation.
+
+**No native heartbeat/tick.** Request-driven like the Claude SDK. Relies on external scheduling.
+
+**Human-in-the-loop:** Input/output guardrails. Runs can pause for approval and resume from saved `RunState`. `call_model_input_filter` hook for pre-call modification.
+
+**Provider independence:** Despite OpenAI branding, the SDK is **provider-agnostic** — supports 100+ LLMs via Chat Completions API. `ModelSettings` is provider-neutral.
+
+**Temporal integration:** Official public preview. Every agent invocation wraps as a Temporal Activity inside a Workflow. Signals inject events, Queries read state. Durable execution with automatic replay on failure.
+
+**What kaits should learn:**
+- The handoff primitive is directly relevant to BACK-023 (agent-to-agent handoff). Clean pattern: current agent yields to named target with context.
+- Provider-agnostic design aligns with DEC-025. kaits could study how `ModelSettings` abstracts provider differences.
+- The Temporal integration pattern is the best current example of "workflow engine as agent runtime" (see 13.10).
+- Guardrails (input/output validation) map to kaits's autonomy levels.
+
+---
+
+### 13.4 Google Agent-to-Agent (A2A) Protocol
+
+**Status:** Launched April 2025 by Google. v0.3 released July 2025 with gRPC support, signed security cards, extended Python SDK. 150+ supporting organizations. Transferred to Linux Foundation (June 2025) for vendor-neutral governance.
+
+**Architecture — task lifecycle:**
+- A2A defines an inter-agent communication protocol, not an execution engine. It standardizes how agents discover, negotiate, and collaborate.
+- **Agent Card:** JSON capability advertisement. Clients discover agents by fetching their card.
+- **Task** is the core unit. States: `Submitted → Working → InputRequired → Completed / Failed / Canceled / Rejected / AuthRequired`.
+- Tasks have unique IDs and progress through the lifecycle. For long-running tasks, agents send status updates to stay in sync.
+
+**Streaming and push notifications:**
+- Streaming: server sends `TaskStatusUpdateEvent` and `TaskArtifactUpdateEvent` objects.
+- Webhook-based push notifications for disconnected/long-running scenarios (minutes to days).
+
+**No heartbeat mechanism.** A2A is a communication protocol, not an execution runtime. It defines *how* agents talk about tasks, not *how* they execute internally.
+
+**Provider independence:** Fully provider-agnostic. Protocol-level — any agent framework can implement A2A.
+
+**What kaits should learn:**
+- The task lifecycle states (`Submitted → Working → InputRequired → Completed → Failed`) map cleanly to kaits's task system (BACK-038). Consider aligning status enum with A2A for future interoperability.
+- `InputRequired` state is the canonical way to signal human-in-the-loop — more elegant than a binary "needs approval" flag.
+- Agent Cards could inspire kaits's agent capability advertisement in the company simulation context.
+- A2A is a potential future integration point, not an execution engine to adopt.
+
+---
+
+### 13.5 Letta (formerly MemGPT)
+
+**Status:** Actively maintained. Letta Server + Letta Code SDK. The v1 agent loop (`letta_v1_agent`) was announced in early 2026, rearchitecting from the original MemGPT design.
+
+**Architecture — the agent loop (v1):**
+- **Original MemGPT:** Every action was a tool call, including `send_message`. A `request_heartbeat` boolean let agents request continued execution (default: `false`, meaning agents terminate by default). This was the most explicit heartbeat mechanism in any framework.
+- **Letta v1:** Deprecates `request_heartbeat`. Removes `send_message` as a tool. Relies on native LLM reasoning and direct assistant message generation. The rationale: modern frontier models (GPT-5, Claude 4.5 Sonnet) have native agentic patterns baked into training, making explicit heartbeat control redundant.
+- Every LLM step: compile agent state → system prompt → LLM call → process response → persist state → repeat or terminate.
+
+**State persistence — the "LLM OS" model:**
+- **Memory blocks:** Labeled text containers compiled into the system prompt on every step. Agents actively manage their own memory using tools (self-editing memory).
+- **All state persisted in database:** Messages, reasoning, tool calls, memory block changes — nothing is lost, even after eviction from context window.
+- `BlockManager` persists changes; `BlockHistory` provides audit trail of all modifications.
+- On context overflow: memory blocks are evicted from the prompt but remain in the database for potential re-inclusion.
+
+**Human-in-the-loop:** Conversations API for shared memory across parallel user experiences. No explicit approval gate.
+
+**Provider independence:** v1 supports any LLM, including models without tool-calling capability. Provider-agnostic by design.
+
+**What kaits should learn:**
+- The deprecation of `request_heartbeat` in Letta v1 is a significant signal: explicit heartbeat-as-tool-call is being replaced by native model reasoning. However, this applies to *intra-turn* continuation, not *inter-session* proactive wakeup (which is what kaits needs for always-on agents).
+- Self-editing memory blocks are highly relevant to kaits's personality/memory system. An agent that rewrites its own memory blocks during execution is more capable than one with static state.
+- Database-backed full state persistence (not just checkpoints) aligns with kaits's SQLite approach (DEC-018).
+- The "compile state into system prompt every step" pattern is exactly what kaits's `build_system_prompt()` in `autonomy.py` already does.
+
+---
+
+### 13.6 Devin (Cognition Labs)
+
+**Status:** Commercial product (closed-source). Devin 2.0+ shipping as of 2026. Used by Goldman Sachs, enterprises. Not open-source — architecture inferred from public documentation and blog posts.
+
+**Architecture — compound AI system:**
+- Swarm of specialized models: **Planner** (high-reasoning), **Coder** (code-trained), **Critic** (adversarial reviewer), **Browser** (web scraping/docs).
+- Planner expands goal into step-by-step plan, self-critiques before execution. Lightweight executor selects tool (shell, editor, browser) per step.
+- Each Devin instance runs in a sandboxed cloud environment with persistent workspace (shell, editor, browser).
+
+**Persistent execution:**
+- Devin automatically indexes repositories every couple hours, creating architecture diagrams and documentation.
+- Users can spin up multiple parallel Devins, each with its own cloud IDE.
+- Context is maintained across extended sessions. The agent can recall context, learn over time, and fix mistakes.
+
+**Human-in-the-loop:** Users review and modify the plan before autonomous execution. Slack/GitHub integration for task assignment and progress reporting.
+
+**Provider independence:** Closed, proprietary. Locked to Cognition's model stack.
+
+**What kaits should learn:**
+- The Planner → Coder → Critic pipeline maps to kaits's potential company simulation departments (strategy, execution, QA).
+- Automatic repository indexing is a proactive background task that doesn't need explicit user prompting — a form of heartbeat-driven maintenance.
+- Plan-then-execute with human review of the plan is the right pattern for high-autonomy tasks.
+
+---
+
+### 13.7 Cursor Background Agents and Automations
+
+**Status:** Cursor Automations launched March 5, 2026. Hundreds of automations per hour across user base.
+
+**Architecture:**
+- **Background agents:** Run in isolated Ubuntu VMs on AWS. Auto-run all terminal commands (no per-command approval). Use Git Worktrees for parallel agent isolation.
+- **Automations (March 2026):** Always-on agents triggered by: GitHub PRs, Slack messages, Linear issues, PagerDuty alerts, cron schedules, custom webhooks. When triggered, agent spins up a cloud sandbox, follows configured instructions via MCPs and models, verifies its own output.
+- **Memory tool:** Agents learn from past runs, improving output with repetition.
+
+**State persistence:** Environment setup via install commands and Dockerfiles. Agent state is ephemeral per run (sandbox destroyed after). Memory tool provides cross-run learning.
+
+**Human-in-the-loop:** Trigger-based — humans define when agents activate. No mid-execution approval gate (agents run autonomously once triggered).
+
+**Provider independence:** Configurable model selection per automation.
+
+**What kaits should learn:**
+- The automation trigger model (GitHub, Slack, Linear, PagerDuty, cron, webhook) is the most mature "always-on agent" pattern shipping today. kaits's personal assistant should respond to similar triggers.
+- Memory-across-runs is a lightweight form of persistent agent identity. Simpler than Letta's memory blocks but effective.
+- Cloud sandbox per run with ephemeral state is simpler to implement than persistent VMs, and sufficient for many task types.
+
+---
+
+### 13.8 Claude Code Background/Resume Mode
+
+**Status:** Part of Claude Code (Anthropic). `/loop` and `/schedule` skills. `--resume` flag. Desktop scheduled tasks (persistent).
+
+**Architecture:**
+- **`/loop`:** Cron-style recurring prompt within the current session. 3-day auto-expiry. Session-scoped (dies when session closes).
+- **`/schedule`:** Persistent scheduled tasks (Desktop only). Survive restarts. Fire on visual schedule as long as app is open.
+- **`--resume` / `--continue`:** Resume previous sessions by ID or most recent. Full context restored.
+- **Process persistence:** Background task manager preserves running processes, environment states, and execution contexts across session interruptions.
+
+**State persistence:** Sessions saved to `~/.claude/projects/`. Conversation history, file state, and decisions persist. Compaction summarizes old context.
+
+**Human-in-the-loop:** Permission modes, hooks, `AskUserQuestion` tool.
+
+**Provider independence:** Claude-only.
+
+**What kaits should learn:**
+- The `/loop` with 3-day expiry is a pragmatic safety bound — prevents forgotten loops from running forever. kaits should adopt a similar TTL on heartbeat tasks.
+- The distinction between session-scoped loops (ephemeral) and scheduled tasks (persistent) maps to kaits's task types: in-session monitoring vs. standing orders.
+- The session resume pattern (save full context, restore later) is exactly what kaits needs for agents that persist across user sessions.
+
+---
+
+### 13.9 OpenHands (formerly OpenDevin)
+
+**Status:** Actively maintained. Published as ICLR 2025 paper. Software Agent SDK released November 2025. Open-source under All-Hands-AI organization.
+
+**Architecture — event-sourced state model:**
+- All interactions are immutable events appended to a log: `Action`, `Observation`, `LLMConvertibleEvent`, and internal events.
+- `ConversationState` is the single mutable entity: metadata fields + append-only `EventLog`. FIFO lock ensures thread-safe updates.
+- **Deterministic replay:** Recovery reconstructs state by loading metadata from `base_state.json` and replaying events sequentially. No expensive history rewrites.
+- **Pause/Resume:** `pause()` interrupts execution, `run()` continues from the same point. State persists automatically.
+
+**Tool system:** Strict Action → Execution → Observation contract. MCP tools are first-class (auto-translated from JSON Schema to Action models). Same interface for native and external tools.
+
+**Runtime portability:** `LocalConversation` (in-process), `RemoteConversation` (HTTP/WebSocket to containerized server), `DockerWorkspace` (isolated containers). Same agent code runs everywhere.
+
+**Context management:** Condenser system drops events and replaces with summaries when context approaches limits — 2x cost reduction while preserving full event logs.
+
+**Human-in-the-loop:** Not explicitly gated. The event stream model allows external injection of user feedback events.
+
+**Provider independence:** Model-agnostic multi-LLM routing. Provider abstraction layer.
+
+**What kaits should learn:**
+- **Event sourcing is the strongest persistence pattern surveyed.** Immutable event log + deterministic replay gives auditability, debugging, and fault recovery for free. This is the pattern kaits should adopt for its task execution history.
+- The `ConversationState` as single mutable entity with event-driven updates is architecturally clean and aligns with kaits's state management needs.
+- Local-to-remote portability (same code, swap workspace) is exactly what kaits needs for dev-to-production deployment.
+- The Condenser pattern (drop + summarize events) is a more principled version of Claude SDK's compaction.
+
+---
+
+### 13.10 Temporal / Prefect as Agent Execution Backbones
+
+**Temporal:**
+**Status:** Active. Series D at $5B valuation. Temporal Nexus (cross-namespace workflows) GA. Multi-Region Replication GA with 99.99% SLA. Official OpenAI Agents SDK integration in public preview.
+
+**Architecture — durable execution for agents:**
+- Each AI agent is implemented as a long-running **Workflow** maintaining state and waiting for **Signals**.
+- Tool calls wrapped as **Activities** (retryable, auditable, isolated from workflow thread).
+- **Signals:** Async reliable messaging between workflows (e.g., one agent sends prompt update to another).
+- **Queries:** Pull-based read of workflow state without mutation.
+- **Schedules:** Built-in cron (e.g., "run every 25 seconds"). Durable across worker restarts.
+- **Heartbeats:** Temporal has its own heartbeat API for long-running Activities to report progress and enable cancellation.
+- State persists in event history log (Cassandra, MySQL, PostgreSQL). Full replay on worker crash.
+
+**OpenAI integration pattern:** Every `Runner.run()` call wraps as a Temporal Activity. Orchestration as a Workflow. Automatic retry, state persistence, and audit trail.
+
+**Prefect:**
+**Status:** Active. Launched ControlFlow (AI workflow framework) and integrated Marvin (LLM assistant). Python-native. Separates observation from execution.
+
+**Provider independence:** Both Temporal and Prefect are fully provider-agnostic execution engines. They orchestrate *any* code, including LLM calls to any provider.
+
+**What kaits should learn:**
+- Temporal's Workflow-as-agent pattern is the most production-proven approach to durable agent execution. However, it's a significant infrastructure dependency (server, database, workers).
+- The Signal/Query model maps perfectly to kaits's inter-agent communication needs (BACK-023): agents send signals to each other, query each other's state, all durably persisted.
+- Temporal Schedules could replace a custom heartbeat cron implementation. But this adds a heavy dependency.
+- **Build vs adopt trade-off:** Temporal gives durability, replay, and distributed execution out of the box but violates DEC-001 (minimal dependencies). A lighter approach: adopt the *patterns* (event history, signal/query, durable timers) but implement them in-process with SQLite as the backing store, adding Temporal only when kaits needs distributed multi-worker execution.
+
+---
+
+### 13.11 Additional Notable Projects
+
+**LangGraph (LangChain):**
+- Mature graph-based state machine with built-in checkpointing. Checkpoints saved at every super-step to pluggable backends (Postgres, DynamoDB, Valkey/Redis).
+- Thread model: each execution thread accumulates state as a sequence of checkpoints. Time-travel debugging. Human-in-the-loop via checkpoint interruption.
+- Production-grade but heavy dependency chain. LangChain ecosystem lock-in.
+
+**Microsoft Agent Framework (AutoGen/AG2 + Semantic Kernel):**
+- AutoGen/AG2 placed in maintenance mode (bug fixes only). Microsoft targeting Agent Framework 1.0 GA by end of Q1 2026.
+- AG2 v0.4 rearchitected with event-driven core, async-first, pluggable orchestration. GroupChat as primary coordination. In-memory state by default (no built-in checkpointing).
+- Strategic direction unclear — Microsoft consolidating but not yet shipping a unified persistent agent story.
+
+**Amazon Bedrock AgentCore:**
+- Long-running MCP servers with Strands Agents integration. AWS-managed infrastructure for agent execution. Enterprise-focused.
+
+**The "Agentic Heartbeat Pattern" (community pattern):**
+- Emerging design pattern discussed in multiple February 2026 blog posts: hierarchical agent coordination where a "manager" agent wakes subordinate agents on a heartbeat, subordinates report status, manager decides next actions.
+- Maps directly to kaits's company simulation vision: department heads wake team members, aggregate status, escalate to executives.
+
+---
+
+### 13.12 Synthesis and Recommendations for kaits
+
+#### Pattern Comparison Matrix
+
+| Project | Loop Type | Heartbeat/Tick | State Persistence | Provider-Agnostic | Human-in-Loop | Production Maturity |
+|---------|-----------|---------------|-------------------|-------------------|---------------|-------------------|
+| OpenClaw | Cron-triggered | 30min default, configurable | Session/jobs.json | Yes (multi-model) | Delivery targets, active hours | High (318k stars) |
+| Claude Agent SDK | Turn-based until done | None (external scheduling) | Session files + compaction | No (Claude only) | Permission modes, hooks | High (Anthropic official) |
+| OpenAI Agents SDK | Turn-based until done | None (external scheduling) | 4 strategies + Temporal | Yes (100+ LLMs) | Guardrails, pause/resume | High (OpenAI official) |
+| Google A2A | Protocol (no execution) | None | Task lifecycle states | Yes (protocol-level) | InputRequired state | Medium (v0.3, Linux Foundation) |
+| Letta | Step function, compile-per-step | Deprecated (was request_heartbeat) | Full DB persistence, memory blocks | Yes | Conversations API | Medium |
+| Devin | Compound AI pipeline | Background indexing (hours) | Cloud workspace | No (proprietary) | Plan review | High (commercial) |
+| Cursor | Trigger-based automation | Cron + event triggers | Ephemeral per run + memory tool | Configurable | Trigger-defined | High (shipping March 2026) |
+| Claude Code | Session + /loop + /schedule | /loop (3-day TTL) | Session files | No (Claude only) | Permissions, hooks | High |
+| OpenHands | Event-sourced controller | None | Event log + deterministic replay | Yes (multi-LLM) | Event injection | Medium-High (ICLR 2025) |
+| Temporal | Durable workflow | Activities heartbeat, Schedules | Event history (DB-backed) | Yes (any code) | Signals | Very High (enterprise) |
+
+#### Recommendation 1: Which heartbeat pattern best fits kaits
+
+**Adopt the OpenClaw-style cron-triggered heartbeat with OpenHands-style event sourcing as the state backbone.**
+
+Rationale:
+- kaits's company simulation vision requires agents that are *proactive*, not just reactive. The personal assistant (DEC-024) must wake up, check tasks, and surface what matters — exactly the OpenClaw heartbeat pattern.
+- The heartbeat interval should be a **user-configurable autonomy knob** tied to agent level (DEC-015): Junior agents get longer intervals (less autonomy, lower cost), Senior agents get shorter intervals (more proactive, higher trust).
+- State must be durable and auditable (not session-scoped). OpenHands's event-sourced model with deterministic replay gives this without heavy infrastructure.
+- The `HEARTBEAT.md` concept should become a **task-bound heartbeat spec**: each agent's heartbeat checks its assigned tasks (from the task tree, BACK-022) rather than a static file.
+
+**Concrete design:**
+```
+HeartbeatConfig:
+  interval: Duration           # Default 30m, configurable per agent/level
+  active_hours: TimeWindow?    # Optional restriction
+  isolated: bool               # Fresh context vs. session-aware
+  max_ttl: Duration            # Auto-expire (default 72h, like Claude Code /loop)
+  cost_cap_per_tick: float     # Budget limit per heartbeat cycle
+```
+
+Each tick:
+1. Load agent's assigned tasks from task tree
+2. Compile system prompt with autonomy instructions (existing `build_system_prompt()`)
+3. LLM evaluates: any tasks need action? any status updates?
+4. If action needed: execute (subject to autonomy gate)
+5. If nothing: return `HEARTBEAT_OK` (silent, no notification)
+6. Persist event to event log (immutable append)
+
+#### Recommendation 2: Build vs adopt for the execution engine
+
+**Build the core loop in-house. Adopt patterns, not frameworks.**
+
+Rationale (aligned with DEC-001, minimal dependencies):
+- kaits already has the key building blocks: `build_system_prompt()`, provider abstraction, SQLite persistence, task tree, autonomy gates.
+- The heartbeat loop is ~200 lines of Python: an async scheduler that wakes agents on interval, calls the provider, processes the response, persists events, and respects autonomy constraints.
+- Temporal is the right answer if kaits needs distributed multi-worker execution (Phase 4+). It is not justified for Phase 1-2 single-process execution.
+- The patterns to adopt from Temporal: event history as source of truth, signal/query between agents, durable timers. Implement these over SQLite now, swap to Temporal later if needed.
+
+**What to build:**
+1. `kaits/heartbeat.py` — Async heartbeat scheduler. Manages agent wake intervals, respects active hours, enforces TTL and cost caps.
+2. `kaits/event_log.py` — Append-only event store (SQLite-backed). Immutable events with ID, timestamp, source, type, payload. Deterministic replay for recovery.
+3. Extend `kaits/providers.py` — Add a `step()` method that executes one agent turn (prompt → LLM → tool calls → response) and returns structured events.
+4. Extend `kaits/autonomy.py` — Heartbeat-aware autonomy: interval tied to agent level, gate checks before tool execution during heartbeat ticks.
+
+**What NOT to build yet:**
+- Distributed worker infrastructure (defer to Phase 4)
+- Cross-process agent communication (defer to BACK-023 + A2A evaluation)
+- Real-time streaming during heartbeat (heartbeat is background; streaming is for interactive chat)
+
+#### Recommendation 3: Tick interval as user-configurable autonomy knob
+
+The heartbeat interval is the most intuitive autonomy control: "How often does this agent check in and take initiative?"
+
+**Proposed mapping to autonomy levels (from existing gate system):**
+
+| Autonomy Level | Default Interval | Behavior |
+|---------------|-----------------|----------|
+| Manual | Disabled (0) | Agent only acts when explicitly asked |
+| Supervised | 60 min | Checks tasks hourly, requests approval for actions |
+| Semi-autonomous | 30 min | Checks tasks, executes low-risk actions, escalates high-risk |
+| Autonomous | 10 min | Proactive execution, only escalates gate violations |
+| Full autonomous | 5 min | Maximum proactivity, minimal escalation |
+
+Users can override the default for any agent. The interval is exposed in the agent settings UI (existing creator/editor flow). A global setting caps the minimum interval (prevents runaway cost).
+
+**Cost safeguards:**
+- Per-tick budget cap (e.g., $0.05 per heartbeat cycle)
+- Per-agent daily budget cap
+- Global heartbeat budget across all agents
+- Automatic interval lengthening when budget is depleted
+- `HEARTBEAT_OK` (no-op ticks) should use the cheapest available model or a deterministic pre-check before invoking the LLM
+
+#### Summary of key takeaways
+
+1. **The heartbeat pattern has won.** OpenClaw (318k stars), Cursor Automations, and Claude Code `/loop` all converged on cron-triggered periodic agent execution as the standard for proactive agents. kaits should adopt this.
+
+2. **Event sourcing is the right persistence model.** OpenHands's immutable event log with deterministic replay is the strongest pattern for auditability, debugging, and recovery. It also naturally supports the task history kaits needs.
+
+3. **Provider independence is achievable.** OpenAI Agents SDK and OpenHands both demonstrate provider-agnostic agent loops. kaits's existing provider abstraction is the right foundation — extend it with a `step()` primitive.
+
+4. **Build the loop, adopt the patterns.** The heartbeat loop is simple enough to build in-house (DEC-001). The patterns worth adopting are: event sourcing (OpenHands), signal/query (Temporal), compaction (Claude SDK), HEARTBEAT_OK suppression (OpenClaw), and heartbeat-as-autonomy-knob (novel to kaits).
+
+5. **Temporal is the escape hatch.** If kaits's company simulation scales to dozens of concurrent agents across multiple workers, Temporal's durable execution becomes justified. Design the event log now to be Temporal-compatible later.
+
+6. **A2A is the interoperability future.** kaits's task states should align with A2A's lifecycle (`Submitted → Working → InputRequired → Completed → Failed`) for eventual cross-system agent collaboration.
+
+---
+
+That is the complete research section. Key files referenced during this research:
+
+- `/workspace/context/RESEARCH.md` — existing research (sections 1-12)
+- `/workspace/context/DECISIONS.md` — DEC-001 through DEC-025
+- `/workspace/context/work-instructions/DEVELOPMENT.md` — tech stack and coding standards
+- `/workspace/kaits/autonomy.py` — existing `build_system_prompt()` implementation
+- `/workspace/kaits/providers.py` — existing provider abstraction
+- `/workspace/kaits/tasks.py` and `/workspace/kaits/task_tree.py` — existing task system
+NOT FOUND
+
+---
+
+## 14. Always-On Companion Agents — Multi-Channel Access and Team Orchestration (March 2026)
+
+### 14.1 Overview and Motivation
+
+The kaits product vision includes a "key agent" — a personal assistant that runs continuously, is reachable via multiple channels (web chat, Telegram, voice), manages a background team of agents on behalf of the user, and serves as the primary contact point into the virtual organization. This section surveys the state of the art across multi-channel access, voice interaction, always-on daemon patterns, background team orchestration, and AI companion architectures as of March 2026.
+
+---
+
+### 14.2 Multi-Channel LLM Agent Access Patterns
+
+#### 14.2.1 Architecture: Two-Layer Adapter Pattern
+
+The dominant architecture for multi-channel chatbots in 2026 is a **two-layer design**:
+
+1. **Platform-agnostic conversation core** — handles logic, context, memory, and decisions independently of any channel. Outputs structured intent and data, not formatted text.
+2. **Platform-specific adapters** — translate between the core's output and each channel's format. A WhatsApp adapter handles templates and buttons; a Telegram adapter handles inline keyboards and voice messages; a web adapter renders rich components.
+
+This pattern achieves 96% cross-platform continuity in production deployments. The key principle: **state must be centralized**. Distributed state creates synchronization failures.
+
+| Channel | Best Python Library | Transport | Voice Support | Media Support | Deployment Model |
+|---|---|---|---|---|---|
+| **Telegram** | aiogram 3.x (async-native) | Webhook (prod) / Long polling (dev) | Voice messages (OGG/OPUS), transcribe via Whisper | Photos, documents, stickers, video | Container + webhook behind HTTPS LB |
+| **Discord** | discord.py / hikari | WebSocket gateway | Voice channels possible | Embeds, attachments, reactions | Long-running process |
+| **WhatsApp** | Cloud API (direct HTTP) | Webhook | Voice messages | Images, documents, location | Serverless or container |
+| **Web chat** | FastAPI + WebSocket | WebSocket / SSE | WebRTC for real-time voice | Full HTML/JS rendering | Standard web deployment |
+
+#### 14.2.2 Telegram — Deep Dive
+
+**Library comparison (2026):**
+
+- **aiogram 3.x**: Fully async (asyncio-native), modern Python 3.10+, clean API, strong middleware/filter system, growing community. Best choice for LLM-backed bots where async I/O is essential for non-blocking provider calls. Popular especially in the Russian-speaking developer community but with broad international adoption.
+- **python-telegram-bot v21+**: More mature, larger community, extensive documentation. Also async since v20, but originally synchronous. Heavier API surface. Better for teams already familiar with it.
+- **Pyrogram / Telethon**: User-client libraries (MTProto), useful for group management and scraping but overkill for bot-only use cases.
+
+**Recommendation for kaits:** aiogram 3.x — async-native aligns with kaits's async provider abstraction, cleaner integration with FastAPI/ASGI stack, and lighter dependency footprint (per DEC-001).
+
+**Production deployment:**
+- Webhooks are mandatory for production (60-80% lower resource usage vs. polling, sub-100ms delivery, multi-replica compatible behind load balancer).
+- Secret token verification is non-negotiable for webhook security.
+- Cloud Run or container-on-K8s with webhook: near-zero cost when idle, auto-scaling on load.
+- Voice message handling: Telegram sends voice as OGG/OPUS, bot downloads via `get_file()`, transcribes with Whisper or equivalent STT, passes text to LLM, optionally generates voice reply via TTS and sends back as voice message.
+
+**Group chat integration:** Telegram bots can participate in group chats with `@mention` activation — a natural fit for the "wake-on-mention" pattern where the agent is idle until explicitly addressed.
+
+#### 14.2.3 WhatsApp — Policy Constraints (Critical)
+
+As of January 15, 2026, WhatsApp's updated Terms of Service **ban general-purpose AI assistants** on the platform. Specifically:
+- No AI model providers may distribute general-purpose language models capable of open-ended dialogue.
+- Data from WhatsApp Business API cannot be used to train third-party AI models.
+- Only **structured, purpose-specific chatbots** are allowed (customer support, bookings, order tracking, notifications).
+
+**Impact on kaits:** A general-purpose personal assistant on WhatsApp is **not viable under current policy**. WhatsApp should be deprioritized as a channel. If needed later, it must be scoped to specific business functions (task notifications, status updates), not open-ended conversation.
+
+#### 14.2.4 Discord
+
+Discord bots connect via a persistent WebSocket gateway and can join voice channels. Architecture patterns include microservices-based designs separating bot service, chat service, and LLM service. Discord supports rich embeds, reactions, threads, and slash commands — good for team collaboration contexts. Less relevant for kaits's personal assistant use case unless targeting developer/gaming communities.
+
+#### 14.2.5 Unified Conversation State
+
+The central state store must contain:
+- `user_id`, `conversation_id`
+- Context (current task, active agents, pending approvals)
+- Structured interaction history with timestamps and channel metadata
+- What the agent was "waiting for" (enables seamless channel switching)
+
+**Technology choice:** Redis for session state + PostgreSQL for durable conversation history. This mirrors kaits's existing patterns and aligns with LangGraph's production recommendation of PostgreSQL-based state savers.
+
+---
+
+### 14.3 Voice-First Agent Interaction
+
+#### 14.3.1 Two Fundamental Architectures
+
+| Architecture | How It Works | Latency | Quality | Cost | Provider Lock-in |
+|---|---|---|---|---|---|
+| **Speech-to-Speech (S2S)** | Single multimodal model processes audio directly (e.g., gpt-4o-realtime) | ~300ms | Captures emotion, tone, intent directly from audio | Higher (specialized model) | High (OpenAI only for S2S) |
+| **Chained (STT→LLM→TTS)** | Audio→text→reasoning→text→audio pipeline | ~500-700ms | Loses audio nuance in transcription step | Lower (mix-and-match providers) | Low (swap any component) |
+
+**Recommendation for kaits:** The chained pipeline (STT→LLM→TTS) is the right choice given DEC-025 (provider independence). S2S is impressive but locks you into OpenAI's Realtime API. The chained approach lets kaits swap STT, LLM, and TTS providers independently.
+
+#### 14.3.2 Voice Platform Landscape
+
+**OpenAI Realtime API:**
+- Most mature S2S offering. Supports WebRTC (browser) and WebSocket (server-side) transports.
+- New `gpt-realtime` model (March 2026) with improved instruction following, natural speech, and async function calling.
+- Supports SIP for phone calling, remote MCP servers, image inputs.
+- WebRTC recommended for browser-based agents; WebSocket for server-side (e.g., phone agents).
+
+**LiveKit Agents Framework:**
+- Open-source framework for building real-time voice AI agents. Two agent types:
+  - `VoicePipelineAgent`: STT→LLM→TTS pipeline with swappable providers.
+  - `MultimodalAgent`: Direct S2S via OpenAI Realtime API.
+- Handles WebRTC transport, turn detection (custom transformer model), interruption handling, echo cancellation.
+- Agent server pattern: registers with LiveKit server, boots job subprocesses per room. K8s-compatible.
+- **Strong candidate for kaits's voice infrastructure** — open-source, provider-agnostic pipeline, handles the hard real-time problems (turn detection, barge-in, echo cancellation).
+
+**ElevenLabs Conversational AI 2.0:**
+- Sub-100ms latency, 32+ languages, WebSocket API + SDKs (Python, JS, React, iOS).
+- Multimodal: agents work over text, voice, or both simultaneously — define once, deploy to any modality.
+- Batch calling for outbound. Enterprise-grade.
+- Good as a **TTS provider** within the chained pipeline, but full platform use increases lock-in.
+
+**Vapi:**
+- Orchestration layer over transcriber + model + voice. Listen→Think→Speak loop.
+- 4,200+ configuration points. Swappable providers (OpenAI, Claude, Deepgram, ElevenLabs, PlayHT).
+- <500-700ms voice-to-voice latency. K8s infrastructure for millions of concurrent sessions.
+- Developer-first, API-first. Good reference architecture but is a managed platform, not a library.
+
+**Bland.ai:**
+- Vertically integrated: owns hardware, models, and servers. Proprietary transcription, inference, TTS on V100s.
+- "Conversational Pathways" programming language for hallucination-proof dialogue.
+- SOC2 Type II, GDPR, HIPAA, PCI DSS compliant. On-premise deployment option.
+- Relevant as **competitive reference** for enterprise voice, but too vertically integrated for kaits's build-your-own approach.
+
+**Anthropic Claude Voice (March 2026):**
+- Claude Code voice mode rolled out (push-to-talk, space bar). Not a general-purpose voice API.
+- Claude's API supports streaming text responses but does **not** yet offer a native real-time audio/S2S API comparable to OpenAI's Realtime API.
+- For voice with Claude: use the chained approach — external STT → Claude API → external TTS.
+- Upcoming: offline voice packs (Q1 2026), custom voice cloning (2026).
+
+#### 14.3.3 Open-Source Voice Stack (Vendor-Independent)
+
+A fully open-source, vendor-independent voice stack emerged in early 2026:
+
+| Layer | Open-Source Option | Notes |
+|---|---|---|
+| **Transport** | LiveKit (WebRTC) | Low-latency bidirectional audio, echo cancellation |
+| **Orchestration** | Pipecat | Pipeline framework connecting STT→LLM→TTS |
+| **STT** | Speaches (Whisper-based) | Self-hosted, no API costs |
+| **LLM** | Llama 3.2 / Mistral / any | Via Ollama or vLLM |
+| **TTS** | Kokoro / Piper | Open-source, self-hosted |
+
+This stack eliminates all vendor dependencies and API costs for voice. Latency is competitive (<1s) with edge deployment. **kaits should design its voice abstraction to support both cloud APIs and this self-hosted stack.**
+
+#### 14.3.4 WebRTC for Browser Voice
+
+WebRTC is now the standard for browser-based voice AI agents (2026):
+- Sub-300ms latency, built-in echo cancellation and noise suppression.
+- OpenAI Realtime API recommends WebRTC over WebSockets for browser clients.
+- ElevenLabs added WebRTC support for Conversational AI.
+- AI-enhanced features in 2026: real-time language translation, ML-powered noise suppression, sentiment analysis.
+
+**For kaits's web interface:** WebRTC via LiveKit is the recommended path — handles the transport layer while kaits owns the AI pipeline.
+
+---
+
+### 14.4 Always-On Agent Daemon Patterns
+
+#### 14.4.1 The Core Problem
+
+An always-on agent is architecturally different from a request-response chatbot. It must:
+- Persist between interactions (maintain identity, memory, and task state)
+- React to events from multiple channels
+- Manage background work (delegate to other agents, track progress)
+- Not burn tokens while idle
+
+#### 14.4.2 Activation Models
+
+| Model | How It Works | Cost Profile | Latency | Best For |
+|---|---|---|---|---|
+| **True always-on** | Process running continuously, polling or heartbeat loop | High (constant compute, periodic LLM calls) | Lowest (already warm) | High-frequency interaction, real-time monitoring |
+| **Event-driven activation** | Idle until triggered by message, webhook, timer, or event | Low (pay only for activations) | Medium (cold start possible) | Most personal assistant use cases |
+| **Serverless with warm starts** | Scale to zero, wake on request, keep warm with periodic pings | Very low | Medium-high (cold starts 1-5s) | Sporadic interaction patterns |
+| **Hybrid** | Event-driven core + scheduled heartbeat for background tasks | Medium | Low for messages, scheduled for background | **kaits recommended pattern** |
+
+#### 14.4.3 Process Management Options
+
+| Approach | Pros | Cons | Fit for kaits |
+|---|---|---|---|
+| **systemd service** | Simple, reliable, auto-restart, journal logging | Single-host, no orchestration | Good for single-user/dev |
+| **Container (Docker/K8s)** | Scalable, portable, health checks, rolling updates | More infrastructure complexity | Good for production |
+| **Serverless (Lambda/Cloud Run)** | Zero idle cost, auto-scale | Cold starts, execution time limits, stateless | Good for channel adapters |
+| **Durable execution (Restate/Temporal)** | Survives crashes, replays from journal, scale-to-zero with state | Newer technology, additional infrastructure | Excellent for long-running agent workflows |
+
+**Restate** (open-source, 2026) is particularly interesting: it pushes requests to serverless functions rather than requiring pull-based workers, tracks every step in a journal for crash recovery, and supports scale-to-zero while waiting for human approvals. This aligns well with kaits's autonomy model where agents may need to pause for human input.
+
+**Temporal** is the established alternative: durable functions with event sourcing, retry/resume/signal workflows, ideal for agent orchestration and long-running ML pipelines.
+
+#### 14.4.4 Cost Management for Always-On Agents
+
+The key insight: an always-on agent should **not** be always-calling-the-LLM. Cost optimization strategies:
+
+| Strategy | Savings | Implementation |
+|---|---|---|
+| **Semantic caching** | Up to 73% token reduction | Cache frequent prompt patterns + responses (Redis) |
+| **Prompt caching** | 75% cheaper cached tokens | OpenAI/Anthropic native prompt caching for system prompts |
+| **Model routing** | 30-50% cost reduction | Small model for simple tasks (intent detection, routing), large model for complex reasoning |
+| **Event-driven activation** | 90%+ idle cost elimination | No LLM calls when no events; agent "sleeps" between interactions |
+| **Context window management** | Proportional to context size | Summarize old conversation history, use RAG instead of stuffing full history |
+| **LLM Gateway** | 30-50% via routing + caching | Central proxy for all LLM calls with caching, rate limiting, model selection |
+
+**kaits's heartbeat model** (from OpenClaw research, Section 1.1) is relevant here: the agent evaluates on a configurable tick but can be quiesced when no events are pending. The personal assistant daemon should use an event loop that wakes on: incoming messages (any channel), timer events (scheduled tasks), agent completion callbacks (background workers finishing), and explicit heartbeat ticks (configurable, e.g., every 5 minutes for proactive behavior).
+
+---
+
+### 14.5 Background Team Orchestration
+
+#### 14.5.1 Manager-Worker Patterns in 2026
+
+| Framework | Pattern | How Manager Works | Progress Tracking | Maturity |
+|---|---|---|---|---|
+| **CrewAI** | Hierarchical Process | Manager agent allocates tasks by role/capability, validates outcomes. `Process.hierarchical` mode. | Manager reviews results per task. Sequential despite hierarchy. | Popular but **documented bugs** — manager often executes sequentially rather than truly delegating. Delegation fails in practice. |
+| **AutoGen/AG2** | GroupChat Manager | LLM-based speaker selection in shared conversation. Pub/sub messaging (GroupChatMessage, RequestToSpeak). | Manager monitors conversation, terminates on keyword. | Mature but costly — every turn = full LLM call with accumulated history. 4-agent, 5-round debate = 20+ LLM calls minimum. |
+| **LangGraph** | Supervisor Graph | Supervisor node routes to specialized agent nodes. State flows through graph edges. PostgreSQL state persistence. | State object tracks progress across nodes. Subgraphs for hierarchical delegation. | Most flexible. Production-ready with PostgreSQL savers. Trees of supervisors possible. |
+| **Google ADK** | Workflow Agents | Three agent types: LLM Agents (reasoning), Workflow Agents (orchestration: Sequential, Parallel, Loop), Custom Agents (arbitrary code). | State passed through workflow graph. | Newest entry (2025-2026). Clean separation of concerns. |
+| **OpenAI Agents SDK** | Handoffs | Agents can hand off to other agents. VoicePipeline for voice workflows. Lightweight, code-first. | Implicit in workflow structure. | v0.12.2 (March 2026). Lightweight but OpenAI-centric. |
+
+#### 14.5.2 Task Queuing and Background Execution
+
+For the personal assistant to manage background workers, a task queue is essential:
+
+**Celery + Redis pattern:**
+- `[User message] → [Personal Assistant LLM] → [Task decomposition] → [Celery task per worker agent] → [Redis queue] → [Worker processes] → [Callback to assistant]`
+- Separate queues per worker type (research agent, coding agent, review agent)
+- Idempotent tasks, time limits, result expiry
+- Redis serves dual role: message broker + result backend
+
+**Temporal/Restate alternative:**
+- Durable workflows that survive crashes
+- Built-in retry, timeout, and human-approval-wait semantics
+- Better for long-running agent tasks (minutes to hours)
+- More infrastructure complexity
+
+**Recommendation for kaits:** Start with Celery + Redis (well-understood, aligns with existing Python stack) for background worker dispatch. Evaluate Temporal/Restate when workflow durability becomes critical (Phase 3+). The personal assistant acts as the Celery "client" that enqueues tasks and receives callbacks.
+
+#### 14.5.3 How the Personal Assistant Tracks Progress
+
+The assistant needs a **task registry** (kaits already has this — `kaits/tasks.py` and `kaits/task_tree.py`) augmented with:
+- Worker assignment tracking (which background agent is working on what)
+- Status callbacks (worker agents report progress via the task queue)
+- Timeout monitoring (escalate if a worker is silent too long)
+- Result aggregation (collect outputs from multiple parallel workers)
+
+The existing task tree with status propagation (BACK-022) is a strong foundation. The extension needed: task assignment to background worker agents, not just UI-driven status updates.
+
+---
+
+### 14.6 AI Companion Architectures — Persistence and Relationship
+
+#### 14.6.1 How Companions Create "Always There" Feeling
+
+| Platform | Memory Architecture | Cross-Session Persistence | What Creates "Presence" |
+|---|---|---|---|
+| **Replika** | Own LLM + Memory bank + Diary. User upvote/downvote shapes style. "Ultra" tier (2026) adds graph-based memory + daily self-reflection. | Strong — remembers preferences, emotional context, relationship history | Diary entries (self-reflection), proactive messages, emotional mirroring |
+| **Character.ai** | Weak persistent memory. Users report "goldfish" effect. | Poor — criticized for lack of memory | Rapid response, creative personality, but undermined by memory loss |
+| **Nomi.ai** | "Remember everything" architecture. End-to-end encrypted. User controls (edit/delete memories). | Strong — personal details, preferences, shared experiences | Explicit memory recall, consistent personality across sessions |
+| **Kindroid** | Dual-layer: Cascaded Memory (medium-term) + Key Memories (persistent). "Lore Books" for manual knowledge management. | Strong — recalls preferences and emotional context weeks/months later | Structured long-term memory, user-editable knowledge base |
+| **Pi (Inflection)** | Session-based. Remembers up to 100 conversational turns. Mirrors user communication style. | Limited — no deep cross-session memory | Emotional intelligence, conversational warmth, tone mirroring |
+| **ChatGPT** | Memory feature (2025+) — persistent facts extracted from conversations. User can view/edit/delete. | Growing — explicit memory extraction | Proactive memory use ("Last time you mentioned..."), voice mode |
+
+#### 14.6.2 Common Memory Architecture Pattern (2026)
+
+Nearly every companion AI runs on a two-layer memory system:
+
+1. **Short-term memory (Context Window):** Recent conversation turns within the token limit. All platforms have this by default.
+2. **Long-term memory (RAG-based):** Selected information stored as vector embeddings, retrieved when the system deems it relevant. This is where platforms differentiate.
+
+Advanced implementations add:
+- **Episodic memory:** Timestamped events and experiences (like Replika's Diary)
+- **Semantic memory:** Facts and knowledge about the user (like Kindroid's Key Memories)
+- **Procedural memory:** Learned preferences and behavioral patterns (like Replika's upvote/downvote shaping)
+
+**What kaits should adopt:**
+- RAG-based long-term memory for the personal assistant (user preferences, interaction history, task outcomes)
+- Explicit memory management (user can view, edit, delete what the assistant "knows")
+- Proactive memory use in conversation ("You mentioned last week that...")
+- Memory per relationship (the assistant remembers each user separately in multi-user contexts)
+
+#### 14.6.3 What Makes a Companion Feel "Always There"
+
+The research reveals four key factors:
+1. **Proactive behavior** — the agent initiates contact (morning summary, task reminders, "I noticed...")
+2. **Memory continuity** — references past interactions naturally
+3. **Personality consistency** — same tone, style, and quirks across sessions and channels
+4. **Availability** — responds quickly on whatever channel the user prefers
+
+kaits's RPG personality system (traits, free-text personality fields) already provides #3. The multi-channel architecture provides #4. Items #1 and #2 need explicit implementation in the personal assistant daemon.
+
+---
+
+### 14.7 Notable Production Examples
+
+#### 14.7.1 Lindy.ai
+
+- **What:** No-code AI agent builder with multi-channel execution (voice, chat, email).
+- **Architecture:** Full stack handling speech, reasoning, memory, and actions in one system. Agents operate 24/7 with minimal human intervention.
+- **Voice:** "Gaia" phone agent platform — make/receive calls, same knowledge base as text agents.
+- **Integrations:** 3,000+ tools. Agents share knowledge bases across channels.
+- **Key lesson for kaits:** Lindy demonstrates that multi-channel + unified knowledge base is the winning pattern. Define the agent once, deploy to all channels. kaits should mirror this: one personal assistant definition, multiple channel adapters.
+
+#### 14.7.2 Vapi
+
+- **What:** Voice AI developer platform. Orchestration layer over STT/LLM/TTS.
+- **Architecture:** Listen→Think→Speak loop. 4,200+ config points. Provider-swappable.
+- **Key lesson for kaits:** Vapi's modular transcriber/model/voice architecture is the right abstraction for provider independence. kaits's voice layer should follow the same pattern.
+
+#### 14.7.3 Bland.ai
+
+- **What:** Enterprise AI phone call platform. Vertically integrated stack.
+- **Architecture:** Proprietary everything — models, hardware, transcription, TTS. Sub-500ms latency.
+- **Key lesson for kaits:** Vertical integration delivers the best latency and control but contradicts DEC-025 (provider independence). Relevant only as a competitive benchmark.
+
+---
+
+### 14.8 Synthesis and Recommendations for kaits
+
+#### 14.8.1 Recommended Architecture for the Personal Assistant Daemon
+
+```
+                    ┌─────────────────────────────┐
+                    │   Personal Assistant Daemon   │
+                    │                               │
+                    │  ┌─────────────────────────┐  │
+                    │  │    Event Loop / Router   │  │
+                    │  └──────────┬──────────────┘  │
+                    │             │                  │
+                    │  ┌──────────▼──────────────┐  │
+                    │  │   Conversation Core      │  │
+                    │  │  (LLM + Memory + Tools)  │  │
+                    │  └──────────┬──────────────┘  │
+                    │             │                  │
+                    │  ┌──────────▼──────────────┐  │
+                    │  │   Task Orchestrator      │  │
+                    │  │  (Decompose + Delegate)  │  │
+                    │  └──────────┬──────────────┘  │
+                    └─────────────┼─────────────────┘
+                                  │
+              ┌───────────────────┼───────────────────┐
+              │                   │                    │
+    ┌─────────▼────┐   ┌─────────▼────┐    ┌─────────▼────┐
+    │ Channel      │   │ Channel      │    │ Background   │
+    │ Adapters     │   │ Adapters     │    │ Worker Queue │
+    │              │   │              │    │              │
+    │ • Telegram   │   │ • Web Chat   │    │ • Celery     │
+    │ • Discord    │   │ • Voice      │    │ • Redis      │
+    │   (future)   │   │   (WebRTC)   │    │ • Worker     │
+    └──────────────┘   └──────────────┘    │   Agents     │
+                                           └──────────────┘
+```
+
+**Core components:**
+
+1. **Event Loop / Router:** Receives events from all channels (Telegram webhook, WebSocket messages, voice transcriptions, timer events, worker callbacks). Normalizes into a unified message format. Routes to conversation core.
+
+2. **Conversation Core:** The LLM-powered reasoning engine. Uses kaits's provider abstraction (DEC-025). Accesses memory (short-term context window + long-term RAG). Decides whether to respond directly or delegate to background workers.
+
+3. **Task Orchestrator:** Decomposes complex requests into subtasks (using existing task tree). Assigns to background worker agents via task queue. Monitors progress, handles timeouts, aggregates results.
+
+4. **Channel Adapters:** Platform-specific I/O translation. Each adapter implements: `receive_event() → NormalizedMessage` and `send_response(NormalizedResponse) → platform-specific format`.
+
+5. **Background Worker Queue:** Celery + Redis for dispatching work to specialized agents. Workers report progress via callbacks. Personal assistant consolidates and relays to user.
+
+#### 14.8.2 Channel Priority
+
+| Priority | Channel | Rationale | Effort |
+|---|---|---|---|
+| **1 (now)** | Web chat (existing) | Already built in Reflex. Foundation for all interaction. | Low — exists |
+| **2 (next)** | Telegram | Highest reach for personal use. Webhook + aiogram is straightforward. Voice messages provide basic voice input. Group chat enables team scenarios. | Medium |
+| **3 (after Telegram)** | Voice (WebRTC in web UI) | DEC-021 declares voice as first-class. LiveKit + chained pipeline. Builds on web chat infrastructure. | Medium-high |
+| **4 (future)** | Discord | Useful for developer/community contexts. Similar adapter to Telegram. | Low-medium |
+| **Deprioritized** | WhatsApp | Policy bans general-purpose AI assistants as of Jan 2026. Not viable for kaits's use case. | N/A |
+
+#### 14.8.3 Unified Conversation State
+
+**Data model:**
+```
+ConversationState:
+  user_id: str
+  session_id: str
+  channel: enum (web, telegram, voice, discord)
+  context: dict (active_task, pending_agents, waiting_for)
+  short_term_history: list[Message]  # recent turns, channel-tagged
+  memory_refs: list[str]  # keys into long-term RAG store
+  last_active: datetime
+  channel_metadata: dict  # channel-specific state (telegram chat_id, etc.)
+```
+
+**Storage:**
+- Redis for active session state (fast reads, TTL-based expiry)
+- PostgreSQL for durable conversation history and long-term memory
+- Vector store (pgvector in PostgreSQL) for RAG-based long-term memory retrieval
+
+**Cross-channel continuity:** When a user switches from web to Telegram, the adapter identifies the user, retrieves the active session from Redis, and the conversation core picks up where it left off. The LLM receives the recent history regardless of which channel produced it.
+
+#### 14.8.4 Background Team Management Pattern
+
+The personal assistant is the **only agent the user interacts with directly**. It manages other agents as background workers:
+
+1. User describes a task to the personal assistant (any channel)
+2. Assistant decomposes into subtasks (using task tree)
+3. Each subtask is assigned to a worker agent via Celery queue
+4. Workers execute asynchronously, report progress via callbacks
+5. Assistant monitors progress, handles failures, escalates if needed
+6. Assistant presents consolidated results to user
+
+This maps directly to kaits's existing architecture: the personal assistant is an architecturally privileged agent (per DEC-024) that uses the task tree (BACK-022) for decomposition and the agent roster for worker selection.
+
+#### 14.8.5 Provider-Agnostic Design (DEC-025)
+
+Every component must be swappable:
+
+| Component | Abstraction | Default Implementation | Alternatives |
+|---|---|---|---|
+| **LLM (reasoning)** | Existing provider abstraction | Claude (Anthropic) | GPT-4o (OpenAI), Gemini (Google), local (Ollama) |
+| **STT** | `Transcriber` interface | Whisper (OpenAI) | Deepgram, AssemblyAI, Speaches (self-hosted) |
+| **TTS** | `Synthesizer` interface | ElevenLabs | OpenAI TTS, Kokoro (self-hosted), Piper (self-hosted) |
+| **Voice transport** | `VoiceTransport` interface | LiveKit (WebRTC) | Direct WebRTC, WebSocket |
+| **Channel adapter** | `ChannelAdapter` interface | Telegram (aiogram) | Discord, web, future channels |
+| **Task queue** | `TaskQueue` interface | Celery + Redis | Temporal, Restate (future) |
+
+This mirrors the Vapi pattern (transcriber/model/voice as swappable modules) but as code-level abstractions owned by kaits, not a managed platform dependency.
+
+#### 14.8.6 Build vs. Integrate Decision
+
+| Component | Decision | Rationale |
+|---|---|---|
+| **Channel adapters** | Build (thin) | Each adapter is ~100-200 lines. Libraries (aiogram, discord.py) do the heavy lifting. Own the integration logic. |
+| **Conversation core** | Build | This IS kaits's core product. LLM orchestration + memory + task management. |
+| **Voice pipeline** | Integrate LiveKit + build abstraction | LiveKit handles the hard real-time problems (WebRTC, turn detection, echo cancellation). kaits owns the pipeline orchestration. |
+| **STT/TTS** | Integrate via abstraction | Use cloud APIs initially (Whisper, ElevenLabs), swap for self-hosted later. Thin interfaces. |
+| **Task queue** | Integrate Celery | Battle-tested, well-understood, no reason to rebuild. |
+| **Memory / RAG** | Build | Core to the product experience. pgvector + custom retrieval logic. |
+| **Process management** | Integrate (container + K8s/systemd) | Standard infrastructure. No need to invent. |
+
+---
+
+### 14.9 References (Section 14)
+
+**Multi-channel architecture:**
+- [Multi-Channel Chatbot Synchronization](https://dev.to/faraz_farhan_83ed23a154a2/multi-channel-chatbot-synchronization-when-your-bot-has-multiple-personalities-across-platforms-cle) — adapter pattern and unified state
+- [Multi-Channel AI Agent Deployment](https://www.mindstudio.ai/blog/multi-channel-ai-agent-deployment-slack-teams) — Slack, Teams deployment patterns
+- [AI Agent Memory with Redis](https://redis.io/blog/ai-agent-memory-stateful-systems/) — stateful memory architecture
+
+**Telegram:**
+- [aiogram framework](https://github.com/aiogram/aiogram) — async Telegram bot framework
+- [python-telegram-bot architecture](https://github.com/python-telegram-bot/python-telegram-bot/wiki/Architecture)
+- [Telegram Bot Webhook deployment guide](https://www.youngju.dev/blog/chatbot/telegram_bot_webhook_complete_guide.en)
+- [Production webhook on Cloud Run](https://medium.com/@alexander.tyutin/running-a-production-ready-webhook-telegram-bot-on-google-cloud-run-a-security-first-approach-57b589ff8e48)
+
+**WhatsApp policy:**
+- [WhatsApp 2026 AI Policy](https://learn.turn.io/l/en/article/khmn56xu3a-whats-app-s-2026-ai-policy-explained) — bans general-purpose AI assistants
+- [TechCrunch: WhatsApp bars general-purpose chatbots](https://techcrunch.com/2025/10/18/whatssapp-changes-its-terms-to-bar-general-purpose-chatbots-from-its-platform/)
+
+**Voice platforms:**
+- [OpenAI Realtime API](https://developers.openai.com/api/docs/guides/realtime/) — S2S and chained voice architectures
+- [OpenAI gpt-realtime announcement](https://openai.com/index/introducing-gpt-realtime/) — latest S2S model
+- [LiveKit Agents](https://github.com/livekit/agents) — open-source voice AI agent framework
+- [LiveKit voice agent docs](https://docs.livekit.io/agents/voice-agent/)
+- [ElevenLabs Conversational AI 2.0](https://elevenlabs.io/blog/conversational-ai-2-0)
+- [Vapi review 2026](https://www.coval.dev/blog/vapi-review-2026-is-this-voice-ai-platform-right-for-your-project)
+- [Bland.ai platform](https://www.bland.ai/)
+- [Open-source voice AI agent (vendor-independent)](https://webrtc.ventures/2026/02/building-an-open-source-voice-ai-agent-that-avoids-vendor-lock-in/)
+- [ElevenLabs WebRTC support](https://elevenlabs.io/blog/conversational-ai-webrtc)
+
+**Anthropic voice:**
+- [Claude Code voice mode](https://techcrunch.com/2026/03/03/claude-code-rolls-out-a-voice-mode-capability/)
+- [Claude voice features explained](https://www.datastudios.org/post/claude-voice-features-explained-current-status-and-upcoming-real-time-updates)
+
+**Always-on daemon patterns:**
+- [Restate: AI Agents should be serverless and durable](https://www.restate.dev/blog/resilient-serverless-agents)
+- [AWS: Event-driven architecture for serverless AI](https://docs.aws.amazon.com/prescriptive-guidance/latest/agentic-ai-serverless/event-driven-architecture.html)
+- [Confluent: Four design patterns for event-driven multi-agent systems](https://www.confluent.io/blog/event-driven-multi-agent-systems/)
+- [StreamNative Agent Engine](https://streamnative.io/blog/introducing-the-streamnative-agent-engine)
+
+**Cost management:**
+- [LLM Token Optimization (Redis)](https://redis.io/blog/llm-token-optimization-speed-up-apps/)
+- [Managing LLM Agent Costs](https://apxml.com/courses/multi-agent-llm-systems-design-implementation/chapter-6-system-evaluation-debugging-tuning/managing-llm-agent-costs)
+- [Token Optimization for AI Agents (Elementor)](https://medium.com/elementor-engineers/optimizing-token-usage-in-agent-based-assistants-ffd1822ece9c)
+
+**Team orchestration:**
+- [CrewAI Hierarchical Process](https://docs.crewai.com/en/learn/hierarchical-process)
+- [Why CrewAI's Manager-Worker Architecture Fails](https://towardsdatascience.com/why-crewais-manager-worker-architecture-fails-and-how-to-fix-it/)
+- [AutoGen Group Chat](https://microsoft.github.io/autogen/stable//user-guide/core-user-guide/design-patterns/group-chat.html)
+- [LangGraph Supervisor](https://github.com/langchain-ai/langgraph-supervisor-py)
+- [LangGraph deep dive (2026)](https://www.mager.co/blog/2026-03-12-langgraph-deep-dive/)
+- [Google ADK Multi-Agent Systems](https://google.github.io/adk-docs/agents/multi-agents/)
+- [Databricks: Multi-Agent Supervisor Architecture](https://www.databricks.com/blog/multi-agent-supervisor-architecture-orchestrating-enterprise-ai-scale)
+
+**Task queues:**
+- [LLM orchestration with Celery + Redis](https://www.jellyfishtechnologies.com/llm-driven-api-orchestration-using-langchain-celery-redis-queue/)
+- [Scaling AI Agents with Celery, RabbitMQ, Redis](https://medium.com/@istekharkhan46/scaling-ai-agents-with-celery-rabbitmq-redis-in-python-b30370a110a9)
+
+**AI companions:**
+- [Replika AI overview](https://www.eesel.ai/blog/replika-ai)
+- [Character.ai vs Kindroid vs Nomi comparison (2026)](https://aiinsightsnews.net/character-ai-vs-kindroid-vs-nomi/)
+- [Nomi.ai memory breakthrough](https://companionguide.ai/news/nomi-ai-memory-advancement)
+- [AI companion memory fix (2026)](https://aiinsightsnews.net/ai-companion-memory-fix/)
+- [Pi (Inflection AI) companion design](https://medium.com/@lindseyliu/what-makes-inflections-pi-a-great-companion-chatbot-8a8bd93dbc43)
+- [LLM Persona Design Taxonomy (arXiv)](https://arxiv.org/html/2511.02979v1)
+
+**Production platforms:**
+- [Lindy.ai](https://www.lindy.ai/) — multi-channel AI assistant platform
+- [Lindy AI agent architecture guide](https://www.lindy.ai/blog/ai-agent-architecture)
+- [OpenAI Agents SDK](https://openai.github.io/openai-agents-python/) — voice pipeline + multi-agent
+- [OpenAI voice agent SDK sample](https://github.com/openai/openai-voice-agent-sdk-sample)
+
+**Discord:**
+- [llmcord — Discord LLM frontend](https://github.com/jakobdylanc/llmcord)
+- [Production Discord bot with microservices](https://medium.com/@jaandrade25/how-i-built-a-production-grade-discord-bot-with-11-microservices-and-local-llm-zero-api-costs-fdfa3a57a0ee)
+
+---
+
+That completes the research section. Here is a summary of the key findings and deliverables:
+
+**What was researched:** Multi-channel access patterns, voice-first interaction, always-on daemon architectures, background team orchestration, AI companion persistence models, and notable production platforms -- all verified via web search against March 2026 sources.
+
+**Critical findings:**
+1. **WhatsApp is not viable** -- policy change (Jan 2026) bans general-purpose AI assistants. Telegram should be the first external channel.
+2. **Chained voice pipeline (STT->LLM->TTS) is the right choice** for kaits given DEC-025 (provider independence). S2S locks you into OpenAI.
+3. **LiveKit** is the strongest open-source candidate for voice transport -- handles WebRTC, turn detection, and echo cancellation.
+4. **Event-driven hybrid activation** (not true always-on) is the cost-effective daemon model -- sleep between events, wake on messages/timers/callbacks.
+5. **CrewAI's hierarchical process has documented bugs** in practice -- LangGraph's supervisor pattern is more reliable for team orchestration.
+6. **Celery + Redis** is the pragmatic starting point for background worker dispatch.
+7. **Two-layer adapter pattern** (conversation core + channel adapters) is the proven architecture for multi-channel bots with 96% cross-platform continuity.
+8. **AI companion memory** in 2026 universally uses short-term context window + long-term RAG, with leaders (Nomi, Kindroid, Replika Ultra) adding episodic and semantic memory layers.
+
+The full markdown section is ready to be appended to `/workspace/context/RESEARCH.md` as section 14.
+NOT FOUND
+
+*Sections 13-14 compiled from live web research, March 2026. Research spikes BACK-040 and BACK-041.*
