@@ -1,9 +1,8 @@
-"""Task state — manages task list, creation, and status updates."""
+"""Task state — manages task list, creation, and status updates (DEC-026)."""
 
 import asyncio
 import logging
 import sqlite3
-from typing import Any
 
 import reflex as rx
 
@@ -26,7 +25,10 @@ def _task_ui_dict(task: TaskDefinition) -> dict[str, str]:
         "id": str(task.id or 0),
         "title": task.title,
         "goal": task.goal,
-        "assignee": task.assignee or "(unassigned)",
+        "description": task.description,
+        "source": task.source or "(unknown)",
+        "target": task.target or "(unassigned)",
+        "requires_human_review": "yes" if task.requires_human_review else "no",
         "priority": task.priority,
         "status": task.status,
         "parent_id": str(task.parent_id or ""),
@@ -35,12 +37,12 @@ def _task_ui_dict(task: TaskDefinition) -> dict[str, str]:
 
 
 class TaskState(rx.State):
-    """State for the task overview page."""
+    """State for the unified task panel (DEC-026)."""
 
     # Task list (loaded from DB)
     _tasks: list[TaskDefinition] = []
 
-    # Agent names for assignee dropdown
+    # Agent names for target dropdown
     _agent_names: list[str] = []
 
     # Filter
@@ -50,7 +52,8 @@ class TaskState(rx.State):
     show_create: bool = False
     new_title: str = ""
     new_goal: str = ""
-    new_assignee: str = ""
+    new_description: str = ""
+    new_target: str = ""
     new_priority: str = "medium"
     create_errors: list[str] = []
 
@@ -74,8 +77,17 @@ class TaskState(rx.State):
         return {k: str(v) for k, v in counts.items()}
 
     @rx.var
+    def review_count(self) -> str:
+        """Count of tasks needing human review."""
+        count = sum(
+            1 for t in self._tasks
+            if t.requires_human_review and t.status in ("ready", "in_review")
+        )
+        return str(count)
+
+    @rx.var
     def agent_name_options(self) -> list[str]:
-        """Agent names for the assignee dropdown."""
+        """Agent names for the target dropdown."""
         return ["(unassigned)", *self._agent_names]
 
     async def on_load(self) -> None:
@@ -92,8 +104,11 @@ class TaskState(rx.State):
     def set_new_goal(self, value: str) -> None:
         self.new_goal = value
 
-    def set_new_assignee(self, value: str) -> None:
-        self.new_assignee = value
+    def set_new_description(self, value: str) -> None:
+        self.new_description = value
+
+    def set_new_target(self, value: str) -> None:
+        self.new_target = value
 
     def set_new_priority(self, value: str) -> None:
         self.new_priority = value
@@ -106,7 +121,8 @@ class TaskState(rx.State):
         self.show_create = True
         self.new_title = ""
         self.new_goal = ""
-        self.new_assignee = ""
+        self.new_description = ""
+        self.new_target = ""
         self.new_priority = "medium"
         self.create_errors = []
 
@@ -115,21 +131,27 @@ class TaskState(rx.State):
         self.show_create = False
 
     async def create_task(self) -> None:
-        """Validate and save a new task."""
+        """Validate and save a new task (DEC-026 unified model)."""
         self.create_errors = []
-        data = {"title": self.new_title, "goal": self.new_goal}
+        target = self.new_target if self.new_target != "(unassigned)" else ""
+        data = {
+            "title": self.new_title,
+            "goal": self.new_goal,
+            "source": "human",
+        }
         errors = validate_task_data(data)
         if errors:
             self.create_errors = errors
             return
 
-        assignee = self.new_assignee if self.new_assignee != "(unassigned)" else ""
         task = TaskDefinition(
             title=self.new_title.strip(),
             goal=self.new_goal.strip(),
-            assignee=assignee,
+            description=self.new_description.strip(),
+            source="human",
+            target=target,
             priority=self.new_priority,
-            status="assigned" if assignee else "created",
+            status="assigned" if target else "draft",
         )
 
         try:

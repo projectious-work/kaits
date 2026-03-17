@@ -68,23 +68,29 @@ BEGIN
 END;
 
 CREATE TABLE IF NOT EXISTS tasks (
-    id                  INTEGER PRIMARY KEY AUTOINCREMENT,
-    title               TEXT    NOT NULL,
-    goal                TEXT    NOT NULL,
-    assignee            TEXT    NOT NULL DEFAULT '',
-    priority            TEXT    NOT NULL DEFAULT 'medium'
-                                CHECK(priority IN ('low', 'medium', 'high', 'critical')),
-    status              TEXT    NOT NULL DEFAULT 'created'
-                                CHECK(status IN ('created', 'assigned', 'running', 'paused', 'completed', 'failed')),
-    parent_id           INTEGER REFERENCES tasks(id),
-    context             TEXT    NOT NULL DEFAULT '',
-    acceptance_criteria TEXT    NOT NULL DEFAULT '',
-    created_at          TEXT    NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
-    updated_at          TEXT    NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))
+    id                    INTEGER PRIMARY KEY AUTOINCREMENT,
+    title                 TEXT    NOT NULL,
+    goal                  TEXT    NOT NULL,
+    description           TEXT    NOT NULL DEFAULT '',
+    acceptance_criteria   TEXT    NOT NULL DEFAULT '',
+    context               TEXT    NOT NULL DEFAULT '',
+    source                TEXT    NOT NULL DEFAULT '',
+    target                TEXT    NOT NULL DEFAULT '',
+    requires_human_review INTEGER NOT NULL DEFAULT 0,
+    priority              TEXT    NOT NULL DEFAULT 'medium'
+                                  CHECK(priority IN ('low', 'medium', 'high', 'critical')),
+    status                TEXT    NOT NULL DEFAULT 'draft'
+                                  CHECK(status IN ('draft', 'ready', 'assigned', 'in_review',
+                                                   'executing', 'paused', 'completed', 'failed')),
+    parent_id             INTEGER REFERENCES tasks(id),
+    created_at            TEXT    NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
+    updated_at            TEXT    NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))
 );
-CREATE INDEX IF NOT EXISTS idx_tasks_assignee ON tasks(assignee);
+CREATE INDEX IF NOT EXISTS idx_tasks_source ON tasks(source);
+CREATE INDEX IF NOT EXISTS idx_tasks_target ON tasks(target);
 CREATE INDEX IF NOT EXISTS idx_tasks_status ON tasks(status);
 CREATE INDEX IF NOT EXISTS idx_tasks_parent ON tasks(parent_id);
+CREATE INDEX IF NOT EXISTS idx_tasks_review ON tasks(requires_human_review);
 
 CREATE TRIGGER IF NOT EXISTS tasks_updated_at
     AFTER UPDATE ON tasks
@@ -108,9 +114,72 @@ def _connect(db_path: str) -> Any:
         conn.close()
 
 
+def _migrate_tasks_v2(conn: sqlite3.Connection) -> None:
+    """Migrate tasks table from v1 (BACK-021) to v2 (DEC-026 unified model).
+
+    Detects v1 schema by checking for 'assignee' column. Migrates data to
+    new columns: source, target, description, requires_human_review.
+    Maps old statuses to new status flow.
+    """
+    cursor = conn.execute("PRAGMA table_info(tasks)")
+    columns = {row[1] for row in cursor.fetchall()}
+    if "assignee" not in columns or "source" in columns:
+        return  # Already v2 or fresh DB — nothing to do
+
+    # Add new columns to existing table
+    conn.execute("ALTER TABLE tasks ADD COLUMN description TEXT NOT NULL DEFAULT ''")
+    conn.execute("ALTER TABLE tasks ADD COLUMN source TEXT NOT NULL DEFAULT ''")
+    conn.execute("ALTER TABLE tasks ADD COLUMN target TEXT NOT NULL DEFAULT ''")
+    conn.execute("ALTER TABLE tasks ADD COLUMN requires_human_review INTEGER NOT NULL DEFAULT 0")
+
+    # Migrate data: assignee → target, set source to 'human' (best guess)
+    conn.execute("UPDATE tasks SET target = assignee, source = 'human'")
+
+    # Map old statuses to new: created→draft, running→executing
+    conn.execute("UPDATE tasks SET status = 'draft' WHERE status = 'created'")
+    conn.execute("UPDATE tasks SET status = 'executing' WHERE status = 'running'")
+
+    # Drop old assignee column (SQLite requires table rebuild)
+    conn.executescript("""
+        CREATE TABLE tasks_v2 (
+            id                    INTEGER PRIMARY KEY AUTOINCREMENT,
+            title                 TEXT    NOT NULL,
+            goal                  TEXT    NOT NULL,
+            description           TEXT    NOT NULL DEFAULT '',
+            acceptance_criteria   TEXT    NOT NULL DEFAULT '',
+            context               TEXT    NOT NULL DEFAULT '',
+            source                TEXT    NOT NULL DEFAULT '',
+            target                TEXT    NOT NULL DEFAULT '',
+            requires_human_review INTEGER NOT NULL DEFAULT 0,
+            priority              TEXT    NOT NULL DEFAULT 'medium'
+                                          CHECK(priority IN ('low', 'medium', 'high', 'critical')),
+            status                TEXT    NOT NULL DEFAULT 'draft'
+                                          CHECK(status IN ('draft', 'ready', 'assigned', 'in_review',
+                                                           'executing', 'paused', 'completed', 'failed')),
+            parent_id             INTEGER REFERENCES tasks_v2(id),
+            created_at            TEXT    NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
+            updated_at            TEXT    NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))
+        );
+        INSERT INTO tasks_v2 (id, title, goal, description, acceptance_criteria, context,
+                               source, target, requires_human_review, priority, status,
+                               parent_id, created_at, updated_at)
+            SELECT id, title, goal, description, acceptance_criteria, context,
+                   source, target, requires_human_review, priority, status,
+                   parent_id, created_at, updated_at
+            FROM tasks;
+        DROP TABLE tasks;
+        ALTER TABLE tasks_v2 RENAME TO tasks;
+    """)
+    conn.commit()
+
+
 def init_db(db_path: str = "kaits.db") -> None:
-    """Create tables and indexes if they do not exist. Idempotent."""
+    """Create tables and indexes if they do not exist. Idempotent.
+
+    Also runs migrations for existing databases (v1 tasks → v2).
+    """
     with _connect(db_path) as conn:
+        _migrate_tasks_v2(conn)
         conn.executescript(_SCHEMA)
 
 
@@ -233,10 +302,12 @@ def save_task(task: TaskDefinition, db_path: str = "kaits.db") -> int:
     row = task_to_db_row(task)
     with _connect(db_path) as conn:
         cursor = conn.execute(
-            """INSERT INTO tasks (title, goal, assignee, priority, status,
-                                  parent_id, context, acceptance_criteria)
-               VALUES (:title, :goal, :assignee, :priority, :status,
-                       :parent_id, :context, :acceptance_criteria)""",
+            """INSERT INTO tasks (title, goal, description, acceptance_criteria, context,
+                                  source, target, requires_human_review,
+                                  priority, status, parent_id)
+               VALUES (:title, :goal, :description, :acceptance_criteria, :context,
+                       :source, :target, :requires_human_review,
+                       :priority, :status, :parent_id)""",
             row,
         )
         conn.commit()
@@ -247,13 +318,19 @@ def update_task(task_id: int, updates: dict[str, Any], db_path: str = "kaits.db"
     """Update specific fields on a task. Returns True if a row was updated.
 
     Only the keys present in ``updates`` are changed. Valid keys match
-    TaskDefinition field names (title, goal, assignee, priority, status,
-    parent_id, context, acceptance_criteria).
+    TaskDefinition field names.
     """
-    allowed = {"title", "goal", "assignee", "priority", "status", "parent_id", "context", "acceptance_criteria"}
+    allowed = {
+        "title", "goal", "description", "acceptance_criteria", "context",
+        "source", "target", "requires_human_review",
+        "priority", "status", "parent_id",
+    }
     filtered = {k: v for k, v in updates.items() if k in allowed}
     if not filtered:
         return False
+    # Convert bool to int for SQLite
+    if "requires_human_review" in filtered:
+        filtered["requires_human_review"] = 1 if filtered["requires_human_review"] else 0
     set_clause = ", ".join(f"{k} = :{k}" for k in filtered)
     filtered["id"] = task_id
     with _connect(db_path) as conn:
@@ -279,10 +356,17 @@ def load_all_tasks(db_path: str = "kaits.db") -> list[TaskDefinition]:
         return [task_from_db_row(row) for row in cursor]
 
 
-def load_tasks_by_assignee(assignee: str, db_path: str = "kaits.db") -> list[TaskDefinition]:
-    """Load all tasks assigned to a specific agent."""
+def load_tasks_by_target(target: str, db_path: str = "kaits.db") -> list[TaskDefinition]:
+    """Load all tasks targeted at a specific agent."""
     with _connect(db_path) as conn:
-        cursor = conn.execute("SELECT * FROM tasks WHERE assignee = ? ORDER BY created_at DESC", (assignee,))
+        cursor = conn.execute("SELECT * FROM tasks WHERE target = ? ORDER BY created_at DESC", (target,))
+        return [task_from_db_row(row) for row in cursor]
+
+
+def load_tasks_by_source(source: str, db_path: str = "kaits.db") -> list[TaskDefinition]:
+    """Load all tasks created by a specific source."""
+    with _connect(db_path) as conn:
+        cursor = conn.execute("SELECT * FROM tasks WHERE source = ? ORDER BY created_at DESC", (source,))
         return [task_from_db_row(row) for row in cursor]
 
 
@@ -290,6 +374,17 @@ def load_tasks_by_status(status: str, db_path: str = "kaits.db") -> list[TaskDef
     """Load all tasks with a given status."""
     with _connect(db_path) as conn:
         cursor = conn.execute("SELECT * FROM tasks WHERE status = ? ORDER BY created_at DESC", (status,))
+        return [task_from_db_row(row) for row in cursor]
+
+
+def load_tasks_needing_review(db_path: str = "kaits.db") -> list[TaskDefinition]:
+    """Load all tasks that require human review (DEC-026)."""
+    with _connect(db_path) as conn:
+        cursor = conn.execute(
+            "SELECT * FROM tasks WHERE requires_human_review = 1 AND status IN ('ready', 'in_review') "
+            "ORDER BY priority DESC, created_at ASC",
+            (),
+        )
         return [task_from_db_row(row) for row in cursor]
 
 
