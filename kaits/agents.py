@@ -12,6 +12,7 @@ import yaml
 # Valid values for constrained fields.
 VALID_LEVELS = ("junior", "mid", "senior", "principal")
 VALID_AUTONOMY = ("supervised", "guided", "autonomous")
+VALID_AGENT_CLASSES = ("automation", "subscription")
 
 
 @dataclass
@@ -37,6 +38,11 @@ class AgentDefinition:
     model_provider: str = "anthropic"
     model_name: str = "claude-haiku-4-5-20251001"
     model_base_url: str | None = None
+
+    # Agent class (DEC-026): determines provider routing
+    # "automation" — uses API providers (heartbeat, background work)
+    # "subscription" — uses subscription provider (human-interactive, requires human presence)
+    agent_class: str = "automation"
 
     # Free-text personality (DEC-019) — LLM-interpreted at runtime
     traits: str = ""  # tone, communication style, persona voice
@@ -66,6 +72,9 @@ def validate_agent_data(data: dict[str, Any]) -> list[str]:
     autonomy = data.get("autonomy", "supervised")
     if autonomy not in VALID_AUTONOMY:
         errors.append(f"Invalid autonomy '{autonomy}', must be one of {VALID_AUTONOMY}")
+    agent_class = data.get("agent_class", "automation")
+    if agent_class not in VALID_AGENT_CLASSES:
+        errors.append(f"Invalid agent_class '{agent_class}', must be one of {VALID_AGENT_CLASSES}")
     xp = data.get("xp", 0)
     if not isinstance(xp, int) or xp < 0:
         errors.append(f"xp must be a non-negative integer, got {xp!r}")
@@ -93,6 +102,7 @@ def parse_agent_yaml(data: dict[str, Any]) -> AgentDefinition:
         model_base_url=model.get("base_url") or None,
         tools=data.get("tools", []),
         autonomy=data.get("autonomy", "supervised"),
+        agent_class=data.get("agent_class", "automation"),
         traits=data.get("traits", ""),
         dispositions=data.get("dispositions", ""),
         guidelines=data.get("guidelines", ""),
@@ -115,6 +125,7 @@ def agent_to_yaml(agent: AgentDefinition) -> str:
         },
         "tools": agent.tools,
         "autonomy": agent.autonomy,
+        "agent_class": agent.agent_class,
     }
     if agent.model_base_url:
         d["model"]["base_url"] = agent.model_base_url
@@ -138,6 +149,7 @@ def agent_to_db_row(agent: AgentDefinition) -> dict[str, Any]:
         "skills": json.dumps(agent.skills),
         "tools": json.dumps(agent.tools),
         "autonomy": agent.autonomy,
+        "agent_class": agent.agent_class,
         "system_prompt": agent.system_prompt,
         "model_provider": agent.model_provider,
         "model_name": agent.model_name,
@@ -160,6 +172,7 @@ def agent_from_db_row(row: Any) -> AgentDefinition:
         skills=json.loads(row["skills"]),
         tools=json.loads(row["tools"]),
         autonomy=row["autonomy"],
+        agent_class=row["agent_class"] if "agent_class" in dict(row) else "automation",
         system_prompt=row["system_prompt"],
         model_provider=row["model_provider"],
         model_name=row["model_name"],
