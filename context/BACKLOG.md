@@ -51,7 +51,7 @@ Single source of truth for all tasks across all projects at projectious.work. Ea
 | BACK-043 | kaits: Event log — append-only SQLite event store, per-agent/task event streams, deterministic replay (DEC-026) | Done | Developer | PROJ-001 | High | 2026-03-17 |
 | BACK-044 | kaits: Dual-path provider routing — SubscriptionProvider (Claude Code SDK) + API providers, agent class tagging (automation/subscription) (DEC-026) | Done | Developer | PROJ-001 | High | 2026-03-17 |
 | BACK-045 | kaits: dev-box migration — replace hand-maintained .devcontainer/ with dev-box.toml + generated files | Done | Developer | PROJ-001 | Medium | 2026-03-17 |
-| BACK-046 | kaits: Heartbeat scheduler — cron-driven agent tick, configurable interval as autonomy knob, cost caps, HEARTBEAT_OK suppression (depends: BACK-042, BACK-043) | Todo | Developer | PROJ-001 | High | 2026-03-17 |
+| BACK-046 | kaits: Heartbeat scheduler — cron-driven agent tick, configurable interval as autonomy knob, cost caps, HEARTBEAT_OK suppression (depends: BACK-042, BACK-043) | Done | Developer | PROJ-001 | High | 2026-03-17 |
 | BACK-047 | kaits: Personal assistant agent — privileged always-on agent, task intake/delegation, briefing-first workflow (depends: BACK-042, BACK-044) | Todo | Developer | PROJ-001 | High | 2026-03-17 |
 | BACK-048 | kaits: Unified task panel UI — all tasks with source/target/status, "needs review" indicator, Execute button for subscription tasks (DEC-024, DEC-026) (depends: BACK-042) | Todo | Developer | PROJ-001 | High | 2026-03-17 |
 | BACK-049 | kaits: Telegram channel adapter — aiogram 3.x, webhook, voice messages, personal assistant reachable via Telegram (depends: BACK-047) | Todo | Developer | PROJ-001 | Medium | 2026-03-17 |
