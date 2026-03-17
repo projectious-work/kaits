@@ -20,6 +20,7 @@ from kaits.event_log import (
     append_event,
     replay_task_events,
 )
+from kaits.state.notifications import NotificationState
 from kaits.tasks import TaskDefinition, validate_task_data
 
 logger = logging.getLogger(__name__)
@@ -148,6 +149,7 @@ class TaskState(rx.State):
         agents = await asyncio.to_thread(load_all_agents_from_db, self._db_path)
         self._agent_names = sorted(agents.keys())
         self._agent_classes = {name: a.agent_class for name, a in agents.items()}
+        yield NotificationState.refresh()
 
     # Explicit setters
     def set_new_title(self, value: str) -> None:
@@ -278,6 +280,7 @@ class TaskState(rx.State):
 
         self.show_create = False
         self._tasks = await asyncio.to_thread(load_all_tasks, self._db_path)
+        yield NotificationState.refresh()
 
     async def update_status(self, task_id_and_status: list[str]) -> None:
         """Update a task's status. Receives [task_id, new_status]."""
@@ -312,3 +315,4 @@ class TaskState(rx.State):
                 self.selected_task_events = [_event_ui_dict(e) for e in events]
             except sqlite3.DatabaseError:
                 pass
+        yield NotificationState.refresh()

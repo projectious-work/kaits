@@ -15,6 +15,15 @@ def _make_state(db_path: str) -> TaskState:
     return state
 
 
+async def _drain(gen: object) -> None:
+    """Drain an async generator (Reflex event handler that yields)."""
+    if hasattr(gen, "__anext__"):
+        async for _ in gen:
+            pass
+    else:
+        await gen
+
+
 def _t(**kw) -> TaskDefinition:
     defaults = {"title": "Test", "goal": "G", "source": "human"}
     defaults.update(kw)
@@ -62,11 +71,11 @@ class TestEventLogWiring:
         db = str(tmp_path / "test.db")
         init_db(db)
         state = _make_state(db)
-        await state.on_load()
+        await _drain(state.on_load())
 
         state.new_title = "Evented task"
         state.new_goal = "Test event firing"
-        await state.create_task()
+        await _drain(state.create_task())
 
         assert len(state._tasks) == 1
         task_id = state._tasks[0].id
@@ -81,9 +90,9 @@ class TestEventLogWiring:
         init_db(db)
         tid = save_task(_t(), db)
         state = _make_state(db)
-        await state.on_load()
+        await _drain(state.on_load())
 
-        await state.update_status([str(tid), "executing"])
+        await _drain(state.update_status([str(tid), "executing"]))
 
         events = load_events_by_task(tid, db)
         assert len(events) == 1
@@ -98,12 +107,12 @@ class TestAutoReviewFlag:
         save_agent(_make_agent("sub-agent", "subscription"), db)
 
         state = _make_state(db)
-        await state.on_load()
+        await _drain(state.on_load())
 
         state.new_title = "Sub task"
         state.new_goal = "G"
         state.set_new_target("sub-agent")
-        await state.create_task()
+        await _drain(state.create_task())
 
         assert state._tasks[0].requires_human_review is True
 
@@ -113,12 +122,12 @@ class TestAutoReviewFlag:
         save_agent(_make_agent("auto-agent", "automation"), db)
 
         state = _make_state(db)
-        await state.on_load()
+        await _drain(state.on_load())
 
         state.new_title = "Auto task"
         state.new_goal = "G"
         state.set_new_target("auto-agent")
-        await state.create_task()
+        await _drain(state.create_task())
 
         assert state._tasks[0].requires_human_review is False
 
@@ -128,7 +137,7 @@ class TestAutoReviewFlag:
         save_agent(_make_agent("sub-agent", "subscription"), db)
 
         state = _make_state(db)
-        await state.on_load()
+        await _drain(state.on_load())
 
         state.set_new_target("sub-agent")
         assert state.new_requires_review is True
@@ -143,12 +152,12 @@ class TestSelectDeselectTask:
         init_db(db)
 
         state = _make_state(db)
-        await state.on_load()
+        await _drain(state.on_load())
 
         # Create a task via state (which fires an event)
         state.new_title = "Detail task"
         state.new_goal = "G"
-        await state.create_task()
+        await _drain(state.create_task())
 
         task_id = str(state._tasks[0].id)
         await state.select_task(task_id)
@@ -162,11 +171,11 @@ class TestSelectDeselectTask:
         init_db(db)
 
         state = _make_state(db)
-        await state.on_load()
+        await _drain(state.on_load())
 
         state.new_title = "T"
         state.new_goal = "G"
-        await state.create_task()
+        await _drain(state.create_task())
 
         task_id = str(state._tasks[0].id)
         await state.select_task(task_id)
@@ -180,18 +189,18 @@ class TestSelectDeselectTask:
         init_db(db)
 
         state = _make_state(db)
-        await state.on_load()
+        await _drain(state.on_load())
 
         state.new_title = "T"
         state.new_goal = "G"
-        await state.create_task()
+        await _drain(state.create_task())
 
         task_id = str(state._tasks[0].id)
         await state.select_task(task_id)
         assert len(state.selected_task_events) == 1
 
         # Update status while selected — events should refresh
-        await state.update_status([task_id, "executing"])
+        await _drain(state.update_status([task_id, "executing"]))
         assert len(state.selected_task_events) == 2
 
 
@@ -205,7 +214,7 @@ class TestReviewFilter:
         save_task(_t(requires_human_review=True, status="completed"), db)
 
         state = _make_state(db)
-        await state.on_load()
+        await _drain(state.on_load())
 
         state.set_review_filter()
         assert state.review_filter is True
@@ -217,7 +226,7 @@ class TestReviewFilter:
         save_task(_t(requires_human_review=True, status="ready"), db)
 
         state = _make_state(db)
-        await state.on_load()
+        await _drain(state.on_load())
 
         state.set_review_filter()
         assert state.review_filter is True
@@ -231,14 +240,14 @@ class TestCreateWithNewFields:
         init_db(db)
 
         state = _make_state(db)
-        await state.on_load()
+        await _drain(state.on_load())
 
         state.new_title = "Full task"
         state.new_goal = "G"
         state.new_description = "desc"
         state.new_acceptance_criteria = "ac"
         state.new_context = "ctx"
-        await state.create_task()
+        await _drain(state.create_task())
 
         task = state._tasks[0]
         assert task.acceptance_criteria == "ac"

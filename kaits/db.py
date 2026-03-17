@@ -12,6 +12,8 @@ from typing import Any
 
 from kaits.agents import AgentDefinition, agent_from_db_row, agent_to_db_row, load_all_agents
 from kaits.event_log import init_event_log
+from kaits.materializer import init_sync_state
+from kaits.standing_tasks import init_standing_tasks_table
 from kaits.tasks import TaskDefinition, task_from_db_row, task_to_db_row
 
 
@@ -197,6 +199,8 @@ def init_db(db_path: str = "kaits.db") -> None:
         _migrate_tasks_v2(conn)
         conn.executescript(_SCHEMA)
     init_event_log(db_path)
+    init_sync_state(db_path)
+    init_standing_tasks_table(db_path)
 
 
 # ---------------------------------------------------------------------------
@@ -338,9 +342,17 @@ def update_task(task_id: int, updates: dict[str, Any], db_path: str = "kaits.db"
     TaskDefinition field names.
     """
     allowed = {
-        "title", "goal", "description", "acceptance_criteria", "context",
-        "source", "target", "requires_human_review",
-        "priority", "status", "parent_id",
+        "title",
+        "goal",
+        "description",
+        "acceptance_criteria",
+        "context",
+        "source",
+        "target",
+        "requires_human_review",
+        "priority",
+        "status",
+        "parent_id",
     }
     filtered = {k: v for k, v in updates.items() if k in allowed}
     if not filtered:
