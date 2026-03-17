@@ -35,7 +35,7 @@ def _priority_color(priority: rx.Var[str]) -> rx.Var[str]:
 
 
 def _task_row(task: dict[str, str]) -> rx.Component:
-    """A single task row in the unified task panel."""
+    """A single clickable task row in the unified task panel."""
     return rx.card(
         rx.flex(
             rx.flex(
@@ -67,12 +67,6 @@ def _task_row(task: dict[str, str]) -> rx.Component:
                     color_scheme="gray",
                 ),
                 rx.text(task["created_at"], size="1", color_scheme="gray"),
-                rx.select(
-                    list(VALID_STATUSES),
-                    value=task["status"],
-                    on_change=lambda val: TaskState.update_status([task["id"], val]),
-                    size="1",
-                ),
                 spacing="3",
                 align="center",
             ),
@@ -80,46 +74,232 @@ def _task_row(task: dict[str, str]) -> rx.Component:
             spacing="2",
         ),
         width="100%",
+        cursor="pointer",
+        on_click=TaskState.select_task(task["id"]),
+        border=rx.cond(
+            TaskState.selected_task_id == task["id"],
+            "2px solid var(--accent-9)",
+            "1px solid var(--gray-5)",
+        ),
+    )
+
+
+def _event_row(event: dict[str, str]) -> rx.Component:
+    """A single event in the timeline."""
+    return rx.flex(
+        rx.text(event["timestamp"], size="1", color_scheme="gray", white_space="nowrap"),
+        rx.badge(event["event_type"], size="1"),
+        rx.text(event["source"], size="1", color_scheme="gray"),
+        rx.cond(
+            event["summary"] != "",
+            rx.text(event["summary"], size="1", color_scheme="gray", trim="both"),
+        ),
+        spacing="2",
+        align="center",
+        wrap="wrap",
+        padding_y="4px",
+        border_bottom="1px solid var(--gray-3)",
+    )
+
+
+def _detail_panel() -> rx.Component:
+    """Task detail panel — shows briefing, status controls, and event timeline."""
+    task = TaskState.selected_task
+    return rx.box(
+        rx.flex(
+            # Header with close button
+            rx.flex(
+                rx.heading(task.get("title", ""), size="4"),
+                rx.spacer(),
+                rx.icon_button(
+                    rx.icon("x", size=16),
+                    variant="ghost",
+                    size="1",
+                    on_click=TaskState.deselect_task,
+                ),
+                align="center",
+                width="100%",
+            ),
+            # Status and priority badges
+            rx.flex(
+                rx.badge(task.get("status", ""), color_scheme=_status_color(task.get("status", "draft"))),
+                rx.badge(
+                    task.get("priority", ""),
+                    variant="outline",
+                    color_scheme=_priority_color(task.get("priority", "medium")),
+                ),
+                rx.cond(
+                    task.get("requires_human_review", "no") == "yes",
+                    rx.badge(rx.icon("eye", size=10), "review required", color_scheme="purple", variant="outline"),
+                ),
+                spacing="2",
+                align="center",
+            ),
+            rx.separator(),
+            # Source / Target
+            rx.flex(
+                rx.flex(
+                    rx.text("Source:", size="2", weight="medium"),
+                    rx.text(task.get("source", ""), size="2"),
+                    spacing="1",
+                    align="center",
+                ),
+                rx.flex(
+                    rx.text("Target:", size="2", weight="medium"),
+                    rx.text(task.get("target", ""), size="2"),
+                    spacing="1",
+                    align="center",
+                ),
+                spacing="3",
+                wrap="wrap",
+            ),
+            # Briefing sections
+            rx.cond(
+                task.get("description", "") != "",
+                rx.flex(
+                    rx.text("Description", size="2", weight="medium"),
+                    rx.text(task.get("description", ""), size="2"),
+                    direction="column",
+                    spacing="1",
+                ),
+            ),
+            rx.cond(
+                task.get("acceptance_criteria", "") != "",
+                rx.flex(
+                    rx.text("Acceptance Criteria", size="2", weight="medium"),
+                    rx.text(task.get("acceptance_criteria", ""), size="2"),
+                    direction="column",
+                    spacing="1",
+                ),
+            ),
+            rx.cond(
+                task.get("context", "") != "",
+                rx.flex(
+                    rx.text("Context", size="2", weight="medium"),
+                    rx.text(task.get("context", ""), size="2"),
+                    direction="column",
+                    spacing="1",
+                ),
+            ),
+            rx.separator(),
+            # Status transition
+            rx.flex(
+                rx.text("Change status:", size="2", weight="medium"),
+                rx.select(
+                    list(VALID_STATUSES),
+                    value=task.get("status", "draft"),
+                    on_change=lambda val: TaskState.update_status([task.get("id", "0"), val]),
+                    size="2",
+                ),
+                spacing="2",
+                align="center",
+            ),
+            rx.separator(),
+            # Event timeline
+            rx.flex(
+                rx.text("Event Timeline", size="3", weight="medium"),
+                rx.cond(
+                    TaskState.selected_task_events.length() > 0,
+                    rx.flex(
+                        rx.foreach(TaskState.selected_task_events, _event_row),
+                        direction="column",
+                        width="100%",
+                    ),
+                    rx.text("No events recorded yet.", size="2", color_scheme="gray"),
+                ),
+                direction="column",
+                spacing="2",
+            ),
+            direction="column",
+            spacing="3",
+            padding="16px",
+        ),
+        border_left="1px solid var(--gray-5)",
+        min_width="350px",
+        max_width="450px",
+        overflow_y="auto",
+        height="100%",
     )
 
 
 def _filter_tabs() -> rx.Component:
-    """Status filter tabs."""
+    """Status filter tabs — all statuses from the lifecycle."""
     counts = TaskState.task_counts
     return rx.flex(
         rx.button(
-            "All ", counts.get("all", "0"),
-            variant=rx.cond(TaskState.status_filter == "all", "solid", "soft"),
+            "All ",
+            counts.get("all", "0"),
+            variant=rx.cond(
+                (TaskState.status_filter == "all") & ~TaskState.review_filter,
+                "solid",
+                "soft",
+            ),
             size="2",
             on_click=TaskState.set_status_filter("all"),
         ),
         rx.button(
-            "Draft ", counts.get("draft", "0"),
+            "Draft ",
+            counts.get("draft", "0"),
             variant=rx.cond(TaskState.status_filter == "draft", "solid", "soft"),
             color_scheme="gray",
             size="2",
             on_click=TaskState.set_status_filter("draft"),
         ),
         rx.button(
-            "Executing ", counts.get("executing", "0"),
+            "Ready ",
+            counts.get("ready", "0"),
+            variant=rx.cond(TaskState.status_filter == "ready", "solid", "soft"),
+            color_scheme="cyan",
+            size="2",
+            on_click=TaskState.set_status_filter("ready"),
+        ),
+        rx.button(
+            "Assigned ",
+            counts.get("assigned", "0"),
+            variant=rx.cond(TaskState.status_filter == "assigned", "solid", "soft"),
+            color_scheme="blue",
+            size="2",
+            on_click=TaskState.set_status_filter("assigned"),
+        ),
+        rx.button(
+            "Executing ",
+            counts.get("executing", "0"),
             variant=rx.cond(TaskState.status_filter == "executing", "solid", "soft"),
             color_scheme="yellow",
             size="2",
             on_click=TaskState.set_status_filter("executing"),
         ),
         rx.button(
-            "Review ", TaskState.review_count,
-            variant=rx.cond(TaskState.status_filter == "in_review", "solid", "soft"),
-            color_scheme="purple",
+            "Paused ",
+            counts.get("paused", "0"),
+            variant=rx.cond(TaskState.status_filter == "paused", "solid", "soft"),
+            color_scheme="orange",
             size="2",
-            on_click=TaskState.set_status_filter("in_review"),
+            on_click=TaskState.set_status_filter("paused"),
         ),
         rx.button(
-            "Completed ", counts.get("completed", "0"),
+            "Review ",
+            TaskState.review_count,
+            variant=rx.cond(TaskState.review_filter, "solid", "soft"),
+            color_scheme="purple",
+            size="2",
+            on_click=TaskState.set_review_filter,
+        ),
+        rx.button(
+            "Completed ",
+            counts.get("completed", "0"),
             variant=rx.cond(TaskState.status_filter == "completed", "solid", "soft"),
             color_scheme="green",
             size="2",
             on_click=TaskState.set_status_filter("completed"),
+        ),
+        rx.button(
+            "Failed ",
+            counts.get("failed", "0"),
+            variant=rx.cond(TaskState.status_filter == "failed", "solid", "soft"),
+            color_scheme="red",
+            size="2",
+            on_click=TaskState.set_status_filter("failed"),
         ),
         spacing="2",
         wrap="wrap",
@@ -169,6 +349,30 @@ def _create_dialog() -> rx.Component:
                     spacing="1",
                 ),
                 rx.flex(
+                    rx.text("Acceptance Criteria", size="2", weight="medium"),
+                    rx.text_area(
+                        value=TaskState.new_acceptance_criteria,
+                        placeholder="How to decide if output is good enough...",
+                        on_change=TaskState.set_new_acceptance_criteria,
+                        size="3",
+                        rows="2",
+                    ),
+                    direction="column",
+                    spacing="1",
+                ),
+                rx.flex(
+                    rx.text("Context", size="2", weight="medium"),
+                    rx.text_area(
+                        value=TaskState.new_context,
+                        placeholder="Relevant files, prior outputs, references...",
+                        on_change=TaskState.set_new_context,
+                        size="3",
+                        rows="2",
+                    ),
+                    direction="column",
+                    spacing="1",
+                ),
+                rx.flex(
                     rx.text("Target Agent", size="2", weight="medium"),
                     rx.select(
                         TaskState.agent_name_options,
@@ -186,6 +390,24 @@ def _create_dialog() -> rx.Component:
                         value=TaskState.new_priority,
                         on_change=TaskState.set_new_priority,
                         size="3",
+                    ),
+                    direction="column",
+                    spacing="1",
+                ),
+                rx.flex(
+                    rx.flex(
+                        rx.checkbox(
+                            "Requires human review",
+                            checked=TaskState.new_requires_review,
+                            on_change=TaskState.set_new_requires_review,
+                            disabled=TaskState.target_is_subscription,
+                        ),
+                        rx.cond(
+                            TaskState.target_is_subscription,
+                            rx.text("(auto: subscription agent)", size="1", color_scheme="gray"),
+                        ),
+                        spacing="2",
+                        align="center",
                     ),
                     direction="column",
                     spacing="1",
@@ -240,27 +462,38 @@ def task_overview() -> rx.Component:
         ),
         # Filters
         rx.box(_filter_tabs(), padding="16px"),
-        # Task list
-        rx.scroll_area(
-            rx.flex(
-                rx.cond(
-                    TaskState.tasks_list.length() > 0,
-                    rx.foreach(TaskState.tasks_list, _task_row),
-                    rx.flex(
-                        rx.text("No tasks yet.", size="3", color_scheme="gray"),
-                        rx.text("Click 'New Task' to create one.", size="2", color_scheme="gray"),
-                        direction="column",
-                        align="center",
-                        padding="48px",
+        # Main content — task list + optional detail panel
+        rx.flex(
+            # Task list
+            rx.scroll_area(
+                rx.flex(
+                    rx.cond(
+                        TaskState.tasks_list.length() > 0,
+                        rx.foreach(TaskState.tasks_list, _task_row),
+                        rx.flex(
+                            rx.text("No tasks yet.", size="3", color_scheme="gray"),
+                            rx.text("Click 'New Task' to create one.", size="2", color_scheme="gray"),
+                            direction="column",
+                            align="center",
+                            padding="48px",
+                        ),
                     ),
+                    direction="column",
+                    spacing="3",
+                    padding="16px",
+                    width="100%",
                 ),
-                direction="column",
-                spacing="3",
-                padding="16px",
+                flex="1",
                 width="100%",
+            ),
+            # Detail panel (shown when a task is selected)
+            rx.cond(
+                TaskState.has_selected_task,
+                _detail_panel(),
             ),
             flex="1",
             width="100%",
+            overflow="hidden",
         ),
         # Create dialog
         _create_dialog(),
