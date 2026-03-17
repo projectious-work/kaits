@@ -47,9 +47,9 @@ Single source of truth for all tasks across all projects at projectious.work. Ea
 | BACK-039 | kaits: Human input notifications — indicator when agents need approval (autonomy gating) | Todo | Developer | PROJ-001 | Medium | 2026-03-16 |
 | BACK-040 | kaits: Research spike — heartbeat-driven agent loops, current state of art (OpenClaw, Claude Agent SDK, Letta, A2A, persistent agent patterns) | Done | Researcher | PROJ-001 | High | 2026-03-17 |
 | BACK-041 | kaits: Research spike — always-on companion agent, multi-channel access (Telegram, voice daemon, webhooks), background team orchestration | Done | Researcher | PROJ-001 | High | 2026-03-17 |
-| BACK-042 | kaits: Unified task model — extend TaskDefinition with source, target, requires_human_review, briefing format, status flow (DEC-026) | Todo | Developer | PROJ-001 | High | 2026-03-17 |
-| BACK-043 | kaits: Event log — append-only SQLite event store, per-agent/task event streams, deterministic replay (DEC-026) | Todo | Developer | PROJ-001 | High | 2026-03-17 |
-| BACK-044 | kaits: Dual-path provider routing — SubscriptionProvider (Claude Code SDK) + API providers, agent class tagging (automation/subscription) (DEC-026) | Todo | Developer | PROJ-001 | High | 2026-03-17 |
+| BACK-042 | kaits: Unified task model — extend TaskDefinition with source, target, requires_human_review, briefing format, status flow (DEC-026) | Done | Developer | PROJ-001 | High | 2026-03-17 |
+| BACK-043 | kaits: Event log — append-only SQLite event store, per-agent/task event streams, deterministic replay (DEC-026) | Done | Developer | PROJ-001 | High | 2026-03-17 |
+| BACK-044 | kaits: Dual-path provider routing — SubscriptionProvider (Claude Code SDK) + API providers, agent class tagging (automation/subscription) (DEC-026) | Done | Developer | PROJ-001 | High | 2026-03-17 |
 | BACK-045 | kaits: dev-box migration — replace hand-maintained .devcontainer/ with dev-box.toml + generated files | Done | Developer | PROJ-001 | Medium | 2026-03-17 |
 | BACK-046 | kaits: Heartbeat scheduler — cron-driven agent tick, configurable interval as autonomy knob, cost caps, HEARTBEAT_OK suppression (depends: BACK-042, BACK-043) | Todo | Developer | PROJ-001 | High | 2026-03-17 |
 | BACK-047 | kaits: Personal assistant agent — privileged always-on agent, task intake/delegation, briefing-first workflow (depends: BACK-042, BACK-044) | Todo | Developer | PROJ-001 | High | 2026-03-17 |
