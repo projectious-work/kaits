@@ -12,9 +12,11 @@ All significant decisions and their rationale, inverse chronological order.
 
 2. **Unified task model:** Tasks and "briefings" are the same entity. Every task has a description (the briefing), source (who created it), target (who executes it), and a human-review flag. Tasks targeted at subscription agents **always** require mandatory human review and explicit "Execute" action. This is a legal compliance requirement, not optional.
 
-3. **Briefing-first process standard:** Before any task is executed, a proper task description must exist — scope, context, acceptance criteria. Any agent (automated or subscription) can help the human refine ideas into proper tasks. Execution only begins after the description is ready.
+3. **Any agent (or human) can be the source of a task.** A heartbeat agent discovers a problem and creates a task. A subscription agent during a session with the human identifies follow-up work and creates tasks (like creating BACK-NNN entries during a conversation). The human has an idea and drafts a task. The source is always tracked. The only hard rule is about *execution*, not *creation*: tasks targeted at subscription agents require human review before execution.
 
-4. **Communication between agent classes:** Subscription → automation is direct (human is present, can delegate via tool/MCP). Automation → subscription is indirect: automation agent creates a task targeted at a subscription agent, it appears in the unified task panel with "human review required" flag, human reviews and clicks Execute. The automation agent **never** directly invokes a subscription. The human always bridges the gap.
+4. **Briefing-first process standard:** Before any task is executed, a proper task description must exist — scope, context, acceptance criteria. Any agent (automated or subscription) can help the human refine ideas into proper tasks. Execution only begins after the description is ready.
+
+5. **Communication between agent classes:** Subscription → automation is direct (human is present, can delegate via tool/MCP). Automation → subscription is indirect: automation agent creates a task targeted at a subscription agent, it appears in the unified task panel with "human review required" flag, human reviews and clicks Execute. The automation agent **never** directly invokes a subscription. The human always bridges the gap.
 
 5. **Shared state:** Both agent classes access the same event log, memory, task tree, and process files. Full context continuity across the boundary.
 
