@@ -256,7 +256,9 @@ kaits is a downstream consumer of dev-box (the devcontainer and context schema t
 3. **Reported back** — submit the summary to the dev-box project (via issue or PR) so the schema and tooling can incorporate real-world usage feedback.
 
 **Active deviations / learnings to report:** *(update this list as migration proceeds)*
-- _(none yet — migration in progress via BACK-045)_
+- `context/RESEARCH.md` is used in kaits but not in the dev-box `product` schema. Consider adding it as an optional file in the `product` process flavor — research spikes are common in product development.
+- The `product` schema's `.gitkeep` files (`context/project-notes/`, `context/ideas/`) are useful directory placeholders — kaits already had `ideas/` but not `project-notes/`. Both now added.
+- `dev-box generate` overwrites the entire Dockerfile. Project-specific layers (e.g., Playwright for kaits) are lost and must be re-added manually. Suggest: support a `[container].post_install` or `Dockerfile.append` mechanism to preserve custom layers across regeneration.
 
 ## Glossary
 
