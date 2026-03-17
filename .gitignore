@@ -16,6 +16,7 @@ logs/
 .devcontainer/docker-compose.yml
 .devcontainer/devcontainer.json
 .dev-box-version
+.dev-box/
 
 # =============================================================================
 # Environment variables
