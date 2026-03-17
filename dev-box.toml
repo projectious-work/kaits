@@ -1,0 +1,23 @@
+# dev-box.toml — kaits devcontainer configuration
+# Generated files: .devcontainer/Dockerfile, docker-compose.yml, devcontainer.json
+# To regenerate: dev-box generate
+
+[dev-box]
+version = "0.2.1"
+image = "python"
+process = "product"
+
+[container]
+name = "kaits-dev"
+hostname = "kaits-dev"
+ports = []
+extra_packages = []
+environment = {}
+
+[context]
+owner = "~/.config/dev-box/OWNER.md"
+schema_version = "1.0.0"
+
+[audio]
+enabled = true
+pulse_server = "tcp:host.docker.internal:4714"
