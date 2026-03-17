@@ -1,17 +1,20 @@
-"""Task list component — overview of all tasks with status management."""
+"""Task list component — unified task panel with source/target/review (DEC-026)."""
 
 import reflex as rx
 
 from kaits.state.tasks import TaskState
+from kaits.tasks import VALID_STATUSES
 
 
 def _status_color(status: rx.Var[str]) -> rx.Var[str]:
     """Map task status to a Radix color scheme."""
     return rx.match(
         status,
-        ("created", "gray"),
+        ("draft", "gray"),
+        ("ready", "cyan"),
         ("assigned", "blue"),
-        ("running", "yellow"),
+        ("in_review", "purple"),
+        ("executing", "yellow"),
         ("paused", "orange"),
         ("completed", "green"),
         ("failed", "red"),
@@ -32,13 +35,17 @@ def _priority_color(priority: rx.Var[str]) -> rx.Var[str]:
 
 
 def _task_row(task: dict[str, str]) -> rx.Component:
-    """A single task row in the task list."""
+    """A single task row in the unified task panel."""
     return rx.card(
         rx.flex(
             rx.flex(
                 rx.text(task["title"], size="3", weight="medium"),
                 rx.badge(task["status"], color_scheme=_status_color(task["status"])),
                 rx.badge(task["priority"], variant="outline", color_scheme=_priority_color(task["priority"])),
+                rx.cond(
+                    task["requires_human_review"] == "yes",
+                    rx.badge(rx.icon("eye", size=10), "review", color_scheme="purple", variant="outline"),
+                ),
                 spacing="2",
                 align="center",
                 wrap="wrap",
@@ -46,15 +53,22 @@ def _task_row(task: dict[str, str]) -> rx.Component:
             rx.text(task["goal"], size="2", color_scheme="gray"),
             rx.flex(
                 rx.text(
-                    rx.icon("user", size=12),
+                    rx.icon("arrow-right-from-line", size=12),
                     " ",
-                    task["assignee"],
+                    task["source"],
+                    size="1",
+                    color_scheme="gray",
+                ),
+                rx.text(
+                    rx.icon("arrow-right-to-line", size=12),
+                    " ",
+                    task["target"],
                     size="1",
                     color_scheme="gray",
                 ),
                 rx.text(task["created_at"], size="1", color_scheme="gray"),
                 rx.select(
-                    ["created", "assigned", "running", "paused", "completed", "failed"],
+                    list(VALID_STATUSES),
                     value=task["status"],
                     on_change=lambda val: TaskState.update_status([task["id"], val]),
                     size="1",
@@ -80,18 +94,25 @@ def _filter_tabs() -> rx.Component:
             on_click=TaskState.set_status_filter("all"),
         ),
         rx.button(
-            "Created ", counts.get("created", "0"),
-            variant=rx.cond(TaskState.status_filter == "created", "solid", "soft"),
+            "Draft ", counts.get("draft", "0"),
+            variant=rx.cond(TaskState.status_filter == "draft", "solid", "soft"),
             color_scheme="gray",
             size="2",
-            on_click=TaskState.set_status_filter("created"),
+            on_click=TaskState.set_status_filter("draft"),
         ),
         rx.button(
-            "Running ", counts.get("running", "0"),
-            variant=rx.cond(TaskState.status_filter == "running", "solid", "soft"),
+            "Executing ", counts.get("executing", "0"),
+            variant=rx.cond(TaskState.status_filter == "executing", "solid", "soft"),
             color_scheme="yellow",
             size="2",
-            on_click=TaskState.set_status_filter("running"),
+            on_click=TaskState.set_status_filter("executing"),
+        ),
+        rx.button(
+            "Review ", TaskState.review_count,
+            variant=rx.cond(TaskState.status_filter == "in_review", "solid", "soft"),
+            color_scheme="purple",
+            size="2",
+            on_click=TaskState.set_status_filter("in_review"),
         ),
         rx.button(
             "Completed ", counts.get("completed", "0"),
@@ -106,7 +127,7 @@ def _filter_tabs() -> rx.Component:
 
 
 def _create_dialog() -> rx.Component:
-    """Task creation dialog."""
+    """Task creation dialog (DEC-026 unified model)."""
     return rx.dialog.root(
         rx.dialog.content(
             rx.flex(
@@ -130,17 +151,29 @@ def _create_dialog() -> rx.Component:
                         placeholder="What does done look like?",
                         on_change=TaskState.set_new_goal,
                         size="3",
+                        rows="2",
+                    ),
+                    direction="column",
+                    spacing="1",
+                ),
+                rx.flex(
+                    rx.text("Description / Briefing", size="2", weight="medium"),
+                    rx.text_area(
+                        value=TaskState.new_description,
+                        placeholder="Scope, context, approach...",
+                        on_change=TaskState.set_new_description,
+                        size="3",
                         rows="3",
                     ),
                     direction="column",
                     spacing="1",
                 ),
                 rx.flex(
-                    rx.text("Assignee", size="2", weight="medium"),
+                    rx.text("Target Agent", size="2", weight="medium"),
                     rx.select(
                         TaskState.agent_name_options,
-                        value=TaskState.new_assignee,
-                        on_change=TaskState.set_new_assignee,
+                        value=TaskState.new_target,
+                        on_change=TaskState.set_new_target,
                         size="3",
                     ),
                     direction="column",
@@ -188,7 +221,7 @@ def _create_dialog() -> rx.Component:
 
 
 def task_overview() -> rx.Component:
-    """Full task overview page content."""
+    """Full task overview page content — unified task panel (DEC-026)."""
     return rx.flex(
         # Header
         rx.flex(

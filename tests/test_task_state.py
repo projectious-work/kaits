@@ -1,4 +1,4 @@
-"""Tests for TaskState — task UI state management."""
+"""Tests for TaskState — task UI state management (updated for DEC-026)."""
 
 from __future__ import annotations
 
@@ -14,7 +14,7 @@ def _make_state(db_path: str = ":memory:") -> TaskState:
 
 
 def _t(**kw) -> TaskDefinition:
-    defaults = {"title": "Test", "goal": "G"}
+    defaults = {"title": "Test", "goal": "G", "source": "human"}
     defaults.update(kw)
     return TaskDefinition(**defaults)
 
@@ -42,21 +42,21 @@ class TestTaskStateFilter:
     async def test_filter_by_status(self, tmp_path):
         db = str(tmp_path / "test.db")
         init_db(db)
-        save_task(_t(status="created"), db)
-        save_task(_t(status="running"), db)
+        save_task(_t(status="draft"), db)
+        save_task(_t(status="executing"), db)
         save_task(_t(status="completed"), db)
 
         state = _make_state(db)
         await state.on_load()
 
-        state.status_filter = "running"
+        state.status_filter = "executing"
         assert len(state.tasks_list) == 1
-        assert state.tasks_list[0]["status"] == "running"
+        assert state.tasks_list[0]["status"] == "executing"
 
     async def test_all_filter_shows_everything(self, tmp_path):
         db = str(tmp_path / "test.db")
         init_db(db)
-        save_task(_t(status="created"), db)
+        save_task(_t(status="draft"), db)
         save_task(_t(status="completed"), db)
 
         state = _make_state(db)
@@ -80,6 +80,7 @@ class TestTaskStateCreate:
         assert len(state._tasks) == 1
         assert state._tasks[0].title == "New task"
         assert state._tasks[0].priority == "high"
+        assert state._tasks[0].source == "human"
 
     async def test_create_validates(self, tmp_path):
         db = str(tmp_path / "test.db")
@@ -90,27 +91,27 @@ class TestTaskStateCreate:
         await state.create_task()
         assert len(state.create_errors) > 0
 
-    async def test_create_with_assignee_sets_assigned_status(self, tmp_path):
+    async def test_create_with_target_sets_assigned_status(self, tmp_path):
         db = str(tmp_path / "test.db")
         init_db(db)
         state = _make_state(db)
         state.new_title = "Assigned task"
         state.new_goal = "G"
-        state.new_assignee = "pm"
+        state.new_target = "pm"
         await state.create_task()
         assert state._tasks[0].status == "assigned"
-        assert state._tasks[0].assignee == "pm"
+        assert state._tasks[0].target == "pm"
 
-    async def test_create_unassigned_sets_created_status(self, tmp_path):
+    async def test_create_unassigned_sets_draft_status(self, tmp_path):
         db = str(tmp_path / "test.db")
         init_db(db)
         state = _make_state(db)
         state.new_title = "Unassigned"
         state.new_goal = "G"
-        state.new_assignee = "(unassigned)"
+        state.new_target = "(unassigned)"
         await state.create_task()
-        assert state._tasks[0].status == "created"
-        assert state._tasks[0].assignee == ""
+        assert state._tasks[0].status == "draft"
+        assert state._tasks[0].target == ""
 
 
 class TestTaskStateUpdateStatus:
@@ -131,13 +132,27 @@ class TestTaskCounts:
     async def test_counts_by_status(self, tmp_path):
         db = str(tmp_path / "test.db")
         init_db(db)
-        save_task(_t(status="created"), db)
-        save_task(_t(status="created"), db)
-        save_task(_t(status="running"), db)
+        save_task(_t(status="draft"), db)
+        save_task(_t(status="draft"), db)
+        save_task(_t(status="executing"), db)
 
         state = _make_state(db)
         await state.on_load()
         counts = state.task_counts
         assert counts["all"] == "3"
-        assert counts["created"] == "2"
-        assert counts["running"] == "1"
+        assert counts["draft"] == "2"
+        assert counts["executing"] == "1"
+
+
+class TestReviewCount:
+    async def test_review_count(self, tmp_path):
+        db = str(tmp_path / "test.db")
+        init_db(db)
+        save_task(_t(requires_human_review=True, status="ready"), db)
+        save_task(_t(requires_human_review=True, status="in_review"), db)
+        save_task(_t(requires_human_review=True, status="completed"), db)
+        save_task(_t(requires_human_review=False, status="ready"), db)
+
+        state = _make_state(db)
+        await state.on_load()
+        assert state.review_count == "2"

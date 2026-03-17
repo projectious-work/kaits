@@ -68,7 +68,7 @@ def decompose_task(
     """Create child tasks under a parent from a list of subtask specs.
 
     Each subtask dict should have at least ``title`` and ``goal``.
-    Optional keys: ``assignee``, ``priority``.
+    Optional keys: ``target``, ``source``, ``priority``.
 
     Returns list of created child task IDs.
     Raises ValueError if parent does not exist or max depth is exceeded.
@@ -87,8 +87,10 @@ def decompose_task(
         child = TaskDefinition(
             title=spec.get("title", ""),
             goal=spec.get("goal", ""),
-            assignee=spec.get("assignee", parent.assignee),
+            source=spec.get("source", parent.source),
+            target=spec.get("target", parent.target),
             priority=spec.get("priority", parent.priority),
+            requires_human_review=parent.requires_human_review,
             parent_id=parent_id,
         )
         child_id = save_task(child, db_path)
@@ -119,15 +121,17 @@ def compute_aggregate_status(task_id: int, db_path: str = "kaits.db") -> str:
     - No children → the task's own status (leaf task)
     - All children completed → "completed"
     - Any child failed → "failed"
-    - Any child running → "running"
+    - Any child executing → "executing"
+    - Any child in_review → "in_review"
     - Any child paused → "paused"
     - Any child assigned → "assigned"
-    - Otherwise → "created"
+    - Any child ready → "ready"
+    - Otherwise → "draft"
     """
     children = load_children(task_id, db_path)
     if not children:
         task = load_task(task_id, db_path)
-        return task.status if task else "created"
+        return task.status if task else "draft"
 
     statuses = [c.status for c in children]
 
@@ -135,13 +139,17 @@ def compute_aggregate_status(task_id: int, db_path: str = "kaits.db") -> str:
         return "completed"
     if any(s == "failed" for s in statuses):
         return "failed"
-    if any(s == "running" for s in statuses):
-        return "running"
+    if any(s == "executing" for s in statuses):
+        return "executing"
+    if any(s == "in_review" for s in statuses):
+        return "in_review"
     if any(s == "paused" for s in statuses):
         return "paused"
     if any(s == "assigned" for s in statuses):
         return "assigned"
-    return "created"
+    if any(s == "ready" for s in statuses):
+        return "ready"
+    return "draft"
 
 
 def sync_parent_status(task_id: int, db_path: str = "kaits.db") -> str | None:

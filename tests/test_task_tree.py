@@ -1,4 +1,4 @@
-"""Tests for hierarchical task tree operations."""
+"""Tests for hierarchical task tree operations (updated for DEC-026)."""
 
 from __future__ import annotations
 
@@ -24,6 +24,7 @@ def db(tmp_path) -> str:
 
 
 def _t(title: str = "Task", goal: str = "G", **kw) -> TaskDefinition:
+    kw.setdefault("source", "human")
     return TaskDefinition(title=title, goal=goal, **kw)
 
 
@@ -80,26 +81,39 @@ class TestDecompose:
         assert len(children) == 2
         assert children[0].parent_id == pid
 
-    def test_inherits_parent_assignee(self, db):
-        pid = save_task(_t("Parent", assignee="pm"), db)
+    def test_inherits_parent_target(self, db):
+        pid = save_task(_t("Parent", target="pm"), db)
         ids = decompose_task(pid, [{"title": "Sub", "goal": "G"}], db)
         child = load_task(ids[0], db)
         assert child is not None
-        assert child.assignee == "pm"
+        assert child.target == "pm"
 
-    def test_child_can_override_assignee(self, db):
-        pid = save_task(_t("Parent", assignee="pm"), db)
-        ids = decompose_task(pid, [{"title": "Sub", "goal": "G", "assignee": "dev"}], db)
+    def test_child_can_override_target(self, db):
+        pid = save_task(_t("Parent", target="pm"), db)
+        ids = decompose_task(pid, [{"title": "Sub", "goal": "G", "target": "dev"}], db)
         child = load_task(ids[0], db)
         assert child is not None
-        assert child.assignee == "dev"
+        assert child.target == "dev"
+
+    def test_inherits_parent_source(self, db):
+        pid = save_task(_t("Parent", source="heartbeat-agent"), db)
+        ids = decompose_task(pid, [{"title": "Sub", "goal": "G"}], db)
+        child = load_task(ids[0], db)
+        assert child is not None
+        assert child.source == "heartbeat-agent"
+
+    def test_inherits_review_flag(self, db):
+        pid = save_task(_t("Parent", requires_human_review=True), db)
+        ids = decompose_task(pid, [{"title": "Sub", "goal": "G"}], db)
+        child = load_task(ids[0], db)
+        assert child is not None
+        assert child.requires_human_review is True
 
     def test_raises_on_nonexistent_parent(self, db):
         with pytest.raises(ValueError, match="does not exist"):
             decompose_task(9999, [{"title": "Sub", "goal": "G"}], db)
 
     def test_raises_on_max_depth(self, db):
-        # Build a chain at MAX_DEPTH
         current_id = save_task(_t("Level 0"), db)
         for i in range(1, MAX_DEPTH + 1):
             current_id = save_task(_t(f"Level {i}", parent_id=current_id), db)
@@ -109,8 +123,8 @@ class TestDecompose:
 
 class TestComputeAggregateStatus:
     def test_leaf_returns_own_status(self, db):
-        tid = save_task(_t(status="running"), db)
-        assert compute_aggregate_status(tid, db) == "running"
+        tid = save_task(_t(status="executing"), db)
+        assert compute_aggregate_status(tid, db) == "executing"
 
     def test_all_completed(self, db):
         pid = save_task(_t("Parent"), db)
@@ -124,32 +138,37 @@ class TestComputeAggregateStatus:
         save_task(_t(status="failed", parent_id=pid), db)
         assert compute_aggregate_status(pid, db) == "failed"
 
-    def test_any_running(self, db):
+    def test_any_executing(self, db):
         pid = save_task(_t("Parent"), db)
         save_task(_t(status="completed", parent_id=pid), db)
-        save_task(_t(status="running", parent_id=pid), db)
-        assert compute_aggregate_status(pid, db) == "running"
+        save_task(_t(status="executing", parent_id=pid), db)
+        assert compute_aggregate_status(pid, db) == "executing"
+
+    def test_any_in_review(self, db):
+        pid = save_task(_t("Parent"), db)
+        save_task(_t(status="assigned", parent_id=pid), db)
+        save_task(_t(status="in_review", parent_id=pid), db)
+        assert compute_aggregate_status(pid, db) == "in_review"
 
     def test_any_paused(self, db):
         pid = save_task(_t("Parent"), db)
-        save_task(_t(status="created", parent_id=pid), db)
+        save_task(_t(status="draft", parent_id=pid), db)
         save_task(_t(status="paused", parent_id=pid), db)
         assert compute_aggregate_status(pid, db) == "paused"
 
-    def test_all_created(self, db):
+    def test_all_draft(self, db):
         pid = save_task(_t("Parent"), db)
-        save_task(_t(status="created", parent_id=pid), db)
-        save_task(_t(status="created", parent_id=pid), db)
-        assert compute_aggregate_status(pid, db) == "created"
+        save_task(_t(status="draft", parent_id=pid), db)
+        save_task(_t(status="draft", parent_id=pid), db)
+        assert compute_aggregate_status(pid, db) == "draft"
 
 
 class TestSyncParentStatus:
     def test_updates_parent_on_child_completion(self, db):
         pid = save_task(_t("Parent"), db)
         save_task(_t(status="completed", parent_id=pid), db)
-        c2 = save_task(_t(status="running", parent_id=pid), db)
+        c2 = save_task(_t(status="executing", parent_id=pid), db)
 
-        # Complete the second child
         update_task(c2, {"status": "completed"}, db)
         result = sync_parent_status(c2, db)
 
@@ -165,7 +184,7 @@ class TestSyncParentStatus:
     def test_propagates_up_tree(self, db):
         root = save_task(_t("Root"), db)
         mid = save_task(_t("Mid", parent_id=root), db)
-        leaf = save_task(_t("Leaf", parent_id=mid, status="running"), db)
+        leaf = save_task(_t("Leaf", parent_id=mid, status="executing"), db)
 
         update_task(leaf, {"status": "completed"}, db)
         sync_parent_status(leaf, db)

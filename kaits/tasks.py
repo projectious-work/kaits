@@ -1,34 +1,70 @@
-"""Task definition — dataclass and validation for the task model."""
+"""Task definition — dataclass and validation for the unified task model (DEC-026).
+
+The task model is the central data structure in kaits. Every unit of work —
+whether created by a human, an automation agent, or a subscription agent —
+is a task with a structured description (the "briefing"), a source (who
+created it), a target (who executes it), and a human-review flag.
+"""
 
 from dataclasses import dataclass
 from typing import Any
 
-# Valid task statuses (lifecycle).
-VALID_STATUSES = ("created", "assigned", "running", "paused", "completed", "failed")
+# Valid task statuses (lifecycle per DEC-026).
+# draft:      idea captured, description incomplete
+# ready:      briefing complete, awaiting assignment or review
+# assigned:   target agent selected, not yet started
+# in_review:  awaiting human review (mandatory for subscription-targeted tasks)
+# executing:  agent is actively working
+# paused:     execution paused (human or system)
+# completed:  acceptance criteria met
+# failed:     execution failed or rejected
+VALID_STATUSES = (
+    "draft",
+    "ready",
+    "assigned",
+    "in_review",
+    "executing",
+    "paused",
+    "completed",
+    "failed",
+)
 
 # Valid priority levels.
 VALID_PRIORITIES = ("low", "medium", "high", "critical")
 
+# Valid agent classes for the target field context.
+VALID_AGENT_CLASSES = ("automation", "subscription")
+
 
 @dataclass
 class TaskDefinition:
-    """A tracked unit of work assigned to an agent."""
+    """A tracked unit of work in the unified task model (DEC-026).
+
+    Every task has a structured description (the "briefing"), a source
+    (who created it), a target (who should execute it), and a flag
+    indicating whether human review is required before execution.
+    """
 
     # Identity
     title: str
     goal: str
 
-    # Assignment
-    assignee: str = ""  # agent name (empty = unassigned)
-    priority: str = "medium"
-    status: str = "created"
-
-    # Hierarchy (BACK-022 will use parent_id)
-    parent_id: int | None = None
-
-    # Context and acceptance
+    # Briefing — structured description (DEC-026: briefing-first standard)
+    description: str = ""  # scope, context, approach — the "briefing"
+    acceptance_criteria: str = ""  # how to decide if output is good enough
     context: str = ""  # relevant files, prior outputs, references
-    acceptance_criteria: str = ""  # how to decide if the output is good enough
+
+    # Source and target (DEC-026)
+    source: str = ""  # who created: "human", agent name, or empty
+    target: str = ""  # who executes: agent name or empty (unassigned)
+    requires_human_review: bool = False  # mandatory True if target is subscription agent
+
+    # Assignment
+    priority: str = "medium"
+    status: str = "draft"
+
+    # Hierarchy (BACK-022)
+    parent_id: int | None = None
 
     # DB identity
     id: int | None = None
@@ -43,12 +79,20 @@ def validate_task_data(data: dict[str, Any]) -> list[str]:
         errors.append("Title is required.")
     if not data.get("goal", "").strip():
         errors.append("Goal is required.")
-    status = data.get("status", "created")
+    status = data.get("status", "draft")
     if status not in VALID_STATUSES:
         errors.append(f"Invalid status '{status}', must be one of {VALID_STATUSES}")
     priority = data.get("priority", "medium")
     if priority not in VALID_PRIORITIES:
         errors.append(f"Invalid priority '{priority}', must be one of {VALID_PRIORITIES}")
+    # DEC-026: subscription-targeted tasks must require human review
+    agent_class = data.get("target_agent_class", "")
+    requires_review = data.get("requires_human_review", False)
+    if agent_class == "subscription" and not requires_review:
+        errors.append("Tasks targeting subscription agents must require human review.")
+    # Source should be set on creation
+    if not data.get("source", "").strip():
+        errors.append("Source is required (who created this task).")
     return errors
 
 
@@ -57,12 +101,15 @@ def task_to_db_row(task: TaskDefinition) -> dict[str, Any]:
     return {
         "title": task.title,
         "goal": task.goal,
-        "assignee": task.assignee,
+        "description": task.description,
+        "acceptance_criteria": task.acceptance_criteria,
+        "context": task.context,
+        "source": task.source,
+        "target": task.target,
+        "requires_human_review": 1 if task.requires_human_review else 0,
         "priority": task.priority,
         "status": task.status,
         "parent_id": task.parent_id,
-        "context": task.context,
-        "acceptance_criteria": task.acceptance_criteria,
     }
 
 
@@ -72,12 +119,15 @@ def task_from_db_row(row: Any) -> TaskDefinition:
         id=row["id"],
         title=row["title"],
         goal=row["goal"],
-        assignee=row["assignee"],
+        description=row["description"],
+        acceptance_criteria=row["acceptance_criteria"],
+        context=row["context"],
+        source=row["source"],
+        target=row["target"],
+        requires_human_review=bool(row["requires_human_review"]),
         priority=row["priority"],
         status=row["status"],
         parent_id=row["parent_id"],
-        context=row["context"],
-        acceptance_criteria=row["acceptance_criteria"],
         created_at=row["created_at"],
         updated_at=row["updated_at"],
     )
