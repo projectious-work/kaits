@@ -36,6 +36,21 @@ class SkillTreeState(rx.State):
         return self._skill_nodes
 
     @rx.var
+    def core_nodes(self) -> list[dict[str, str]]:
+        """Skill nodes in the 'core' category."""
+        return [n for n in self._skill_nodes if n.get("category") == "core"]
+
+    @rx.var
+    def advanced_nodes(self) -> list[dict[str, str]]:
+        """Skill nodes in the 'advanced' category."""
+        return [n for n in self._skill_nodes if n.get("category") == "advanced"]
+
+    @rx.var
+    def specialization_nodes(self) -> list[dict[str, str]]:
+        """Skill nodes in the 'specialization' category."""
+        return [n for n in self._skill_nodes if n.get("category") == "specialization"]
+
+    @rx.var
     def has_agent_selected(self) -> bool:
         """True when an agent is selected."""
         return self.selected_agent_name != ""

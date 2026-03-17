@@ -31,8 +31,8 @@ def _status_icon(status: rx.Var[str]) -> rx.Component:
     """Render the status indicator icon for a skill node."""
     return rx.match(
         status,
-        ("acquired", rx.icon("check-circle", size=14, color="var(--green-9)")),
-        ("available", rx.icon("unlock", size=14, color="var(--blue-9)")),
+        ("acquired", rx.icon("circle-check", size=14, color="var(--green-9)")),
+        ("available", rx.icon("lock-open", size=14, color="var(--blue-9)")),
         rx.icon("lock", size=14, color="var(--gray-8)"),
     )
 
@@ -125,23 +125,19 @@ def _category_section(category_label: str, nodes: list[dict[str, str]]) -> rx.Co
 
 def _skill_grid() -> rx.Component:
     """Render all skill nodes grouped by category."""
-    # Split nodes by category using rx.foreach for reactive rendering.
-    # Since Reflex doesn't support reactive group_by, we filter three times.
-    core_nodes = SkillTreeState.skill_nodes.filter(lambda n: n["category"] == "core")  # type: ignore[attr-defined]
-    advanced_nodes = SkillTreeState.skill_nodes.filter(lambda n: n["category"] == "advanced")  # type: ignore[attr-defined]
-    spec_nodes = SkillTreeState.skill_nodes.filter(lambda n: n["category"] == "specialization")  # type: ignore[attr-defined]
+    # Use pre-filtered computed vars from state (Reflex Vars don't support .filter())
     return rx.flex(
         rx.cond(
-            core_nodes.length() > 0,
-            _category_section("Core", core_nodes),
+            SkillTreeState.core_nodes.length() > 0,
+            _category_section("Core", SkillTreeState.core_nodes),
         ),
         rx.cond(
-            advanced_nodes.length() > 0,
-            _category_section("Advanced", advanced_nodes),
+            SkillTreeState.advanced_nodes.length() > 0,
+            _category_section("Advanced", SkillTreeState.advanced_nodes),
         ),
         rx.cond(
-            spec_nodes.length() > 0,
-            _category_section("Specialization", spec_nodes),
+            SkillTreeState.specialization_nodes.length() > 0,
+            _category_section("Specialization", SkillTreeState.specialization_nodes),
         ),
         direction="column",
         spacing="6",
@@ -153,13 +149,13 @@ def _legend() -> rx.Component:
     """Status legend for the skill tree page."""
     return rx.flex(
         rx.flex(
-            rx.icon("check-circle", size=12, color="var(--green-9)"),
+            rx.icon("circle-check", size=12, color="var(--green-9)"),
             rx.text("Acquired", size="1", color_scheme="gray"),
             spacing="1",
             align="center",
         ),
         rx.flex(
-            rx.icon("unlock", size=12, color="var(--blue-9)"),
+            rx.icon("lock-open", size=12, color="var(--blue-9)"),
             rx.text("Available", size="1", color_scheme="gray"),
             spacing="1",
             align="center",
