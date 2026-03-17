@@ -64,6 +64,8 @@ Single source of truth for all tasks across all projects at projectious.work. Ea
 | BACK-056 | kaits: Company profile module — org name, mission, department config, injected into agent system prompts for organizational context (Phase 3, BACK-027 design) | Todo | Developer | PROJ-001 | Low | 2026-03-17 |
 | BACK-057 | kaits: Research spike — process definition library structure, SAFe/IPMA/PMP frameworks, artifact types, stable section IDs for precise reference pointers (informs BACK-053 process docs) | Todo | Researcher | PROJ-001 | High | 2026-03-17 |
 | BACK-058 | kaits: Update dev-box to latest release | Todo | Developer | PROJ-001 | Low | 2026-03-17 |
+| BACK-059 | kaits: Research spike — company simulation UI/UX, economy game interfaces, real-time dashboards, agent orchestration UIs. Inform dashboard redesign | Todo | Researcher | PROJ-001 | High | 2026-03-17 |
+| BACK-060 | kaits: Dashboard redesign — living company overview with real-time KPIs, agent activity, task flow visualization, process maps. Replace dialog-driven UI with dashboard-first design | Todo | Developer | PROJ-001 | High | 2026-03-17 |
 
 ## Notes
 
