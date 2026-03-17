@@ -87,6 +87,7 @@ CREATE TABLE IF NOT EXISTS tasks (
     status                TEXT    NOT NULL DEFAULT 'draft'
                                   CHECK(status IN ('draft', 'ready', 'assigned', 'in_review',
                                                    'executing', 'paused', 'completed', 'failed')),
+    triggers              TEXT    NOT NULL DEFAULT '',
     parent_id             INTEGER REFERENCES tasks(id),
     created_at            TEXT    NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
     updated_at            TEXT    NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))
@@ -126,6 +127,16 @@ def _migrate_agents_add_class(conn: sqlite3.Connection) -> None:
     if "agent_class" in columns or not columns:
         return  # Already has it, or table doesn't exist yet (fresh DB)
     conn.execute("ALTER TABLE agents ADD COLUMN agent_class TEXT NOT NULL DEFAULT 'automation'")
+    conn.commit()
+
+
+def _migrate_tasks_add_triggers(conn: sqlite3.Connection) -> None:
+    """Add triggers column to tasks table if missing (BACK-053)."""
+    cursor = conn.execute("PRAGMA table_info(tasks)")
+    columns = {row[1] for row in cursor.fetchall()}
+    if "triggers" in columns or not columns:
+        return  # Already has it, or table doesn't exist yet (fresh DB)
+    conn.execute("ALTER TABLE tasks ADD COLUMN triggers TEXT NOT NULL DEFAULT ''")
     conn.commit()
 
 
@@ -197,6 +208,7 @@ def init_db(db_path: str = "kaits.db") -> None:
     with _connect(db_path) as conn:
         _migrate_agents_add_class(conn)
         _migrate_tasks_v2(conn)
+        _migrate_tasks_add_triggers(conn)
         conn.executescript(_SCHEMA)
     init_event_log(db_path)
     init_sync_state(db_path)
@@ -325,10 +337,10 @@ def save_task(task: TaskDefinition, db_path: str = "kaits.db") -> int:
         cursor = conn.execute(
             """INSERT INTO tasks (title, goal, description, acceptance_criteria, context,
                                   source, target, requires_human_review,
-                                  priority, status, parent_id)
+                                  priority, status, triggers, parent_id)
                VALUES (:title, :goal, :description, :acceptance_criteria, :context,
                        :source, :target, :requires_human_review,
-                       :priority, :status, :parent_id)""",
+                       :priority, :status, :triggers, :parent_id)""",
             row,
         )
         conn.commit()
@@ -352,6 +364,7 @@ def update_task(task_id: int, updates: dict[str, Any], db_path: str = "kaits.db"
         "requires_human_review",
         "priority",
         "status",
+        "triggers",
         "parent_id",
     }
     filtered = {k: v for k, v in updates.items() if k in allowed}

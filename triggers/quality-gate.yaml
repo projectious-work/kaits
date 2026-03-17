@@ -1,0 +1,10 @@
+name: "/quality-gate"
+description: "Standard quality checks before merge or completion"
+keywords:
+  - merge
+  - complete
+  - finish
+  - done
+  - ship
+process_ref: "context/processes/quality-gate.md"
+enabled: true

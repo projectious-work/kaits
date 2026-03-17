@@ -1,0 +1,10 @@
+name: "/release"
+description: "Full release cycle with mandatory quality gates"
+keywords:
+  - release
+  - ship
+  - tag
+  - version
+  - bump
+process_ref: "context/processes/release.md"
+enabled: true

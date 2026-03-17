@@ -75,4 +75,11 @@ def build_system_prompt(agent: AgentDefinition) -> str:
     autonomy_instruction = _AUTONOMY_INSTRUCTIONS.get(agent.autonomy, _AUTONOMY_INSTRUCTIONS["supervised"])
     parts.append(autonomy_instruction)
 
+    # Append trigger catalog if any triggers are registered
+    from kaits.hooks import build_trigger_catalog
+
+    catalog = build_trigger_catalog()
+    if catalog:
+        parts.append(f"\n\n{catalog}")
+
     return "".join(parts)

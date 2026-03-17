@@ -63,6 +63,9 @@ class TaskDefinition:
     priority: str = "medium"
     status: str = "draft"
 
+    # Trigger hooks (BACK-053) — comma-separated trigger names, e.g. "/release,/quality-gate"
+    triggers: str = ""
+
     # Hierarchy (BACK-022)
     parent_id: int | None = None
 
@@ -109,25 +112,28 @@ def task_to_db_row(task: TaskDefinition) -> dict[str, Any]:
         "requires_human_review": 1 if task.requires_human_review else 0,
         "priority": task.priority,
         "status": task.status,
+        "triggers": task.triggers,
         "parent_id": task.parent_id,
     }
 
 
 def task_from_db_row(row: Any) -> TaskDefinition:
     """Construct a TaskDefinition from a sqlite3.Row."""
+    row_dict = dict(row)
     return TaskDefinition(
-        id=row["id"],
-        title=row["title"],
-        goal=row["goal"],
-        description=row["description"],
-        acceptance_criteria=row["acceptance_criteria"],
-        context=row["context"],
-        source=row["source"],
-        target=row["target"],
-        requires_human_review=bool(row["requires_human_review"]),
-        priority=row["priority"],
-        status=row["status"],
-        parent_id=row["parent_id"],
-        created_at=row["created_at"],
-        updated_at=row["updated_at"],
+        id=row_dict["id"],
+        title=row_dict["title"],
+        goal=row_dict["goal"],
+        description=row_dict["description"],
+        acceptance_criteria=row_dict["acceptance_criteria"],
+        context=row_dict["context"],
+        source=row_dict["source"],
+        target=row_dict["target"],
+        requires_human_review=bool(row_dict["requires_human_review"]),
+        priority=row_dict["priority"],
+        status=row_dict["status"],
+        triggers=row_dict.get("triggers", ""),
+        parent_id=row_dict["parent_id"],
+        created_at=row_dict["created_at"],
+        updated_at=row_dict["updated_at"],
     )

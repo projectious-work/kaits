@@ -46,6 +46,10 @@ def _task_row(task: dict[str, str]) -> rx.Component:
                     task["requires_human_review"] == "yes",
                     rx.badge(rx.icon("eye", size=10), "review", color_scheme="purple", variant="outline"),
                 ),
+                rx.cond(
+                    task["triggers"] != "",
+                    rx.badge(rx.icon("zap", size=10), task["triggers"], color_scheme="amber", variant="outline"),
+                ),
                 spacing="2",
                 align="center",
                 wrap="wrap",
@@ -408,6 +412,17 @@ def _create_dialog() -> rx.Component:
                         ),
                         spacing="2",
                         align="center",
+                    ),
+                    direction="column",
+                    spacing="1",
+                ),
+                rx.flex(
+                    rx.text("Triggers", size="2", weight="medium"),
+                    rx.input(
+                        value=TaskState.new_triggers,
+                        placeholder="Comma-separated, e.g. /release, /quality-gate",
+                        on_change=TaskState.set_new_triggers,
+                        size="3",
                     ),
                     direction="column",
                     spacing="1",

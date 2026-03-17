@@ -60,6 +60,7 @@ class TestTaskUiDict:
             "requires_human_review",
             "priority",
             "status",
+            "triggers",
             "parent_id",
             "created_at",
         }

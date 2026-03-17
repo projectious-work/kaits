@@ -20,6 +20,7 @@ from kaits.event_log import (
     append_event,
     replay_task_events,
 )
+from kaits.hooks import activate_trigger
 from kaits.state.notifications import NotificationState
 from kaits.tasks import TaskDefinition, validate_task_data
 
@@ -40,6 +41,7 @@ def _task_ui_dict(task: TaskDefinition) -> dict[str, str]:
         "requires_human_review": "yes" if task.requires_human_review else "no",
         "priority": task.priority,
         "status": task.status,
+        "triggers": task.triggers,
         "parent_id": str(task.parent_id or ""),
         "created_at": task.created_at[:10] if task.created_at else "",
     }
@@ -85,6 +87,7 @@ class TaskState(rx.State):
     new_target: str = ""
     new_priority: str = "medium"
     new_requires_review: bool = False
+    new_triggers: str = ""
     create_errors: list[str] = []
 
     # DB path
@@ -182,6 +185,9 @@ class TaskState(rx.State):
             return
         self.new_requires_review = value
 
+    def set_new_triggers(self, value: str) -> None:
+        self.new_triggers = value
+
     def set_status_filter(self, value: str) -> None:
         self.status_filter = value
         self.review_filter = False
@@ -203,6 +209,7 @@ class TaskState(rx.State):
         self.new_target = ""
         self.new_priority = "medium"
         self.new_requires_review = False
+        self.new_triggers = ""
         self.create_errors = []
 
     def close_create(self) -> None:
@@ -255,6 +262,7 @@ class TaskState(rx.State):
             requires_human_review=requires_review,
             priority=self.new_priority,
             status="assigned" if target else "draft",
+            triggers=self.new_triggers.strip(),
         )
 
         try:
@@ -307,6 +315,20 @@ class TaskState(rx.State):
             logger.exception("Failed to log task update event")
 
         self._tasks = await asyncio.to_thread(load_all_tasks, self._db_path)
+
+        # Fire triggers when transitioning to executing
+        if new_status == "executing":
+            for t in self._tasks:
+                if str(t.id) == str(task_id) and t.triggers:
+                    for trigger_name in t.triggers.split(","):
+                        trigger_name = trigger_name.strip()
+                        if trigger_name:
+                            try:
+                                await asyncio.to_thread(
+                                    activate_trigger, trigger_name, "task-assigned", task_id, "", self._db_path
+                                )
+                            except Exception:
+                                logger.exception("Failed to activate trigger %s", trigger_name)
 
         # Refresh detail panel events if this task is selected
         if self.selected_task_id == str(task_id):
