@@ -23,6 +23,7 @@ from kaits.event_log import (
     EVENT_HEARTBEAT_TICK,
     append_event,
 )
+from kaits.standing_tasks import StandingTaskRegistry, execute_standing_tasks
 
 logger = logging.getLogger(__name__)
 
@@ -76,23 +77,26 @@ async def execute_tick(
     state: HeartbeatState,
     evaluate_fn: Any | None = None,
     db_path: str = "kaits.db",
+    standing_registry: StandingTaskRegistry | None = None,
 ) -> str:
     """Execute a single heartbeat tick for an agent.
 
     The tick:
     1. Logs a heartbeat_tick event
     2. Calls the evaluate function (if provided) to check if action is needed
-    3. If no action needed, logs heartbeat_ok and returns "ok"
-    4. If action needed, returns the evaluation result
+    3. Executes any due standing tasks (if a registry is provided)
+    4. If no action needed and no standing tasks ran, logs heartbeat_ok and returns "ok"
+    5. If action needed or standing tasks ran, returns a result string
 
     Args:
         state: The agent's heartbeat runtime state.
         evaluate_fn: Optional async callable(agent_name, db_path) -> str | None.
             Returns None if no action needed, or a string describing the action taken.
         db_path: Database path for event logging.
+        standing_registry: Optional registry of standing tasks to check on each tick.
 
     Returns:
-        "ok" if no action was needed, or the evaluation result string.
+        "ok" if no action was needed, or a result string describing what ran.
     """
     config = state.config
     now = datetime.now(UTC)
@@ -138,7 +142,19 @@ async def execute_tick(
             logger.exception("Agent %s: evaluation failed on tick %d", config.agent_name, state.tick_count)
             result = "error"
 
-    if result is None:
+    # Execute due standing tasks (independent of evaluate_fn result)
+    standing_results: list[str] = []
+    if standing_registry is not None:
+        try:
+            standing_results = await execute_standing_tasks(config.agent_name, standing_registry, db_path)
+        except Exception:
+            logger.exception(
+                "Agent %s: standing task execution failed on tick %d",
+                config.agent_name,
+                state.tick_count,
+            )
+
+    if result is None and not standing_results:
         # HEARTBEAT_OK — nothing to do (silently logged, not surfaced to user)
         append_event(
             EVENT_HEARTBEAT_OK,
@@ -149,6 +165,12 @@ async def execute_tick(
         )
         state.ok_count += 1
         return "ok"
+
+    if result is None and standing_results:
+        return "standing:" + "; ".join(standing_results)
+
+    if standing_results:
+        return f"{result}; standing:" + "; ".join(standing_results)
 
     return result
 
@@ -170,8 +192,13 @@ class HeartbeatScheduler:
         await scheduler.stop()
     """
 
-    def __init__(self, db_path: str = "kaits.db") -> None:
+    def __init__(
+        self,
+        db_path: str = "kaits.db",
+        standing_registry: StandingTaskRegistry | None = None,
+    ) -> None:
         self._db_path = db_path
+        self._standing_registry = standing_registry
         self._states: dict[str, HeartbeatState] = {}
         self._tasks: dict[str, asyncio.Task[None]] = {}
         self._evaluate_fns: dict[str, Any] = {}
@@ -241,7 +268,12 @@ class HeartbeatScheduler:
 
         try:
             while state._running:
-                result = await execute_tick(state, evaluate_fn, self._db_path)
+                result = await execute_tick(
+                    state,
+                    evaluate_fn,
+                    self._db_path,
+                    standing_registry=self._standing_registry,
+                )
 
                 if result == "expired":
                     break
