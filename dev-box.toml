@@ -11,7 +11,8 @@ process = "product"
 name = "kaits-dev"
 hostname = "kaits-dev"
 ports = []
-extra_packages = []
+extra_packages = ["unzip"]
+postCreateCommand = "uv sync && uv run reflex init"
 environment = {}
 
 [context]
