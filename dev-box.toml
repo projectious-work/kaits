@@ -3,7 +3,7 @@
 # To regenerate: dev-box generate
 
 [dev-box]
-version = "0.2.3"
+version = "0.3.4"
 image = "python"
 process = "product"
 
@@ -11,7 +11,7 @@ process = "product"
 name = "kaits-dev"
 hostname = "kaits-dev"
 ports = []
-extra_packages = ["unzip"]
+extra_packages = []
 postCreateCommand = "uv sync && uv run reflex init"
 environment = {}
 
