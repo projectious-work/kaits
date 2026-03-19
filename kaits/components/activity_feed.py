@@ -30,6 +30,13 @@ def _feed_row(event: dict) -> rx.Component:
         spacing="2",
         align="center",
         padding_y="2px",
+        padding_x="4px",
+        border_radius="var(--radius-1)",
+        style={
+            "cursor": "pointer",
+            "&:hover": {"bg": "var(--gray-3)"},
+            "transition": "background 0.15s",
+        },
     )
 
 

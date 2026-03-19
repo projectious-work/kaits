@@ -37,7 +37,22 @@ def _pipeline_card(task: dict) -> rx.Component:
             spacing="1",
         ),
         size="1",
-        style={"cursor": "pointer"},
+        style={
+            "cursor": "pointer",
+            "&:hover": {"boxShadow": "0 2px 8px var(--gray-5)", "transform": "translateY(-1px)"},
+            "transition": "box-shadow 0.2s, transform 0.2s",
+        },
+    )
+
+
+def _flow_chevron() -> rx.Component:
+    """Chevron arrow between pipeline columns indicating flow direction."""
+    return rx.flex(
+        rx.icon("chevron-right", size=16, color="var(--gray-8)"),
+        align="center",
+        justify="center",
+        min_width="20px",
+        opacity="0.6",
     )
 
 
@@ -71,7 +86,8 @@ def _pipeline_column(
         spacing="1",
         min_width="180px",
         flex="1",
-        border="1px solid var(--gray-5)",
+        # Dashed border for pipeline columns (distinct from solid KPI cards)
+        border="1px dashed var(--gray-6)",
         border_radius="var(--radius-3)",
         bg="var(--gray-2)",
         height="100%",
@@ -83,11 +99,16 @@ def task_flow_view() -> rx.Component:
     counts = DashboardState.pipeline_counts
     return rx.flex(
         _pipeline_column("Draft", "gray", DashboardState.pipeline_draft, counts["draft"]),
+        _flow_chevron(),
         _pipeline_column("Ready", "blue", DashboardState.pipeline_active, counts["active"]),
+        _flow_chevron(),
         _pipeline_column("Executing", "blue", DashboardState.pipeline_executing, counts["executing"], highlight=True),
+        _flow_chevron(),
         _pipeline_column("Review", "purple", DashboardState.pipeline_review, counts["review"]),
+        _flow_chevron(),
         _pipeline_column("Done", "green", DashboardState.pipeline_done, counts["done"]),
-        spacing="2",
+        spacing="1",
+        align="stretch",
         height="100%",
         overflow_x="auto",
     )
