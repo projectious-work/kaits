@@ -6,7 +6,7 @@ office viewport, Reflex Python components for overlay panels.
 
 import reflex as rx
 
-from kaits_pixi.components.office_viewport import office_viewport
+from kaits_pixi.components.office_viewport import office_viewport  # noqa: F401
 
 
 # ---------------------------------------------------------------------------
@@ -210,10 +210,7 @@ def index() -> rx.Component:
     return rx.box(
         # PixiJS viewport (full screen, z-index 0)
         rx.box(
-            office_viewport(
-                agents=AppState.agents,
-                rooms=AppState.rooms,
-            ),
+            office_viewport(),
             position="absolute",
             inset="0",
             z_index="0",
