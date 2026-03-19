@@ -62,6 +62,10 @@ EVENT_BUDGET_ALERT = "budget_alert"
 # Process templates (BACK-055)
 EVENT_TEMPLATE_APPLIED = "template_applied"
 
+# Feedback (BACK-064)
+EVENT_FEEDBACK_POSITIVE = "feedback_positive"
+EVENT_FEEDBACK_NEGATIVE = "feedback_negative"
+
 # System
 EVENT_SYSTEM = "system"
 
@@ -97,6 +101,8 @@ ALL_EVENT_TYPES = (
     EVENT_TRIGGER_FAILED,
     EVENT_BUDGET_ALERT,
     EVENT_TEMPLATE_APPLIED,
+    EVENT_FEEDBACK_POSITIVE,
+    EVENT_FEEDBACK_NEGATIVE,
 )
 
 

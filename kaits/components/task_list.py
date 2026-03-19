@@ -202,6 +202,39 @@ def _detail_panel() -> rx.Component:
                 spacing="2",
                 align="center",
             ),
+            # Feedback (BACK-064) — shown for completed/failed tasks
+            rx.cond(
+                (task.get("status", "") == "completed") | (task.get("status", "") == "failed"),
+                rx.flex(
+                    rx.separator(),
+                    rx.flex(
+                        rx.text("How did this go?", size="2", weight="medium"),
+                        rx.flex(
+                            rx.button(
+                                rx.icon("thumbs-up", size=14),
+                                "Good",
+                                variant="soft",
+                                color_scheme="green",
+                                size="1",
+                                on_click=TaskState.submit_feedback([task.get("id", "0"), "positive"]),
+                            ),
+                            rx.button(
+                                rx.icon("thumbs-down", size=14),
+                                "Needs work",
+                                variant="soft",
+                                color_scheme="red",
+                                size="1",
+                                on_click=TaskState.submit_feedback([task.get("id", "0"), "negative"]),
+                            ),
+                            spacing="2",
+                        ),
+                        direction="column",
+                        spacing="1",
+                    ),
+                    direction="column",
+                    spacing="2",
+                ),
+            ),
             rx.separator(),
             # Event timeline
             rx.flex(

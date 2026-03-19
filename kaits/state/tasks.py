@@ -16,6 +16,8 @@ from kaits.db import (
     update_task,
 )
 from kaits.event_log import (
+    EVENT_FEEDBACK_NEGATIVE,
+    EVENT_FEEDBACK_POSITIVE,
     EVENT_TASK_CREATED,
     EVENT_TASK_UPDATED,
     EVENT_TEMPLATE_APPLIED,
@@ -420,3 +422,53 @@ class TaskState(rx.State):
             except sqlite3.DatabaseError:
                 pass
         yield NotificationState.refresh()
+
+    async def submit_feedback(self, feedback_data: list[str]) -> None:
+        """Submit thumbs-up/down feedback for a task. Receives [task_id, 'positive'|'negative'].
+
+        Positive feedback: logs EVENT_FEEDBACK_POSITIVE and awards quality_bonus XP.
+        Negative feedback: logs EVENT_FEEDBACK_NEGATIVE (learning event, no XP penalty).
+        """
+        task_id = int(feedback_data[0])
+        feedback_type = feedback_data[1]
+
+        task = None
+        for t in self._tasks:
+            if t.id == task_id:
+                task = t
+                break
+        if task is None:
+            return
+
+        event_type = EVENT_FEEDBACK_POSITIVE if feedback_type == "positive" else EVENT_FEEDBACK_NEGATIVE
+        try:
+            await asyncio.to_thread(
+                append_event, event_type, "human",
+                {"task_title": task.title, "feedback": feedback_type, "target": task.target},
+                task_id, task.target, self._db_path,
+            )
+        except sqlite3.DatabaseError:
+            logger.exception("Failed to log feedback event")
+            return
+
+        # Award XP bonus for positive feedback
+        if feedback_type == "positive" and task.target:
+            try:
+                from kaits.db import load_agent_by_name, save_agent
+                from kaits.progression import award_xp, xp_for_action
+
+                agent = await asyncio.to_thread(load_agent_by_name, task.target, self._db_path)
+                if agent is not None:
+                    xp_amount = xp_for_action("quality_bonus")
+                    award_xp(agent, xp_amount)
+                    await asyncio.to_thread(save_agent, agent, self._db_path)
+            except Exception:
+                logger.exception("Failed to award XP for feedback")
+
+        # Refresh event timeline if this task is selected
+        if self.selected_task_id == str(task_id):
+            try:
+                events = await asyncio.to_thread(replay_task_events, task_id, self._db_path)
+                self.selected_task_events = [_event_ui_dict(e) for e in events]
+            except sqlite3.DatabaseError:
+                pass
