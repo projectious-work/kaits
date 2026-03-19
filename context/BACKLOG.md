@@ -71,7 +71,8 @@ Single source of truth for all tasks across all projects at projectious.work. Ea
 | BACK-063 | kaits: Tool-use trace in chat — show agent tool calls (bash, editor, search) inline during streaming. Collapsible trace area below responses. Wireframe review finding §3 (CrewAI/LangGraph pattern) | Todo | Developer | PROJ-001 | Medium | 2026-03-19 |
 | BACK-064 | kaits: Feedback thumbs — inline thumbs-up/down on completed tasks and agent responses. Ties into XP system (thumbs up = +25% bonus, thumbs down = learning event). Wireframe review + agent-feedback-xp-research | Todo | Developer | PROJ-001 | Medium | 2026-03-19 |
 | BACK-065 | kaits: Trigger run history — show last 3-5 runs per trigger with pass/fail, timestamp, duration. Expandable section on trigger cards. Wireframe review finding §4 | Todo | Developer | PROJ-001 | Low | 2026-03-19 |
-| BACK-066 | kaits: Settings page — configuration UI for company profile, model defaults, token prices, budget caps, API keys, logging. Wireframe: settings-wireframe.excalidraw | Todo | Developer | PROJ-001 | Medium | 2026-03-19 |
+| BACK-066 | kaits: Settings page — configuration UI for company profile, model defaults, token prices, budget caps, API keys, logging. Wireframe: settings-wireframe.excalidraw | Done | Developer | PROJ-001 | Medium | 2026-03-19 |
+| BACK-067 | kaits: Documentation review — comprehensive update of README.md, MkDocs pages, and context/ files to reflect all session 2-3 features (dashboard, departments, budget, processes, company profile, settings, floor plan) | Todo | Developer | PROJ-001 | High | 2026-03-19 |
 
 ## Notes
 
@@ -132,4 +133,6 @@ Single source of truth for all tasks across all projects at projectious.work. Ea
 - BACK-064 scope: Add thumbs-up/down buttons on completed task cards and agent chat messages. On click: log feedback event to event_log, apply XP multiplier (thumbs up = +25% bonus, thumbs down = no penalty but learning event logged). Inline, non-modal, auto-dismiss. Based on agent-feedback-xp-research.md.
 - BACK-065 scope: Query event_log for past trigger_fired + trigger_completed events per trigger name. Show last 3-5 runs as expandable section on trigger cards with pass/fail badge, timestamp, duration.
 - BACK-066 scope: New /settings page with sections: Company Profile (name, mission, departments), Model Config (default provider/model, token prices), Budget (alert threshold, cap CRUD), Logging (level, file toggle), API Keys (password fields with validation), System Info (read-only stats). Wireframe at docs/assets/diagrams/settings-wireframe.excalidraw.
-- Priority order (updated 2026-03-19): BACK-066 (settings page) → BACK-064 (feedback thumbs) → BACK-062 (KPI sparklines) → BACK-063 (tool-use trace) → BACK-065 (trigger history) → BACK-049 (Telegram).
+- BACK-066 completed 2026-03-19 — SettingsState with 6 independent save handlers, settings_page_content with 6 card sections, get_system_counts DB helper, /settings route, Settings nav link. 15 new tests.
+- BACK-067 scope: Comprehensive documentation review and update. README.md needs features list update (dashboard, departments, budget, processes, company profile, settings). MkDocs pages need new/updated sections for all session 2-3 features. Context files (DECISIONS.md, RESEARCH.md) need session 3 entries. Architecture docs need floor plan, budget, and process template documentation.
+- Priority order (updated 2026-03-19): BACK-067 (docs review) → BACK-064 (feedback thumbs) → BACK-062 (KPI sparklines) → BACK-063 (tool-use trace) → BACK-065 (trigger history) → BACK-049 (Telegram).
