@@ -16,7 +16,7 @@ import yaml
 
 logger = logging.getLogger(__name__)
 
-_DEFAULT_CONFIG_PATH = Path(__file__).parent.parent / "company.yaml"
+DEFAULT_CONFIG_PATH = Path(__file__).parent.parent / "company.yaml"
 
 
 @dataclass
@@ -101,7 +101,7 @@ def set_company_profile(profile: CompanyProfile) -> None:
 
 def load_company_profile(config_path: Path | None = None) -> CompanyProfile:
     """Load company profile from YAML. Returns empty profile if file not found."""
-    path = config_path or _DEFAULT_CONFIG_PATH
+    path = config_path or DEFAULT_CONFIG_PATH
     if not path.exists():
         return _profile
     try:

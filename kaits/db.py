@@ -573,3 +573,16 @@ def delete_project(project_id: int, db_path: str = "kaits.db") -> bool:
         cursor = conn.execute("DELETE FROM projects WHERE id = ?", (project_id,))
         conn.commit()
         return cursor.rowcount > 0
+
+
+def get_system_counts(db_path: str = "kaits.db") -> dict[str, int]:
+    """Get row counts for all major tables. Used by the settings page."""
+    with _connect(db_path) as conn:
+        counts: dict[str, int] = {}
+        for table in ("agents", "tasks", "event_log", "projects"):
+            try:
+                row = conn.execute(f"SELECT COUNT(*) as c FROM {table}").fetchone()  # noqa: S608
+                counts[table] = int(row["c"])
+            except Exception:
+                counts[table] = 0
+        return counts
