@@ -1,0 +1,73 @@
+"""KPI metric cards — row of summary statistics for the dashboard header (BACK-060)."""
+
+import reflex as rx
+
+from kaits.state.dashboard import DashboardState
+
+
+def _kpi_card(label: str, value: rx.Var, icon_name: str, color: str) -> rx.Component:
+    """Single KPI metric card."""
+    return rx.card(
+        rx.flex(
+            rx.flex(
+                rx.icon(icon_name, size=16, color=f"var(--{color}-9)"),
+                rx.text(label, size="1", color="var(--gray-11)"),
+                spacing="1",
+                align="center",
+            ),
+            rx.text(value, size="5", weight="bold", color=f"var(--{color}-11)"),
+            direction="column",
+            spacing="1",
+            align="center",
+            padding="8px",
+        ),
+        size="1",
+        style={"minWidth": "120px", "textAlign": "center"},
+    )
+
+
+def kpi_row() -> rx.Component:
+    """Row of 5 KPI cards reading from DashboardState."""
+    return rx.flex(
+        _kpi_card("Agents", DashboardState.kpi_agent_count, "users", "blue"),
+        _kpi_card("Active Tasks", DashboardState.kpi_active_tasks, "activity", "blue"),
+        _kpi_card("Done Today", DashboardState.kpi_done_today, "check-circle", "green"),
+        _kpi_card(
+            "Needs Review",
+            DashboardState.kpi_needs_review,
+            "alert-circle",
+            "orange",
+        ),
+        rx.card(
+            rx.flex(
+                rx.flex(
+                    rx.icon("heart-pulse", size=16, color=rx.cond(
+                        DashboardState.kpi_health == "good",
+                        "var(--green-9)",
+                        rx.cond(
+                            DashboardState.kpi_health == "warn",
+                            "var(--orange-9)",
+                            "var(--red-9)",
+                        ),
+                    )),
+                    rx.text("Health", size="1", color="var(--gray-11)"),
+                    spacing="1",
+                    align="center",
+                ),
+                rx.badge(
+                    DashboardState.kpi_health_label,
+                    color_scheme=DashboardState.kpi_health_color,
+                    size="2",
+                ),
+                direction="column",
+                spacing="1",
+                align="center",
+                padding="8px",
+            ),
+            size="1",
+            style={"minWidth": "120px", "textAlign": "center"},
+        ),
+        spacing="3",
+        justify="center",
+        wrap="wrap",
+    )

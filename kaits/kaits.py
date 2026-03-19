@@ -1,27 +1,37 @@
-"""kaits — main app entry point."""
+"""kaits — main app entry point (BACK-060: dashboard-first redesign)."""
 
 import reflex as rx
 
+from kaits.components.activity_feed import activity_feed_panel
 from kaits.components.agent_card import agent_card
 from kaits.components.chat import chat_panel
 from kaits.components.creator import character_creator_dialog
+from kaits.components.heartbeat_panel import heartbeat_panel
+from kaits.components.kpi_cards import kpi_row
 from kaits.components.notifications import attention_badge
+from kaits.components.office_floorplan import office_floorplan_view
 from kaits.components.project_list import project_overview
 from kaits.components.skill_tree import skill_tree_page_content
+from kaits.components.status_bar import status_bar
 from kaits.components.sync_panel import sync_panel
+from kaits.components.task_flow import task_flow_view
 from kaits.components.task_list import task_overview
 from kaits.config import setup_logging
 from kaits.state.chat import ChatState
 from kaits.state.creator import CreatorState
+from kaits.state.dashboard import DashboardState
 from kaits.state.notifications import NotificationState
 from kaits.state.projects import ProjectState
 from kaits.state.skill_tree import SkillTreeState
 from kaits.state.sync import SyncState
 from kaits.state.tasks import TaskState
 
-# Initialize structured logging early. Called after imports so all loggers
-# created at module level (via getLogger(__name__)) pick up the config.
 setup_logging()
+
+
+# ---------------------------------------------------------------------------
+# Shared layout helpers
+# ---------------------------------------------------------------------------
 
 
 def _party_status_bar() -> rx.Component:
@@ -55,8 +65,31 @@ def _party_status_bar() -> rx.Component:
     )
 
 
-def sidebar() -> rx.Component:
-    """Left sidebar with party stats, agent cards, and new-agent button."""
+def _nav_link(label: str, icon_name: str, href: str, current: str, badge: rx.Component | None = None) -> rx.Component:
+    """A single navigation link, highlighted if it matches current route."""
+    is_active = label.lower() == current.lower()
+    children = [
+        rx.icon(icon_name, size=14),
+        rx.text(label, size="1", weight="bold" if is_active else "regular"),
+    ]
+    if badge is not None:
+        children.append(badge)
+    return rx.link(
+        rx.flex(
+            *children,
+            spacing="1",
+            align="center",
+            padding="4px 8px",
+            border_radius="var(--radius-2)",
+            bg="var(--accent-3)" if is_active else "transparent",
+        ),
+        href=href,
+        underline="none",
+    )
+
+
+def nav_sidebar(current: str = "dashboard") -> rx.Component:
+    """Left sidebar with nav links, party stats, and agent cards."""
     return rx.flex(
         # Header with collapse toggle
         rx.flex(
@@ -77,44 +110,14 @@ def sidebar() -> rx.Component:
         ),
         # Navigation
         rx.flex(
-            rx.link(
-                rx.flex(rx.icon("message-square", size=14), rx.text("Chat", size="1"), spacing="1", align="center"),
-                href="/",
-                underline="none",
-            ),
-            rx.link(
-                rx.flex(
-                    rx.icon("list-checks", size=14),
-                    rx.text("Tasks", size="1"),
-                    attention_badge(),
-                    spacing="1",
-                    align="center",
-                ),
-                href="/tasks",
-                underline="none",
-            ),
-            rx.link(
-                rx.flex(
-                    rx.icon("git-branch", size=14),
-                    rx.text("Skills", size="1"),
-                    spacing="1",
-                    align="center",
-                ),
-                href="/skills",
-                underline="none",
-            ),
-            rx.link(
-                rx.flex(
-                    rx.icon("folder-kanban", size=14),
-                    rx.text("Projects", size="1"),
-                    spacing="1",
-                    align="center",
-                ),
-                href="/projects",
-                underline="none",
-            ),
-            spacing="4",
-            padding_x="16px",
+            _nav_link("Dashboard", "layout-dashboard", "/", current),
+            _nav_link("Chat", "message-square", "/chat", current),
+            _nav_link("Tasks", "list-checks", "/tasks", current, badge=attention_badge()),
+            _nav_link("Skills", "git-branch", "/skills", current),
+            _nav_link("Projects", "folder-kanban", "/projects", current),
+            spacing="1",
+            direction="column",
+            padding_x="12px",
             padding_y="8px",
             border_bottom="1px solid var(--gray-5)",
         ),
@@ -143,8 +146,8 @@ def sidebar() -> rx.Component:
             width="100%",
         ),
         direction="column",
-        width=rx.cond(ChatState.sidebar_collapsed, "0px", "320px"),
-        min_width=rx.cond(ChatState.sidebar_collapsed, "0px", "320px"),
+        width=rx.cond(ChatState.sidebar_collapsed, "0px", "280px"),
+        min_width=rx.cond(ChatState.sidebar_collapsed, "0px", "280px"),
         height="100vh",
         border_right=rx.cond(ChatState.sidebar_collapsed, "none", "1px solid var(--gray-5)"),
         bg="var(--gray-2)",
@@ -153,28 +156,123 @@ def sidebar() -> rx.Component:
     )
 
 
-def index() -> rx.Component:
-    """Main dashboard page — sidebar + chat panel + creator dialog."""
-    return rx.flex(
-        sidebar(),
+def _expand_sidebar_button() -> rx.Component:
+    """Floating button to re-open collapsed sidebar."""
+    return rx.cond(
+        ChatState.sidebar_collapsed,
         rx.box(
-            # Show expand button when sidebar is collapsed
-            rx.cond(
-                ChatState.sidebar_collapsed,
-                rx.box(
-                    rx.icon_button(
-                        rx.icon("panel-left-open", size=16),
-                        variant="ghost",
-                        size="2",
-                        on_click=ChatState.toggle_sidebar,
-                        aria_label="Open sidebar",
-                    ),
-                    position="absolute",
-                    top="16px",
-                    left="8px",
-                    z_index="10",
-                ),
+            rx.icon_button(
+                rx.icon("panel-left-open", size=16),
+                variant="ghost",
+                size="2",
+                on_click=ChatState.toggle_sidebar,
+                aria_label="Open sidebar",
             ),
+            position="absolute",
+            top="16px",
+            left="8px",
+            z_index="10",
+        ),
+    )
+
+
+# ---------------------------------------------------------------------------
+# Dashboard page (new index — BACK-060)
+# ---------------------------------------------------------------------------
+
+
+def dashboard_page() -> rx.Component:
+    """Main dashboard — KPIs, task flow / office view, activity feed."""
+    return rx.flex(
+        nav_sidebar("dashboard"),
+        rx.flex(
+            _expand_sidebar_button(),
+            # Header with KPIs
+            rx.box(
+                kpi_row(),
+                padding="12px 16px",
+                border_bottom="1px solid var(--gray-5)",
+                width="100%",
+            ),
+            # Main content area (3-column: main + right sidebar)
+            rx.flex(
+                # Center — view toggle + main view + activity feed
+                rx.flex(
+                    # View toggle
+                    rx.flex(
+                        rx.button(
+                            "Task Flow",
+                            variant=rx.cond(DashboardState.view_mode == "task_flow", "solid", "outline"),
+                            size="1",
+                            on_click=DashboardState.set_view_mode("task_flow"),
+                        ),
+                        rx.button(
+                            "Office View",
+                            variant=rx.cond(DashboardState.view_mode == "office_view", "solid", "outline"),
+                            size="1",
+                            on_click=DashboardState.set_view_mode("office_view"),
+                        ),
+                        spacing="2",
+                        padding="8px 16px",
+                    ),
+                    # Main view (toggleable)
+                    rx.box(
+                        rx.cond(
+                            DashboardState.view_mode == "task_flow",
+                            task_flow_view(),
+                            office_floorplan_view(),
+                        ),
+                        padding="0 16px",
+                        flex="1",
+                        overflow="auto",
+                    ),
+                    # Activity feed
+                    rx.box(
+                        activity_feed_panel(),
+                        padding="8px 16px",
+                        max_height="280px",
+                    ),
+                    direction="column",
+                    flex="1",
+                    overflow="hidden",
+                ),
+                # Right sidebar — heartbeat + triggers
+                rx.box(
+                    heartbeat_panel(),
+                    width="220px",
+                    min_width="220px",
+                    padding="12px 8px",
+                    border_left="1px solid var(--gray-5)",
+                    overflow_y="auto",
+                ),
+                flex="1",
+                overflow="hidden",
+            ),
+            # Bottom status bar
+            status_bar(),
+            direction="column",
+            flex="1",
+            height="100vh",
+            position="relative",
+        ),
+        character_creator_dialog(),
+        direction="row",
+        width="100%",
+        height="100vh",
+    )
+
+
+# ---------------------------------------------------------------------------
+# Chat page (moved from /)
+# ---------------------------------------------------------------------------
+
+
+def chat_page() -> rx.Component:
+    """Chat interface — agent conversation with voice controls."""
+    return rx.flex(
+        nav_sidebar("chat"),
+        rx.box(
+            _expand_sidebar_button(),
             chat_panel(),
             flex="1",
             height="100vh",
@@ -187,38 +285,17 @@ def index() -> rx.Component:
     )
 
 
-app = rx.App(
-    theme=rx.theme(appearance="dark", accent_color="blue"),
-    style={
-        "@keyframes pulse": {
-            "0%, 100%": {"opacity": "1", "transform": "scale(1)"},
-            "50%": {"opacity": "0.7", "transform": "scale(1.05)"},
-        },
-    },
-)
+# ---------------------------------------------------------------------------
+# Existing pages (updated sidebar)
+# ---------------------------------------------------------------------------
 
 
 def tasks_page() -> rx.Component:
     """Tasks page — sidebar + task overview."""
     return rx.flex(
-        sidebar(),
+        nav_sidebar("tasks"),
         rx.box(
-            rx.cond(
-                ChatState.sidebar_collapsed,
-                rx.box(
-                    rx.icon_button(
-                        rx.icon("panel-left-open", size=16),
-                        variant="ghost",
-                        size="2",
-                        on_click=ChatState.toggle_sidebar,
-                        aria_label="Open sidebar",
-                    ),
-                    position="absolute",
-                    top="16px",
-                    left="8px",
-                    z_index="10",
-                ),
-            ),
+            _expand_sidebar_button(),
             rx.flex(
                 task_overview(),
                 rx.box(
@@ -245,24 +322,9 @@ def tasks_page() -> rx.Component:
 def skills_page() -> rx.Component:
     """Skills page — sidebar + skill tree visualization (BACK-026)."""
     return rx.flex(
-        sidebar(),
+        nav_sidebar("skills"),
         rx.box(
-            rx.cond(
-                ChatState.sidebar_collapsed,
-                rx.box(
-                    rx.icon_button(
-                        rx.icon("panel-left-open", size=16),
-                        variant="ghost",
-                        size="2",
-                        on_click=ChatState.toggle_sidebar,
-                        aria_label="Open sidebar",
-                    ),
-                    position="absolute",
-                    top="16px",
-                    left="8px",
-                    z_index="10",
-                ),
-            ),
+            _expand_sidebar_button(),
             skill_tree_page_content(),
             flex="1",
             height="100vh",
@@ -274,7 +336,49 @@ def skills_page() -> rx.Component:
     )
 
 
-app.add_page(index, route="/", title="kaits — AI Agent Orchestrator", on_load=ChatState.on_load)
+def projects_page() -> rx.Component:
+    """Projects page — sidebar + project overview (BACK-052)."""
+    return rx.flex(
+        nav_sidebar("projects"),
+        rx.box(
+            _expand_sidebar_button(),
+            project_overview(),
+            flex="1",
+            height="100vh",
+            position="relative",
+        ),
+        direction="row",
+        width="100%",
+        height="100vh",
+    )
+
+
+# ---------------------------------------------------------------------------
+# App and routing
+# ---------------------------------------------------------------------------
+
+app = rx.App(
+    theme=rx.theme(appearance="dark", accent_color="blue"),
+    style={
+        "@keyframes pulse": {
+            "0%, 100%": {"opacity": "1", "transform": "scale(1)"},
+            "50%": {"opacity": "0.7", "transform": "scale(1.05)"},
+        },
+    },
+)
+
+app.add_page(
+    dashboard_page,
+    route="/",
+    title="kaits — Dashboard",
+    on_load=[ChatState.on_load, DashboardState.on_load, NotificationState.refresh],
+)
+app.add_page(
+    chat_page,
+    route="/chat",
+    title="kaits — Chat",
+    on_load=ChatState.on_load,
+)
 app.add_page(
     tasks_page,
     route="/tasks",
@@ -287,40 +391,6 @@ app.add_page(
     title="kaits — Skill Tree",
     on_load=[ChatState.on_load, SkillTreeState.on_load],
 )
-
-
-def projects_page() -> rx.Component:
-    """Projects page — sidebar + project overview (BACK-052)."""
-    return rx.flex(
-        sidebar(),
-        rx.box(
-            rx.cond(
-                ChatState.sidebar_collapsed,
-                rx.box(
-                    rx.icon_button(
-                        rx.icon("panel-left-open", size=16),
-                        variant="ghost",
-                        size="2",
-                        on_click=ChatState.toggle_sidebar,
-                        aria_label="Open sidebar",
-                    ),
-                    position="absolute",
-                    top="16px",
-                    left="8px",
-                    z_index="10",
-                ),
-            ),
-            project_overview(),
-            flex="1",
-            height="100vh",
-            position="relative",
-        ),
-        direction="row",
-        width="100%",
-        height="100vh",
-    )
-
-
 app.add_page(
     projects_page,
     route="/projects",

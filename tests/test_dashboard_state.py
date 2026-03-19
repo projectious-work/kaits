@@ -1,0 +1,356 @@
+"""Tests for DashboardState — KPIs, pipeline, activity feed, floor plan (BACK-060)."""
+
+from __future__ import annotations
+
+from kaits.agents import AgentDefinition
+from kaits.db import init_db, save_agent, save_task
+from kaits.event_log import (
+    EVENT_HEARTBEAT_OK,
+    EVENT_HEARTBEAT_TICK,
+    EVENT_TASK_COMPLETED,
+    EVENT_TASK_CREATED,
+    EVENT_TASK_FAILED,
+    append_event,
+)
+from kaits.state.dashboard import DashboardState, _agent_initials, _agent_room
+from kaits.tasks import TaskDefinition
+
+
+def _make_state(db_path: str = ":memory:") -> DashboardState:
+    state = DashboardState()  # type: ignore[call-arg]
+    state._db_path = db_path
+    return state
+
+
+async def _drain(gen: object) -> None:
+    if hasattr(gen, "__anext__"):
+        async for _ in gen:
+            pass
+    else:
+        await gen
+
+
+def _agent(**kw) -> AgentDefinition:
+    defaults = {"name": "dev-1", "role": "Software Engineer", "goal": "Build"}
+    defaults.update(kw)
+    return AgentDefinition(**defaults)
+
+
+def _task(**kw) -> TaskDefinition:
+    defaults = {"title": "Test", "goal": "G", "source": "human"}
+    defaults.update(kw)
+    return TaskDefinition(**defaults)
+
+
+# ---------------------------------------------------------------------------
+# Helper function tests
+# ---------------------------------------------------------------------------
+
+
+class TestHelpers:
+    def test_agent_initials_two_words(self):
+        assert _agent_initials("dev-agent") == "DA"
+
+    def test_agent_initials_single_word(self):
+        assert _agent_initials("watchdog") == "WA"
+
+    def test_agent_initials_hyphenated(self):
+        assert _agent_initials("qa-lead") == "QL"
+
+    def test_agent_room_developer(self):
+        a = _agent(role="Software Engineer")
+        assert _agent_room(a) == "dev_office"
+
+    def test_agent_room_pm(self):
+        a = _agent(role="Product Manager")
+        assert _agent_room(a) == "pm_room"
+
+    def test_agent_room_qa(self):
+        a = _agent(role="QA Engineer")
+        assert _agent_room(a) == "qa_lab"
+
+    def test_agent_room_researcher(self):
+        a = _agent(role="Research Analyst")
+        assert _agent_room(a) == "library"
+
+    def test_agent_room_watchdog(self):
+        a = _agent(role="Watchdog Process Agent")
+        assert _agent_room(a) == "server"
+
+    def test_agent_room_unknown_fallback(self):
+        a = _agent(role="Mysterious Being")
+        assert _agent_room(a) == "break_room"
+
+
+# ---------------------------------------------------------------------------
+# KPI tests
+# ---------------------------------------------------------------------------
+
+
+class TestKPIs:
+    async def test_agent_count_empty(self, tmp_path):
+        db = str(tmp_path / "test.db")
+        init_db(db)
+        state = _make_state(db)
+        await _drain(state.on_load())
+        assert state.kpi_agent_count == "0"
+
+    async def test_agent_count(self, tmp_path):
+        db = str(tmp_path / "test.db")
+        init_db(db)
+        save_agent(_agent(name="dev-1"), db)
+        save_agent(_agent(name="dev-2"), db)
+        state = _make_state(db)
+        await _drain(state.on_load())
+        assert state.kpi_agent_count == "2"
+
+    async def test_active_tasks(self, tmp_path):
+        db = str(tmp_path / "test.db")
+        init_db(db)
+        save_task(_task(status="executing"), db)
+        save_task(_task(status="assigned"), db)
+        save_task(_task(status="draft"), db)
+        save_task(_task(status="completed"), db)
+        state = _make_state(db)
+        await _drain(state.on_load())
+        assert state.kpi_active_tasks == "2"
+
+    async def test_needs_review(self, tmp_path):
+        db = str(tmp_path / "test.db")
+        init_db(db)
+        save_task(_task(status="executing", requires_human_review=True), db)
+        save_task(_task(status="completed", requires_human_review=True), db)
+        save_task(_task(status="draft", requires_human_review=False), db)
+        state = _make_state(db)
+        await _drain(state.on_load())
+        assert state.kpi_needs_review == "1"
+
+    async def test_health_good_no_tasks(self, tmp_path):
+        db = str(tmp_path / "test.db")
+        init_db(db)
+        state = _make_state(db)
+        await _drain(state.on_load())
+        assert state.kpi_health == "good"
+        assert state.kpi_health_label == "OK"
+        assert state.kpi_health_color == "green"
+
+    async def test_health_good(self, tmp_path):
+        db = str(tmp_path / "test.db")
+        init_db(db)
+        for i in range(10):
+            save_task(_task(title=f"t{i}", status="completed"), db)
+        state = _make_state(db)
+        await _drain(state.on_load())
+        assert state.kpi_health == "good"
+
+    async def test_health_warn(self, tmp_path):
+        db = str(tmp_path / "test.db")
+        init_db(db)
+        for i in range(8):
+            save_task(_task(title=f"ok{i}", status="completed"), db)
+        for i in range(2):
+            save_task(_task(title=f"fail{i}", status="failed"), db)
+        state = _make_state(db)
+        await _drain(state.on_load())
+        assert state.kpi_health == "warn"
+
+    async def test_health_critical(self, tmp_path):
+        db = str(tmp_path / "test.db")
+        init_db(db)
+        for i in range(5):
+            save_task(_task(title=f"ok{i}", status="completed"), db)
+        for i in range(5):
+            save_task(_task(title=f"fail{i}", status="failed"), db)
+        state = _make_state(db)
+        await _drain(state.on_load())
+        assert state.kpi_health == "critical"
+
+
+# ---------------------------------------------------------------------------
+# Pipeline tests
+# ---------------------------------------------------------------------------
+
+
+class TestPipeline:
+    async def test_draft_column(self, tmp_path):
+        db = str(tmp_path / "test.db")
+        init_db(db)
+        save_task(_task(title="Draft1", status="draft"), db)
+        save_task(_task(title="Active1", status="assigned"), db)
+        state = _make_state(db)
+        await _drain(state.on_load())
+        assert len(state.pipeline_draft) == 1
+        assert state.pipeline_draft[0]["title"] == "Draft1"
+
+    async def test_active_column_merges_ready_assigned(self, tmp_path):
+        db = str(tmp_path / "test.db")
+        init_db(db)
+        save_task(_task(title="Ready", status="ready"), db)
+        save_task(_task(title="Assigned", status="assigned"), db)
+        state = _make_state(db)
+        await _drain(state.on_load())
+        assert len(state.pipeline_active) == 2
+
+    async def test_pipeline_max_8(self, tmp_path):
+        db = str(tmp_path / "test.db")
+        init_db(db)
+        for i in range(12):
+            save_task(_task(title=f"D{i}", status="draft"), db)
+        state = _make_state(db)
+        await _drain(state.on_load())
+        assert len(state.pipeline_draft) == 8
+
+    async def test_pipeline_counts(self, tmp_path):
+        db = str(tmp_path / "test.db")
+        init_db(db)
+        save_task(_task(status="draft"), db)
+        save_task(_task(status="draft"), db)
+        save_task(_task(status="executing"), db)
+        save_task(_task(status="completed"), db)
+        state = _make_state(db)
+        await _drain(state.on_load())
+        counts = state.pipeline_counts
+        assert counts["draft"] == "2"
+        assert counts["executing"] == "1"
+        assert counts["done"] == "1"
+
+
+# ---------------------------------------------------------------------------
+# Activity feed tests
+# ---------------------------------------------------------------------------
+
+
+class TestActivityFeed:
+    async def test_feed_empty(self, tmp_path):
+        db = str(tmp_path / "test.db")
+        init_db(db)
+        state = _make_state(db)
+        await _drain(state.on_load())
+        assert state.activity_feed == []
+
+    async def test_feed_event_color(self, tmp_path):
+        db = str(tmp_path / "test.db")
+        init_db(db)
+        append_event(EVENT_TASK_COMPLETED, "dev-1", {"summary": "Done"}, db_path=db)
+        state = _make_state(db)
+        await _drain(state.on_load())
+        assert len(state.activity_feed) >= 1
+        assert state.activity_feed[0]["color"] == "green"
+
+    async def test_feed_skips_heartbeat_ok(self, tmp_path):
+        db = str(tmp_path / "test.db")
+        init_db(db)
+        append_event(EVENT_HEARTBEAT_OK, "system", db_path=db)
+        append_event(EVENT_TASK_CREATED, "pm", {"title": "New"}, db_path=db)
+        state = _make_state(db)
+        await _drain(state.on_load())
+        types = [e["event_type"] for e in state.activity_feed]
+        assert "heartbeat ok" not in types
+        assert "task created" in types
+
+
+# ---------------------------------------------------------------------------
+# Floor plan tests
+# ---------------------------------------------------------------------------
+
+
+class TestFloorPlan:
+    async def test_agent_positions(self, tmp_path):
+        db = str(tmp_path / "test.db")
+        init_db(db)
+        save_agent(_agent(name="dev-1", role="Software Engineer"), db)
+        save_agent(_agent(name="pm-1", role="Product Manager"), db)
+        state = _make_state(db)
+        await _drain(state.on_load())
+        positions = state.agent_floor_positions
+        assert len(positions) == 2
+        rooms = {p["name"]: p["room"] for p in positions}
+        assert rooms["dev-1"] == "dev_office"
+        assert rooms["pm-1"] == "pm_room"
+
+    async def test_agent_has_coordinates(self, tmp_path):
+        db = str(tmp_path / "test.db")
+        init_db(db)
+        save_agent(_agent(name="dev-1"), db)
+        state = _make_state(db)
+        await _drain(state.on_load())
+        pos = state.agent_floor_positions[0]
+        assert "x" in pos
+        assert "y" in pos
+        assert int(pos["x"]) > 0
+        assert int(pos["y"]) > 0
+
+    async def test_agent_status_from_tasks(self, tmp_path):
+        db = str(tmp_path / "test.db")
+        init_db(db)
+        save_agent(_agent(name="dev-1"), db)
+        save_task(_task(target="dev-1", status="executing"), db)
+        state = _make_state(db)
+        await _drain(state.on_load())
+        pos = state.agent_floor_positions[0]
+        assert pos["status"] == "executing"
+        assert pos["color"] == "#2f9e44"
+
+    async def test_idle_agent(self, tmp_path):
+        db = str(tmp_path / "test.db")
+        init_db(db)
+        save_agent(_agent(name="dev-1"), db)
+        state = _make_state(db)
+        await _drain(state.on_load())
+        pos = state.agent_floor_positions[0]
+        assert pos["status"] == "idle"
+
+    async def test_floor_rooms(self, tmp_path):
+        db = str(tmp_path / "test.db")
+        init_db(db)
+        state = _make_state(db)
+        await _drain(state.on_load())
+        rooms = state.floor_rooms
+        assert len(rooms) == 8
+        labels = {r["label"] for r in rooms}
+        assert "DEV OFFICE" in labels
+        assert "BREAK ROOM" in labels
+
+
+# ---------------------------------------------------------------------------
+# View mode toggle
+# ---------------------------------------------------------------------------
+
+
+class TestViewMode:
+    def test_default_view_mode(self):
+        state = _make_state()
+        assert state.view_mode == "task_flow"
+
+    def test_set_view_mode(self):
+        state = _make_state()
+        state.set_view_mode("office_view")
+        assert state.view_mode == "office_view"
+
+
+# ---------------------------------------------------------------------------
+# Queue and event count
+# ---------------------------------------------------------------------------
+
+
+class TestQueueAndEvents:
+    async def test_queue_depth(self, tmp_path):
+        db = str(tmp_path / "test.db")
+        init_db(db)
+        save_task(_task(status="draft"), db)
+        save_task(_task(status="ready"), db)
+        save_task(_task(status="executing"), db)
+        state = _make_state(db)
+        await _drain(state.on_load())
+        assert state.queue_depth == "2"
+
+    async def test_heartbeat_ticks(self, tmp_path):
+        db = str(tmp_path / "test.db")
+        init_db(db)
+        for _ in range(5):
+            append_event(EVENT_HEARTBEAT_TICK, "system", db_path=db)
+        state = _make_state(db)
+        await _drain(state.on_load())
+        ticks = state.heartbeat_ticks
+        assert len(ticks) == 5
+        assert all(t["active"] == "true" for t in ticks)
