@@ -37,6 +37,10 @@ class Settings:
     default_model_provider: str = "anthropic"
     default_model_name: str = "claude-haiku-4-5-20251001"
 
+    # Budget (BACK-061)
+    token_prices_json: str = ""  # JSON override for model price table; empty = use defaults
+    budget_alert_pct: int = 80  # global threshold for budget warnings
+
     # API keys (loaded from env, never set defaults)
     anthropic_api_key: str = ""
     openai_api_key: str = ""

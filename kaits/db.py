@@ -84,9 +84,10 @@ CREATE TABLE IF NOT EXISTS projects (
     status      TEXT    NOT NULL DEFAULT 'active'
                         CHECK(status IN ('active', 'paused', 'completed', 'archived')),
     owner       TEXT    NOT NULL DEFAULT '',
-    triggers    TEXT    NOT NULL DEFAULT '',
-    created_at  TEXT    NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
-    updated_at  TEXT    NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))
+    triggers       TEXT    NOT NULL DEFAULT '',
+    budget_cap_usd REAL    NOT NULL DEFAULT 0.0,
+    created_at     TEXT    NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
+    updated_at     TEXT    NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))
 );
 CREATE INDEX IF NOT EXISTS idx_projects_status ON projects(status);
 CREATE INDEX IF NOT EXISTS idx_projects_owner ON projects(owner);
@@ -156,6 +157,16 @@ def _migrate_agents_add_class(conn: sqlite3.Connection) -> None:
     if "agent_class" in columns or not columns:
         return  # Already has it, or table doesn't exist yet (fresh DB)
     conn.execute("ALTER TABLE agents ADD COLUMN agent_class TEXT NOT NULL DEFAULT 'automation'")
+    conn.commit()
+
+
+def _migrate_projects_add_budget_cap(conn: sqlite3.Connection) -> None:
+    """Add budget_cap_usd column to projects table if missing (BACK-061)."""
+    cursor = conn.execute("PRAGMA table_info(projects)")
+    columns = {row[1] for row in cursor.fetchall()}
+    if "budget_cap_usd" in columns or not columns:
+        return
+    conn.execute("ALTER TABLE projects ADD COLUMN budget_cap_usd REAL NOT NULL DEFAULT 0.0")
     conn.commit()
 
 
@@ -263,10 +274,14 @@ def init_db(db_path: str = "kaits.db") -> None:
         _migrate_tasks_v2(conn)
         _migrate_tasks_add_triggers(conn)
         _migrate_tasks_add_project_id(conn)
+        _migrate_projects_add_budget_cap(conn)
         conn.executescript(_SCHEMA)
     init_event_log(db_path)
     init_sync_state(db_path)
     init_standing_tasks_table(db_path)
+
+    from kaits.budget import init_budget_tables
+    init_budget_tables(db_path)
 
 
 # ---------------------------------------------------------------------------
@@ -540,7 +555,7 @@ def load_all_projects(db_path: str = "kaits.db") -> list[ProjectDefinition]:
 
 def update_project(project_id: int, updates: dict[str, Any], db_path: str = "kaits.db") -> bool:
     """Update specific fields on a project. Returns True if a row was updated."""
-    allowed = {"name", "goal", "description", "repo_url", "status", "owner", "triggers"}
+    allowed = {"name", "goal", "description", "repo_url", "status", "owner", "triggers", "budget_cap_usd"}
     filtered = {k: v for k, v in updates.items() if k in allowed}
     if not filtered:
         return False

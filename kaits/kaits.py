@@ -3,6 +3,7 @@
 import reflex as rx
 
 from kaits.components.activity_feed import activity_feed_panel
+from kaits.components.budget_panel import budget_panel
 from kaits.components.agent_card import agent_card
 from kaits.components.chat import chat_panel
 from kaits.components.creator import character_creator_dialog
@@ -19,6 +20,7 @@ from kaits.components.task_list import task_overview
 from kaits.config import setup_logging
 from kaits.state.chat import ChatState
 from kaits.state.creator import CreatorState
+from kaits.state.budget import BudgetState
 from kaits.state.dashboard import DashboardState
 from kaits.state.notifications import NotificationState
 from kaits.state.projects import ProjectState
@@ -236,9 +238,12 @@ def dashboard_page() -> rx.Component:
                     flex="1",
                     overflow="hidden",
                 ),
-                # Right sidebar — heartbeat + triggers
-                rx.box(
+                # Right sidebar — heartbeat + triggers + budget
+                rx.flex(
                     heartbeat_panel(),
+                    budget_panel(),
+                    direction="column",
+                    spacing="2",
                     width="220px",
                     min_width="220px",
                     padding="12px 8px",
@@ -371,7 +376,7 @@ app.add_page(
     dashboard_page,
     route="/",
     title="kaits — Dashboard",
-    on_load=[ChatState.on_load, DashboardState.on_load, NotificationState.refresh],
+    on_load=[ChatState.on_load, DashboardState.on_load, BudgetState.on_load, NotificationState.refresh],
 )
 app.add_page(
     chat_page,

@@ -2,6 +2,7 @@
 
 import reflex as rx
 
+from kaits.state.budget import BudgetState
 from kaits.state.dashboard import DashboardState
 
 
@@ -67,6 +68,7 @@ def kpi_row() -> rx.Component:
             size="1",
             style={"minWidth": "120px", "textAlign": "center"},
         ),
+        _kpi_card("Cost Today", BudgetState.kpi_cost_today, "dollar-sign", "violet"),
         spacing="3",
         justify="center",
         wrap="wrap",

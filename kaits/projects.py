@@ -38,6 +38,9 @@ class ProjectDefinition:
     # Trigger integration (BACK-053: trigger names, comma-separated)
     triggers: str = ""
 
+    # Budget (BACK-061)
+    budget_cap_usd: float = 0.0  # 0 = no cap
+
     # DB identity
     id: int | None = None
     created_at: str = ""
@@ -67,6 +70,7 @@ def project_to_db_row(project: ProjectDefinition) -> dict[str, Any]:
         "status": project.status,
         "owner": project.owner,
         "triggers": project.triggers,
+        "budget_cap_usd": project.budget_cap_usd,
     }
 
 
@@ -81,6 +85,7 @@ def project_from_db_row(row: Any) -> ProjectDefinition:
         status=row["status"],
         owner=row["owner"],
         triggers=row["triggers"],
+        budget_cap_usd=float(dict(row).get("budget_cap_usd", 0.0) or 0.0),
         created_at=row["created_at"],
         updated_at=row["updated_at"],
     )

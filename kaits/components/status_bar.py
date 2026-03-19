@@ -2,6 +2,7 @@
 
 import reflex as rx
 
+from kaits.state.budget import BudgetState
 from kaits.state.dashboard import DashboardState
 
 
@@ -14,6 +15,14 @@ def status_bar() -> rx.Component:
             rx.text("|", size="1", color="var(--gray-8)"),
             rx.text("Queue:", size="1", color="var(--gray-10)"),
             rx.text(DashboardState.queue_depth, size="1", weight="bold"),
+            spacing="1",
+            align="center",
+        ),
+        rx.spacer(),
+        rx.flex(
+            rx.icon("dollar-sign", size=12, color="var(--violet-9)"),
+            rx.text("Cost:", size="1", color="var(--gray-10)"),
+            rx.text(BudgetState.kpi_cost_today, size="1", weight="bold", color="var(--violet-11)"),
             spacing="1",
             align="center",
         ),

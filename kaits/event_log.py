@@ -39,6 +39,7 @@ EVENT_HEARTBEAT_TICK = "heartbeat_tick"
 EVENT_HEARTBEAT_OK = "heartbeat_ok"
 
 # LLM interaction
+# EVENT_LLM_RESPONSE payload keys: model, input_tokens, output_tokens, cost_usd
 EVENT_LLM_CALL = "llm_call"
 EVENT_LLM_RESPONSE = "llm_response"
 
@@ -54,6 +55,9 @@ EVENT_AGENT_UPDATED = "agent_updated"
 EVENT_HANDOFF_CREATED = "handoff_created"
 EVENT_HANDOFF_ACCEPTED = "handoff_accepted"
 EVENT_HANDOFF_REJECTED = "handoff_rejected"
+
+# Budget (BACK-061)
+EVENT_BUDGET_ALERT = "budget_alert"
 
 # System
 EVENT_SYSTEM = "system"
