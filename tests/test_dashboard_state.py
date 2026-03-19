@@ -333,6 +333,36 @@ class TestFloorPlan:
 # ---------------------------------------------------------------------------
 
 
+class TestSparklines:
+    async def test_sparklines_empty(self, tmp_path):
+        db = str(tmp_path / "test.db")
+        init_db(db)
+        state = _make_state(db)
+        await _drain(state.on_load())
+        sparklines = state.kpi_sparklines
+        assert "done" in sparklines
+        assert "events" in sparklines
+
+    async def test_sparklines_with_events(self, tmp_path):
+        db = str(tmp_path / "test.db")
+        init_db(db)
+        append_event(EVENT_TASK_COMPLETED, "dev-1", {"summary": "Done"}, db_path=db)
+        state = _make_state(db)
+        await _drain(state.on_load())
+        sparklines = state.kpi_sparklines
+        # Points should be a space-separated string of x,y pairs
+        assert "," in sparklines["done"]
+
+    async def test_sparklines_format(self, tmp_path):
+        db = str(tmp_path / "test.db")
+        init_db(db)
+        state = _make_state(db)
+        await _drain(state.on_load())
+        points = state.kpi_sparklines["done"]
+        # Should have 7 points (7 days)
+        assert len(points.split(" ")) == 7
+
+
 class TestViewMode:
     def test_default_view_mode(self):
         state = _make_state()
