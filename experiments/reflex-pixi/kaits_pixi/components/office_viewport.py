@@ -98,9 +98,18 @@ def office_viewport() -> rx.Component:
   for (const a of AGENTS) {
     const c = new PIXI.Container();
     c.x = a.cx; c.y = a.cy;
-    const glow = new PIXI.Graphics();
-    glow.beginFill(a.c, 0.12); glow.drawCircle(0, 0, 16); glow.endFill();
+    // Multi-layer glow for richer effect
+    const glow = new PIXI.Container();
     glow._isGlow = true;
+    const g3 = new PIXI.Graphics();
+    g3.beginFill(a.c, 0.04); g3.drawCircle(0, 0, 28); g3.endFill();
+    glow.addChild(g3);
+    const g2 = new PIXI.Graphics();
+    g2.beginFill(a.c, 0.08); g2.drawCircle(0, 0, 20); g2.endFill();
+    glow.addChild(g2);
+    const g1 = new PIXI.Graphics();
+    g1.beginFill(a.c, 0.15); g1.drawCircle(0, 0, 15); g1.endFill();
+    glow.addChild(g1);
     c.addChild(glow);
     const dot = new PIXI.Graphics();
     dot.beginFill(a.c); dot.drawCircle(0, 0, 11); dot.endFill();

@@ -44,6 +44,18 @@ class AppState(rx.State):
         ]
 
     @rx.var
+    def agent_status_list(self) -> list[dict[str, str]]:
+        return [
+            {"name": "developer", "status": "executing", "task": "BACK-060"},
+            {"name": "dev-junior", "status": "executing", "task": "BACK-063"},
+            {"name": "pm-agent", "status": "planning", "task": "briefings"},
+            {"name": "watchdog", "status": "reviewing", "task": "/release"},
+            {"name": "researcher", "status": "researching", "task": "BACK-068"},
+            {"name": "qa-lead", "status": "idle", "task": ""},
+            {"name": "assistant", "status": "idle", "task": ""},
+        ]
+
+    @rx.var
     def events_list(self) -> list[dict[str, str]]:
         return [
             {"time": "22:15", "agent": "Developer", "summary": "completed BACK-068 research", "color": "green"},
@@ -103,6 +115,87 @@ def _feed_row(event: dict) -> rx.Component:
         ),
         spacing="2",
         padding_y="2px",
+    )
+
+
+def _nav_item(label: str, icon: str, active: bool = False) -> rx.Component:
+    return rx.flex(
+        rx.text(icon, size="2"),
+        rx.text(label, size="1", weight="bold" if active else "regular",
+                color="var(--amber-9)" if active else "var(--gray-11)"),
+        spacing="2",
+        align="center",
+        padding="5px 10px",
+        border_radius="3px",
+        bg="rgba(200, 168, 80, 0.1)" if active else "transparent",
+        border="1px solid rgba(200, 170, 80, 0.3)" if active else "1px solid transparent",
+        style={
+            "cursor": "pointer",
+            "&:hover": {"background": "rgba(64, 128, 192, 0.08)", "borderColor": "rgba(80,120,160,0.25)"},
+            "transition": "all 0.15s",
+        },
+    )
+
+
+def _agent_status_row(agent: dict) -> rx.Component:
+    return rx.flex(
+        rx.box(
+            width="7px", height="7px", border_radius="50%", flex_shrink="0",
+            bg=rx.match(
+                agent["status"],
+                ("executing", "#2f9e44"),
+                ("planning", "#4080c0"),
+                ("reviewing", "#d08030"),
+                ("researching", "#8060c0"),
+                "#607080",
+            ),
+            style={"boxShadow": rx.match(
+                agent["status"],
+                ("executing", "0 0 6px #2f9e44"),
+                ("planning", "0 0 6px #4080c0"),
+                ("reviewing", "0 0 6px #d08030"),
+                ("researching", "0 0 6px #8060c0"),
+                "none",
+            )},
+        ),
+        rx.flex(
+            rx.text(agent["name"], size="1", weight="medium"),
+            rx.text(agent["task"], size="1", color="var(--gray-10)", style={"fontFamily": "monospace"}),
+            direction="column",
+            spacing="0",
+        ),
+        spacing="2",
+        align="center",
+        padding_y="2px",
+    )
+
+
+def left_panel() -> rx.Component:
+    return rx.flex(
+        rx.text("NAVIGATION", size="1", weight="bold", color="var(--gray-10)",
+                style={"letterSpacing": "2px", "fontSize": "8px"}),
+        _nav_item("Dashboard", "◉", active=True),
+        _nav_item("Chat", "💬"),
+        _nav_item("Tasks", "☰"),
+        _nav_item("Projects", "▦"),
+        _nav_item("Settings", "⚙"),
+        rx.separator(style={"background": "rgba(80,120,160,0.25)"}),
+        rx.text("AGENT STATUS", size="1", weight="bold", color="var(--gray-10)",
+                style={"letterSpacing": "2px", "fontSize": "8px"}),
+        rx.foreach(AppState.agent_status_list, _agent_status_row),
+        direction="column",
+        spacing="1",
+        padding="12px",
+        width="170px",
+        position="absolute",
+        top="54px",
+        left="0",
+        bottom="32px",
+        z_index="10",
+        bg="rgba(10, 14, 23, 0.88)",
+        style={"backdropFilter": "blur(16px)"},
+        border_right="1px solid rgba(80, 120, 160, 0.25)",
+        overflow_y="auto",
     )
 
 
@@ -217,6 +310,7 @@ def index() -> rx.Component:
         ),
         # Overlay panels (z-index 10)
         kpi_bar(),
+        left_panel(),
         activity_panel(),
         status_bar(),
         width="100vw",
