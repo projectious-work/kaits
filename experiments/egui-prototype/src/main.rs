@@ -396,8 +396,8 @@ impl KaitsApp {
                     lx += 65.0;
                 }
 
-                // Request repaint for animation
-                ctx.request_repaint();
+                // Repaint at low rate for pulse animation (4 fps instead of 60)
+                ctx.request_repaint_after(std::time::Duration::from_millis(250));
             });
     }
 }
