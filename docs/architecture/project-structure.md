@@ -4,28 +4,49 @@ kaits follows a clean separation between agent definitions, application source c
 
 ```
 /workspace/
-├── agents/              # YAML agent definitions
+├── agents/              # YAML agent definitions (seed data)
 │   ├── assistant.yaml
 │   ├── pm.yaml
 │   └── researcher.yaml
+├── process_templates/   # YAML process template definitions
+├── triggers/            # YAML lifecycle trigger definitions
+├── context/             # Operational context (backlog, decisions, projects)
 ├── kaits/               # Python application package
 │   ├── components/      # Reflex UI components
-│   │   ├── agent_card.py  # Agent card for the sidebar
-│   │   └── chat.py        # Chat message list and input bar
-│   ├── state/           # Reflex state management
-│   │   └── chat.py        # ChatState: conversations, streaming, agent loading
-│   ├── agents.py        # YAML agent definition loader
-│   └── kaits.py         # Main app entry point and page layout
+│   ├── state/           # Reflex state management modules
+│   ├── agents.py        # AgentDefinition dataclass, YAML loader, validation
+│   ├── autonomy.py      # Autonomy boundary enforcement
+│   ├── budget.py        # Token cost tracking, budget caps, aggregation
+│   ├── company.py       # Company profile — org context injected into prompts
+│   ├── config.py        # Settings dataclass — centralized configuration
+│   ├── db.py            # SQLite CRUD functions (agents, messages, tasks, events)
+│   ├── event_log.py     # Append-only SQLite event store
+│   ├── handoff.py       # Agent-to-agent handoff protocol
+│   ├── heartbeat.py     # Heartbeat scheduler — cron-driven agent ticks
+│   ├── hooks.py         # Lifecycle hooks — trigger→action chains
+│   ├── kaits.py         # Main app entry point — pages, routing, layout
+│   ├── materializer.py  # Event log → human-readable file sync
+│   ├── process_templates.py  # Process template model, registry, apply
+│   ├── progression.py   # XP/leveling engine
+│   ├── projects.py      # Project model — task containers with lifecycle
+│   ├── providers.py     # LLM provider abstraction (Anthropic, OpenAI, compatible)
+│   ├── routing.py       # Department-based task routing
+│   ├── skill_tree.py    # Skill tree model and role-based trees
+│   ├── standing_tasks.py # Recurring duties for heartbeat agents
+│   ├── task_tree.py     # Hierarchical task tree operations
+│   ├── tasks.py         # TaskDefinition dataclass, lifecycle, CRUD
+│   └── watchdog.py      # Process Watchdog agent
 ├── docs/                # MkDocs documentation source
 │   ├── architecture/
 │   ├── contributing/
+│   ├── concepts/
 │   ├── guide/
 │   ├── how-to/
 │   ├── reference/
 │   ├── roadmap/
 │   └── assets/          # Diagrams, images, videos
-├── context/             # Operational context (backlog, decisions, projects)
 ├── assets/              # Reflex static assets (icons, images)
+├── company.yaml         # Company profile — name, mission, departments
 ├── pyproject.toml       # Python project config (uv / PEP 517)
 ├── rxconfig.py          # Reflex configuration
 └── mkdocs.yml           # Documentation site config
@@ -33,7 +54,7 @@ kaits follows a clean separation between agent definitions, application source c
 
 ## agents/
 
-YAML files that define every agent. Each file specifies the agent's name, role, level, goal, skills, system prompt, model configuration, tools, and autonomy level. The application loads these at startup — no code changes are needed to add or modify an agent.
+YAML files that seed the database with agent definitions at first startup. Each file specifies the agent's name, role, level, goal, department, skills, system prompt, model configuration, tools, and autonomy level. After the first run, the database is the source of truth — edits to YAML files have no effect on a running instance.
 
 See [Agent Definitions](../guide/agent-definitions.md) for the full schema, and [Add a New Agent](../how-to/add-agent.md) for a step-by-step guide.
 
@@ -41,26 +62,56 @@ See [Agent Definitions](../guide/agent-definitions.md) for the full schema, and 
 
 The Python application package. All application logic lives here.
 
-### kaits/agents.py
-
-The agent definition loader. Reads every `*.yaml` file from the `agents/` directory using `load_all_agents()` and maps them into `AgentDefinition` dataclass instances. Called once at startup. Missing optional fields fall back to defaults — partial definitions do not crash the loader.
-
 ### kaits/kaits.py
 
-The main Reflex app entry point. Defines the top-level page layout: a fixed sidebar (containing agent cards) and a main content area (the chat panel). Registers the single `index` route and applies the global dark theme.
+The main Reflex app entry point. Defines all page layouts and registers routes:
+`/` (dashboard), `/chat`, `/tasks`, `/skills`, `/projects`, `/settings`. Applies the global dark theme and global CSS animations.
 
 ### kaits/components/
 
 Reusable Reflex UI components.
 
-- **`agent_card.py`** — Renders a single agent's profile card in the sidebar. Displays name, role, level badge (colour-coded by seniority), XP, live status indicator, goal, and skills. Clicking a card selects that agent and opens its conversation.
-- **`chat.py`** — The full chat interface: a scrollable message history with per-role bubble styling and Markdown rendering, plus a form-based input field with a send button. The input and button disable while a response is streaming.
+- **`agent_card.py`** — Renders a single agent's profile card in the sidebar. Displays name, role, level badge (colour-coded by seniority), XP progress bar, live status indicator, goal, personality preview, and skills.
+- **`chat.py`** — The full chat interface: a scrollable message history with per-role bubble styling, Markdown rendering, and a form-based input field with voice controls.
+- **`kpi_cards.py`** — Five KPI cards across the dashboard header: Agents, Active Tasks, Done Today, Needs Review, and System Health.
+- **`task_flow.py`** — Kanban-style pipeline columns (Draft → Active → Executing → Review → Done) with task cards showing priority, target, and review flags.
+- **`office_floorplan.py`** — SVG virtual office floor plan with labelled rooms and agent avatars positioned by department or role keyword.
+- **`activity_feed.py`** — Scrollable event feed from the event log with color-coded event types.
+- **`heartbeat_panel.py`** — Right-sidebar panel showing recent heartbeat ticks and queue depth.
+- **`budget_panel.py`** — Right-sidebar panel showing total cost, call count, and active budget alerts.
+- **`creator.py`** — Character creator dialog — a 4-step wizard (Identity → Personality → Configuration → Review) for creating and editing agents.
+- **`settings_page.py`** — Settings page content: company profile, model config, budget caps, logging, API key validation, and system info.
 
 ### kaits/state/
 
-Reflex state modules. Each module defines an `rx.State` subclass managing server-side state for a feature area.
+Reflex state modules. Each defines an `rx.State` subclass:
 
-- **`chat.py`** — `ChatState`: holds the selected agent name, per-agent conversation histories (`histories` dict), the `processing` flag, and the loaded agent definitions. Exposes computed vars for the current agent's messages and profile. Handles the `send_message` event with streaming via the Anthropic SDK.
+- **`chat.py`** — `ChatState`: agent data, conversation histories, streaming, voice, XP awarding, sidebar collapse.
+- **`dashboard.py`** — `DashboardState`: KPI aggregation, task pipeline, activity feed, floor plan positions.
+- **`budget.py`** — `BudgetState`: cost aggregation from event log, daily trends, budget alert checks.
+- **`settings.py`** — `SettingsState`: company profile form, model config, budget cap CRUD, API key validation.
+- **`tasks.py`** — `TaskState`: task list, filters, detail panel, event timeline.
+- **`creator.py`** — `CreatorState`: multi-step wizard form fields and gate validation.
+- **`projects.py`** — `ProjectState`: project CRUD and overview.
+- **`skill_tree.py`** — `SkillTreeState`: role-based skill tree loading and selection.
+- **`notifications.py`** — `NotificationState`: attention badges for tasks needing human review.
+- **`sync.py`** — `SyncState`: event log → file materializer sync status.
+
+### kaits/budget.py
+
+Token cost tracking and budget cap enforcement. Cost data is stored in `event_log` payloads using `json_extract` — no separate cost table. `aggregate_costs()`, `cost_by_agent()`, and `cost_trend_daily()` query costs at runtime. `check_budget_alerts()` compares actual spend against configured `BudgetCap` records.
+
+### kaits/company.py
+
+Company profile module. `CompanyProfile` holds `name`, `mission`, `departments`, and `description`. `to_prompt_section()` formats it as a Markdown system prompt section. `load_company_profile()` reads `company.yaml`. `set_company_profile()` updates the module singleton. The profile is loaded during dashboard `on_load` and applied to every agent's system prompt at execution time.
+
+### kaits/process_templates.py
+
+Process template system. `ProcessTemplate` defines a named workflow as an ordered list of `ProcessStep` records, each with a `target_role`, `description`, `expected_duration`, and `requires_review` flag. `apply_template()` resolves target roles through the department routing system and generates child `TaskDefinition` instances linked to a parent task via `parent_id`.
+
+### kaits/hooks.py
+
+Lifecycle hooks. `TriggerDefinition` describes a YAML-configured trigger (event, condition, action). The `TriggerRegistry` holds all loaded triggers. `activate_trigger()` fires the action chain and emits a `trigger_fired` event to the event log. Triggers are loaded from the `triggers/` directory at startup.
 
 ## docs/
 
@@ -76,18 +127,10 @@ Documentation assets (diagrams, images, videos) live under `docs/assets/`, organ
 
 Operational files used by the projectious.work agent team: backlog (`BACKLOG.md`), project registry (`PROJECTS.md`), design decisions (`DECISIONS.md`), daily standups (`STANDUPS.md`), and the principal profile (`OWNER.md`). Not shipped to end users.
 
-## assets/
-
-Static assets served by Reflex directly (favicon, custom icons, etc.).
-
 ## pyproject.toml
 
-Python project configuration managed with [uv](https://docs.astral.sh/uv/). Declares runtime dependencies (`reflex`, `anthropic`, `pyyaml`) and dev dependencies in `[dependency-groups]` (`ruff`, `pytest`, `pytest-asyncio`, `pytest-playwright`, `playwright`). Requires Python 3.13+.
+Python project configuration managed with [uv](https://docs.astral.sh/uv/). Declares runtime dependencies (`reflex`, `anthropic`, `pyyaml`, `python-dotenv`) and dev dependencies in `[dependency-groups]` (`ruff`, `pytest`, `pytest-asyncio`, `pytest-playwright`, `playwright`). Requires Python 3.13+.
 
 ## rxconfig.py
 
 Reflex configuration file. Sets the app name (`kaits`), SQLite database URL (`sqlite:///kaits.db`), and disables the sitemap plugin. See [Configuration](../reference/configuration.md) for all options.
-
-## mkdocs.yml
-
-Documentation site configuration. Defines the navigation tree, Material theme settings (dark palette, search, admonitions), and enabled Markdown extensions.

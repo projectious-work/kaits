@@ -1,8 +1,8 @@
 # Agent Execution
 
-## MVP Execution Model
+## Execution Model
 
-In Phase 0, agents execute as **async tasks within the Reflex event loop**. There is no external execution framework — no LangGraph, no CrewAI, no custom graph engine. The design is intentionally minimal: one async event handler per message, one streaming API call, one state update loop.
+Agents execute as **async tasks within the Reflex event loop**. There is no external execution framework — no LangGraph, no CrewAI, no custom graph engine. The design is intentionally minimal: one async event handler per message, one streaming API call, one state update loop.
 
 ### Message Flow
 
