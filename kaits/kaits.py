@@ -12,6 +12,7 @@ from kaits.components.kpi_cards import kpi_row
 from kaits.components.notifications import attention_badge
 from kaits.components.office_floorplan import office_floorplan_view
 from kaits.components.project_list import project_overview
+from kaits.components.settings_page import settings_page_content
 from kaits.components.skill_tree import skill_tree_page_content
 from kaits.components.status_bar import status_bar
 from kaits.components.sync_panel import sync_panel
@@ -24,6 +25,7 @@ from kaits.state.budget import BudgetState
 from kaits.state.dashboard import DashboardState
 from kaits.state.notifications import NotificationState
 from kaits.state.projects import ProjectState
+from kaits.state.settings import SettingsState
 from kaits.state.skill_tree import SkillTreeState
 from kaits.state.sync import SyncState
 from kaits.state.tasks import TaskState
@@ -117,6 +119,7 @@ def nav_sidebar(current: str = "dashboard") -> rx.Component:
             _nav_link("Tasks", "list-checks", "/tasks", current, badge=attention_badge()),
             _nav_link("Skills", "git-branch", "/skills", current),
             _nav_link("Projects", "folder-kanban", "/projects", current),
+            _nav_link("Settings", "settings", "/settings", current),
             spacing="1",
             direction="column",
             padding_x="12px",
@@ -405,4 +408,29 @@ app.add_page(
     route="/projects",
     title="kaits — Projects",
     on_load=[ChatState.on_load, ProjectState.on_load],
+)
+
+
+def settings_page() -> rx.Component:
+    """Settings page — configuration cards (BACK-066)."""
+    return rx.flex(
+        nav_sidebar("settings"),
+        rx.box(
+            _expand_sidebar_button(),
+            settings_page_content(),
+            flex="1",
+            height="100vh",
+            position="relative",
+        ),
+        direction="row",
+        width="100%",
+        height="100vh",
+    )
+
+
+app.add_page(
+    settings_page,
+    route="/settings",
+    title="kaits — Settings",
+    on_load=[ChatState.on_load, SettingsState.on_load],
 )
