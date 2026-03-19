@@ -2,7 +2,7 @@
 
 import asyncio
 import logging
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 
 import reflex as rx
 
@@ -231,6 +231,45 @@ class DashboardState(rx.State):
         if h == "warn":
             return "orange"
         return "red"
+
+    # --- Sparkline data (7-day trends for KPI cards) ---
+
+    @rx.var
+    def kpi_sparklines(self) -> dict[str, str]:
+        """7-day SVG polyline points for KPI sparklines.
+
+        Returns a dict with keys matching KPI names, values are SVG polyline
+        points strings (e.g., "0,20 10,15 20,18 ...") scaled to fit a 60x20 viewport.
+        """
+        now = datetime.now(UTC)
+        # Count completed tasks per day (last 7 days)
+        daily_completed: list[int] = []
+        daily_events: list[int] = []
+        for day_offset in range(6, -1, -1):
+            day = (now - timedelta(days=day_offset)).strftime("%Y-%m-%d")
+            completed = sum(
+                1 for e in self._recent_events
+                if e.event_type == EVENT_TASK_COMPLETED and e.timestamp.startswith(day)
+            )
+            daily_completed.append(completed)
+            total = sum(1 for e in self._recent_events if e.timestamp.startswith(day))
+            daily_events.append(total)
+
+        def _to_points(values: list[int], width: int = 60, height: int = 18) -> str:
+            if not values or max(values) == 0:
+                # Flat line at bottom
+                return " ".join(f"{i * (width // max(len(values) - 1, 1))},{height}" for i in range(len(values)))
+            max_val = max(values)
+            step_x = width // max(len(values) - 1, 1)
+            return " ".join(
+                f"{i * step_x},{height - int(v / max_val * height)}"
+                for i, v in enumerate(values)
+            )
+
+        return {
+            "done": _to_points(daily_completed),
+            "events": _to_points(daily_events),
+        }
 
     # --- Pipeline computed vars (one per column) ---
 
