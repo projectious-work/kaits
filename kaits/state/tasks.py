@@ -18,10 +18,17 @@ from kaits.db import (
 from kaits.event_log import (
     EVENT_TASK_CREATED,
     EVENT_TASK_UPDATED,
+    EVENT_TEMPLATE_APPLIED,
     append_event,
     replay_task_events,
 )
 from kaits.hooks import activate_trigger
+from kaits.process_templates import (
+    ProcessTemplate,
+    apply_template,
+    get_template_registry,
+    load_templates_from_dir,
+)
 from kaits.projects import ProjectDefinition
 from kaits.state.notifications import NotificationState
 from kaits.tasks import TaskDefinition, validate_task_data
@@ -95,7 +102,12 @@ class TaskState(rx.State):
     new_requires_review: bool = False
     new_triggers: str = ""
     new_project_id: str = ""
+    new_template_name: str = ""
     create_errors: list[str] = []
+
+    # Process templates (BACK-055)
+    _templates: list[ProcessTemplate] = []
+    _agents_dict: dict[str, object] = {}  # AgentDefinition objects for routing
 
     # DB path
     _db_path: str = settings.db_path
@@ -135,6 +147,11 @@ class TaskState(rx.State):
         return ["(no project)", *[p.name for p in self._projects if p.status == "active"]]
 
     @rx.var
+    def template_options(self) -> list[str]:
+        """Template names for the template picker dropdown."""
+        return ["(no template)", *[t.name for t in self._templates]]
+
+    @rx.var
     def has_selected_task(self) -> bool:
         """Whether a task is selected for detail view."""
         return self.selected_task_id != ""
@@ -158,13 +175,19 @@ class TaskState(rx.State):
         return self._agent_classes.get(target, "automation") == "subscription"
 
     async def on_load(self) -> None:
-        """Load tasks and agent names from DB."""
+        """Load tasks, agents, projects, and templates from DB."""
         await asyncio.to_thread(init_db, self._db_path)
         self._tasks = await asyncio.to_thread(load_all_tasks, self._db_path)
         agents = await asyncio.to_thread(load_all_agents_from_db, self._db_path)
         self._agent_names = sorted(agents.keys())
         self._agent_classes = {name: a.agent_class for name, a in agents.items()}
+        self._agents_dict = agents  # type: ignore[assignment]
         self._projects = await asyncio.to_thread(load_all_projects, self._db_path)
+        # Load process templates (BACK-055)
+        from pathlib import Path
+        templates_dir = Path(__file__).parent.parent.parent / "templates"
+        load_templates_from_dir(templates_dir)
+        self._templates = get_template_registry().list_all()
         yield NotificationState.refresh()
 
     # Explicit setters
@@ -204,6 +227,9 @@ class TaskState(rx.State):
     def set_new_project_id(self, value: str) -> None:
         self.new_project_id = value
 
+    def set_new_template_name(self, value: str) -> None:
+        self.new_template_name = value
+
     def set_status_filter(self, value: str) -> None:
         self.status_filter = value
         self.review_filter = False
@@ -227,6 +253,7 @@ class TaskState(rx.State):
         self.new_requires_review = False
         self.new_triggers = ""
         self.new_project_id = ""
+        self.new_template_name = ""
         self.create_errors = []
 
     def close_create(self) -> None:
@@ -311,6 +338,35 @@ class TaskState(rx.State):
             )
         except sqlite3.DatabaseError:
             logger.exception("Failed to log task creation event")
+
+        # Apply process template if selected (BACK-055)
+        if self.new_template_name and self.new_template_name != "(no template)":
+            template = get_template_registry().get(self.new_template_name)
+            if template is not None:
+                try:
+                    task.id = task_id
+                    from kaits.agents import AgentDefinition
+                    agents: dict[str, AgentDefinition] = self._agents_dict  # type: ignore[assignment]
+                    application = apply_template(task, template, agents, "human")
+                    for i, child in enumerate(application.child_tasks):
+                        child_id = await asyncio.to_thread(save_task, child, self._db_path)
+                        await asyncio.to_thread(
+                            append_event,
+                            EVENT_TEMPLATE_APPLIED,
+                            "human",
+                            {
+                                "template_name": template.name,
+                                "step_index": i,
+                                "step_name": child.title,
+                                "parent_task_id": task_id,
+                            },
+                            child_id,
+                            "",
+                            self._db_path,
+                        )
+                except Exception:
+                    logger.exception("Template application failed")
+                    self.create_errors.append("Parent task created, but template application failed.")
 
         self.show_create = False
         self._tasks = await asyncio.to_thread(load_all_tasks, self._db_path)

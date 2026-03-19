@@ -1,0 +1,34 @@
+name: "feature-development"
+description: "Standard feature development workflow: briefing → implementation → QA → acceptance"
+category: "development"
+tags:
+  - feature
+  - development
+steps:
+  - name: "PM creates feature briefing"
+    description: "Define scope, acceptance criteria, and context for the feature."
+    target_role: "product"
+    expected_duration: "1 day"
+    requires_review: true
+    handoff_notes: "Briefing must include: user story, acceptance criteria, scope boundaries, relevant context."
+
+  - name: "Developer implements feature"
+    description: "Implement the feature according to the briefing. Write tests."
+    target_role: "engineering"
+    expected_duration: "2-5 days"
+    requires_review: false
+    handoff_notes: "Deliver: working implementation, passing tests, implementation notes."
+
+  - name: "QA reviews and tests"
+    description: "Test the implementation against acceptance criteria."
+    target_role: "qa"
+    expected_duration: "1-2 days"
+    requires_review: true
+    handoff_notes: "Deliver: test report listing which criteria pass/fail."
+
+  - name: "PM accepts feature"
+    description: "Review QA report. Accept if criteria met, reject with notes if not."
+    target_role: "product"
+    expected_duration: "0.5 days"
+    requires_review: true
+    handoff_notes: "Final acceptance decision. If rejected, open remediation task."

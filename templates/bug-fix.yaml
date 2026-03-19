@@ -1,0 +1,34 @@
+name: "bug-fix"
+description: "Bug fix workflow: report → fix → verification → confirmation"
+category: "development"
+tags:
+  - bug
+  - fix
+steps:
+  - name: "Reporter documents bug"
+    description: "Write a complete bug report with reproduction steps."
+    target_role: "product"
+    expected_duration: "0.5 days"
+    requires_review: false
+    handoff_notes: "Include: reproduction steps, expected vs actual, severity, affected versions."
+
+  - name: "Developer fixes bug"
+    description: "Diagnose root cause, implement fix, add regression test."
+    target_role: "engineering"
+    expected_duration: "1-3 days"
+    requires_review: false
+    handoff_notes: "Deliver: root cause, fix description, regression test."
+
+  - name: "QA verifies fix"
+    description: "Re-run reproduction steps. Confirm fix. Check for regressions."
+    target_role: "qa"
+    expected_duration: "0.5 days"
+    requires_review: true
+    handoff_notes: "Deliver: verification result (pass/fail), any regressions found."
+
+  - name: "Reporter confirms resolution"
+    description: "Original reporter confirms the fix resolves their issue."
+    target_role: "product"
+    expected_duration: "0.5 days"
+    requires_review: true
+    handoff_notes: "If confirmed, close parent. If not, escalate back with details."

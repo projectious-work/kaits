@@ -1,0 +1,27 @@
+name: "research-spike"
+description: "Time-boxed research spike: scoping → investigation → findings review"
+category: "research"
+tags:
+  - research
+  - spike
+steps:
+  - name: "PM scopes the spike"
+    description: "Define the research question, time-box, and expected deliverables."
+    target_role: "product"
+    expected_duration: "0.5 days"
+    requires_review: true
+    handoff_notes: "Deliver: research question, decision to inform, time-box, deliverable format."
+
+  - name: "Researcher investigates"
+    description: "Conduct research within time-box. Document findings, options, trade-offs."
+    target_role: "research"
+    expected_duration: "1-3 days"
+    requires_review: false
+    handoff_notes: "Deliver: findings document with options, trade-offs, and recommendation."
+
+  - name: "PM reviews findings"
+    description: "Review research. Make decision. Log in DECISIONS.md."
+    target_role: "product"
+    expected_duration: "0.5 days"
+    requires_review: true
+    handoff_notes: "Deliver: decision (accept/alternative/defer) with rationale documented."

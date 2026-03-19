@@ -59,6 +59,9 @@ EVENT_HANDOFF_REJECTED = "handoff_rejected"
 # Budget (BACK-061)
 EVENT_BUDGET_ALERT = "budget_alert"
 
+# Process templates (BACK-055)
+EVENT_TEMPLATE_APPLIED = "template_applied"
+
 # System
 EVENT_SYSTEM = "system"
 
@@ -92,6 +95,8 @@ ALL_EVENT_TYPES = (
     EVENT_TRIGGER_FIRED,
     EVENT_TRIGGER_COMPLETED,
     EVENT_TRIGGER_FAILED,
+    EVENT_BUDGET_ALERT,
+    EVENT_TEMPLATE_APPLIED,
 )
 
 

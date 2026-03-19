@@ -442,6 +442,22 @@ def _create_dialog() -> rx.Component:
                     direction="column",
                     spacing="1",
                 ),
+                rx.flex(
+                    rx.text("Process Template", size="2", weight="medium"),
+                    rx.text("Auto-generate child tasks from a workflow template", size="1", color_scheme="gray"),
+                    rx.select(
+                        TaskState.template_options,
+                        value=TaskState.new_template_name,
+                        on_change=TaskState.set_new_template_name,
+                        size="3",
+                    ),
+                    rx.cond(
+                        (TaskState.new_template_name != "") & (TaskState.new_template_name != "(no template)"),
+                        rx.badge("Will generate child tasks", color_scheme="blue", size="1"),
+                    ),
+                    direction="column",
+                    spacing="1",
+                ),
                 # Errors
                 rx.cond(
                     TaskState.create_errors.length() > 0,
