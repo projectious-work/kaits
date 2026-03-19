@@ -102,7 +102,20 @@ _STATUS_COLORS: dict[str, str] = {
 
 
 def _agent_room(agent: AgentDefinition) -> str:
-    """Determine which room an agent belongs in based on role keywords."""
+    """Determine which room an agent belongs in.
+
+    Uses department first (if set), then falls back to role keyword matching.
+    """
+    dept = agent.department.lower().strip()
+    if dept:
+        # Direct room key match (e.g., department="qa_lab")
+        if dept in _ROOMS:
+            return dept
+        # Keyword match on department string
+        for keyword, room in _ROLE_KEYWORDS_TO_ROOM:
+            if keyword in dept:
+                return room
+    # Fall back to role keywords
     role_lower = agent.role.lower()
     for keyword, room in _ROLE_KEYWORDS_TO_ROOM:
         if keyword in role_lower:

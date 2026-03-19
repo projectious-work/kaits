@@ -172,6 +172,30 @@ def _step_configuration() -> rx.Component:
             spacing="1",
         ),
         rx.flex(
+            rx.text("Department", size="2", weight="medium"),
+            rx.text("Used for task routing and floor plan placement", size="1", color_scheme="gray"),
+            rx.input(
+                value=CreatorState.agent_department,
+                placeholder="e.g. engineering, qa, product",
+                on_change=CreatorState.set_agent_department,
+                size="3",
+            ),
+            direction="column",
+            spacing="1",
+        ),
+        rx.flex(
+            rx.text("Reports To", size="2", weight="medium"),
+            rx.text("Agent name of direct manager (for escalation)", size="1", color_scheme="gray"),
+            rx.input(
+                value=CreatorState.agent_reports_to,
+                placeholder="e.g. cto, lead-engineer (optional)",
+                on_change=CreatorState.set_agent_reports_to,
+                size="3",
+            ),
+            direction="column",
+            spacing="1",
+        ),
+        rx.flex(
             rx.text("Skills (comma-separated)", size="2", weight="medium"),
             rx.input(
                 value=CreatorState.agent_skills,
@@ -244,6 +268,8 @@ def _step_review() -> rx.Component:
         _review_row("Skills", summary["skills"]),
         _review_row("Tools", summary["tools"]),
         _review_row("System Prompt", summary["system_prompt"]),
+        _review_row("Department", summary["department"]),
+        _review_row("Reports To", summary["reports_to"]),
         # Gate violations warning
         rx.cond(
             CreatorState.gate_warnings.length() > 0,

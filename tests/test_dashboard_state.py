@@ -81,6 +81,22 @@ class TestHelpers:
         a = _agent(role="Mysterious Being")
         assert _agent_room(a) == "break_room"
 
+    def test_agent_room_department_exact_key(self):
+        a = _agent(role="Something", department="qa_lab")
+        assert _agent_room(a) == "qa_lab"
+
+    def test_agent_room_department_keyword(self):
+        a = _agent(role="Something", department="qa")
+        assert _agent_room(a) == "qa_lab"
+
+    def test_agent_room_department_overrides_role(self):
+        a = _agent(role="Software Engineer", department="qa")
+        assert _agent_room(a) == "qa_lab"
+
+    def test_agent_room_empty_department_uses_role(self):
+        a = _agent(role="Software Engineer", department="")
+        assert _agent_room(a) == "dev_office"
+
 
 # ---------------------------------------------------------------------------
 # KPI tests

@@ -49,6 +49,8 @@ class CreatorState(rx.State):
     agent_autonomy: str = "supervised"
     agent_skills: str = ""  # comma-separated input
     agent_tools: str = ""  # comma-separated input
+    agent_department: str = ""
+    agent_reports_to: str = ""
 
     # Feedback
     errors: list[str] = []
@@ -92,6 +94,8 @@ class CreatorState(rx.State):
             "skills": self.agent_skills or "(none)",
             "tools": self.agent_tools or "(none)",
             "system_prompt": self.agent_system_prompt or "(none)",
+            "department": self.agent_department or "(none)",
+            "reports_to": self.agent_reports_to or "(none)",
         }
 
     @rx.var
@@ -157,6 +161,12 @@ class CreatorState(rx.State):
     def set_agent_tools(self, value: str) -> None:
         self.agent_tools = value
 
+    def set_agent_department(self, value: str) -> None:
+        self.agent_department = value
+
+    def set_agent_reports_to(self, value: str) -> None:
+        self.agent_reports_to = value
+
     def open_creator(self) -> None:
         """Open the creator dialog in create mode and reset all fields."""
         self.show_creator = True
@@ -178,6 +188,8 @@ class CreatorState(rx.State):
         self.agent_autonomy = "supervised"
         self.agent_skills = ""
         self.agent_tools = ""
+        self.agent_department = ""
+        self.agent_reports_to = ""
         self.errors = []
         self.created_agent_name = ""
 
@@ -196,6 +208,8 @@ class CreatorState(rx.State):
         self.agent_autonomy = agent.autonomy
         self.agent_skills = ", ".join(agent.skills)
         self.agent_tools = ", ".join(agent.tools)
+        self.agent_department = agent.department
+        self.agent_reports_to = agent.reports_to
         self._editing_level = agent.level
         self._editing_xp = agent.xp
 
@@ -277,6 +291,8 @@ class CreatorState(rx.State):
             autonomy=self.agent_autonomy,
             skills=self._parse_comma_list(self.agent_skills),
             tools=self._parse_comma_list(self.agent_tools),
+            department=self.agent_department.strip(),
+            reports_to=self.agent_reports_to.strip(),
         )
 
     async def create_agent(self) -> None:

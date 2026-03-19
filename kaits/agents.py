@@ -44,6 +44,10 @@ class AgentDefinition:
     # "subscription" — uses subscription provider (human-interactive, requires human presence)
     agent_class: str = "automation"
 
+    # Organization (BACK-054)
+    department: str = ""  # org unit, e.g. "engineering", "qa", "product"
+    reports_to: str = ""  # agent name of direct manager
+
     # Free-text personality (DEC-019) — LLM-interpreted at runtime
     traits: str = ""  # tone, communication style, persona voice
     dispositions: str = ""  # cautiousness, creativity bias, risk tolerance
@@ -103,6 +107,8 @@ def parse_agent_yaml(data: dict[str, Any]) -> AgentDefinition:
         tools=data.get("tools", []),
         autonomy=data.get("autonomy", "supervised"),
         agent_class=data.get("agent_class", "automation"),
+        department=data.get("department", ""),
+        reports_to=data.get("reports_to", ""),
         traits=data.get("traits", ""),
         dispositions=data.get("dispositions", ""),
         guidelines=data.get("guidelines", ""),
@@ -127,6 +133,10 @@ def agent_to_yaml(agent: AgentDefinition) -> str:
         "autonomy": agent.autonomy,
         "agent_class": agent.agent_class,
     }
+    if agent.department:
+        d["department"] = agent.department
+    if agent.reports_to:
+        d["reports_to"] = agent.reports_to
     if agent.model_base_url:
         d["model"]["base_url"] = agent.model_base_url
     if agent.traits:
@@ -154,6 +164,8 @@ def agent_to_db_row(agent: AgentDefinition) -> dict[str, Any]:
         "model_provider": agent.model_provider,
         "model_name": agent.model_name,
         "model_base_url": agent.model_base_url,
+        "department": agent.department,
+        "reports_to": agent.reports_to,
         "traits": agent.traits,
         "dispositions": agent.dispositions,
         "guidelines": agent.guidelines,
@@ -173,6 +185,8 @@ def agent_from_db_row(row: Any) -> AgentDefinition:
         tools=json.loads(row["tools"]),
         autonomy=row["autonomy"],
         agent_class=row["agent_class"] if "agent_class" in dict(row) else "automation",
+        department=dict(row).get("department", ""),
+        reports_to=dict(row).get("reports_to", ""),
         system_prompt=row["system_prompt"],
         model_provider=row["model_provider"],
         model_name=row["model_name"],

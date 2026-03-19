@@ -59,6 +59,8 @@ CREATE TABLE IF NOT EXISTS agents (
     model_provider  TEXT    NOT NULL DEFAULT 'anthropic',
     model_name      TEXT    NOT NULL DEFAULT 'claude-haiku-4-5-20251001',
     model_base_url  TEXT,
+    department      TEXT    NOT NULL DEFAULT '',
+    reports_to      TEXT    NOT NULL DEFAULT '',
     traits          TEXT    NOT NULL DEFAULT '',
     dispositions    TEXT    NOT NULL DEFAULT '',
     guidelines      TEXT    NOT NULL DEFAULT ''
@@ -157,6 +159,19 @@ def _migrate_agents_add_class(conn: sqlite3.Connection) -> None:
     conn.commit()
 
 
+def _migrate_agents_add_org_fields(conn: sqlite3.Connection) -> None:
+    """Add department and reports_to columns to agents table if missing (BACK-054)."""
+    cursor = conn.execute("PRAGMA table_info(agents)")
+    columns = {row[1] for row in cursor.fetchall()}
+    if not columns:
+        return  # Table doesn't exist yet (fresh DB)
+    if "department" not in columns:
+        conn.execute("ALTER TABLE agents ADD COLUMN department TEXT NOT NULL DEFAULT ''")
+    if "reports_to" not in columns:
+        conn.execute("ALTER TABLE agents ADD COLUMN reports_to TEXT NOT NULL DEFAULT ''")
+    conn.commit()
+
+
 def _migrate_tasks_add_triggers(conn: sqlite3.Connection) -> None:
     """Add triggers column to tasks table if missing (BACK-053)."""
     cursor = conn.execute("PRAGMA table_info(tasks)")
@@ -244,6 +259,7 @@ def init_db(db_path: str = "kaits.db") -> None:
     """
     with _connect(db_path) as conn:
         _migrate_agents_add_class(conn)
+        _migrate_agents_add_org_fields(conn)
         _migrate_tasks_v2(conn)
         _migrate_tasks_add_triggers(conn)
         _migrate_tasks_add_project_id(conn)
@@ -297,10 +313,12 @@ def save_agent(agent: AgentDefinition, db_path: str = "kaits.db") -> int:
         cursor = conn.execute(
             """INSERT INTO agents (name, role, goal, system_prompt, level, xp,
                                    skills, tools, autonomy, agent_class,
+                                   department, reports_to,
                                    model_provider, model_name, model_base_url,
                                    traits, dispositions, guidelines)
                VALUES (:name, :role, :goal, :system_prompt, :level, :xp,
                        :skills, :tools, :autonomy, :agent_class,
+                       :department, :reports_to,
                        :model_provider, :model_name, :model_base_url,
                        :traits, :dispositions, :guidelines)
                ON CONFLICT(name) DO UPDATE SET
@@ -308,6 +326,7 @@ def save_agent(agent: AgentDefinition, db_path: str = "kaits.db") -> int:
                    system_prompt=excluded.system_prompt, level=excluded.level,
                    xp=excluded.xp, skills=excluded.skills, tools=excluded.tools,
                    autonomy=excluded.autonomy, agent_class=excluded.agent_class,
+                   department=excluded.department, reports_to=excluded.reports_to,
                    model_provider=excluded.model_provider,
                    model_name=excluded.model_name, model_base_url=excluded.model_base_url,
                    traits=excluded.traits, dispositions=excluded.dispositions,

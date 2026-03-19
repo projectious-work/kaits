@@ -71,6 +71,10 @@ def agent_card(agent: dict[str, str]) -> rx.Component:
                     ),
                 ),
                 rx.badge(agent["autonomy"], variant="outline"),
+                rx.cond(
+                    agent["department"] != "",
+                    rx.badge(agent["department"], variant="surface", color_scheme="gray"),
+                ),
                 rx.badge(
                     agent["status"],
                     color_scheme=rx.cond(agent["status"] == "active", "yellow", "green"),
