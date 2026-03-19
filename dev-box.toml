@@ -12,7 +12,7 @@ name = "kaits-dev"
 hostname = "kaits-dev"
 ports = []
 extra_packages = []
-postCreateCommand = "uv sync && uv run reflex init"
+postCreateCommand = "uv sync && uv run reflex init && curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y && echo 'source \"$HOME/.cargo/env\"' >> ~/.bashrc"
 environment = {}
 
 [context]
