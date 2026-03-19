@@ -150,6 +150,9 @@ class DashboardState(rx.State):
     async def on_load(self) -> None:
         """Load all dashboard data from DB."""
         await asyncio.to_thread(init_db, self._db_path)
+        # Load company profile (BACK-056)
+        from kaits.company import load_company_profile
+        load_company_profile()
         self._agents = await asyncio.to_thread(
             load_all_agents_from_db, self._db_path
         )

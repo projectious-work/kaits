@@ -75,6 +75,19 @@ def build_system_prompt(agent: AgentDefinition) -> str:
     autonomy_instruction = _AUTONOMY_INSTRUCTIONS.get(agent.autonomy, _AUTONOMY_INSTRUCTIONS["supervised"])
     parts.append(autonomy_instruction)
 
+    # Append company context (BACK-056)
+    from kaits.company import get_company_profile
+
+    company_section = get_company_profile().to_prompt_section()
+    if company_section:
+        parts.append(company_section)
+
+    # Append department context if agent has one (BACK-054)
+    if agent.department:
+        parts.append(f"\n\nYou are in the **{agent.department}** department.")
+    if agent.reports_to:
+        parts.append(f" You report to **{agent.reports_to}**.")
+
     # Append trigger catalog if any triggers are registered
     from kaits.hooks import build_trigger_catalog
 

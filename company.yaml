@@ -1,0 +1,8 @@
+name: "projectious.work"
+mission: "A virtual IT consulting company in Agentic AI, Agile, and Cloud, run by a single human principal supported by AI agents."
+departments:
+  - engineering
+  - product
+  - qa
+  - research
+description: "We deliver AI-powered consulting services. Each agent is a team member with specific skills, autonomy levels, and growth trajectories."
