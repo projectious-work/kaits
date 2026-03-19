@@ -73,7 +73,7 @@ Single source of truth for all tasks across all projects at projectious.work. Ea
 | BACK-065 | kaits: Trigger run history — show last 3-5 runs per trigger with pass/fail, timestamp, duration. Expandable section on trigger cards. Wireframe review finding §4 | Done | Developer | PROJ-001 | Low | 2026-03-19 |
 | BACK-066 | kaits: Settings page — configuration UI for company profile, model defaults, token prices, budget caps, API keys, logging. Wireframe: settings-wireframe.excalidraw | Done | Developer | PROJ-001 | Medium | 2026-03-19 |
 | BACK-067 | kaits: Documentation review — comprehensive update of README.md, MkDocs pages, and context/ files to reflect all session 2-3 features (dashboard, departments, budget, processes, company profile, settings, floor plan) | Done | Developer | PROJ-001 | High | 2026-03-19 |
-| BACK-068 | kaits: Research spike — channel strategy: Telegram vs own interface vs native apps. OpenClaw security (Iron Claw, secure agent execution). Kubernetes-managed agent deployment. Voice-first natural conversation architecture. Inform BACK-049 decision | Todo | Researcher | PROJ-001 | High | 2026-03-19 |
+| BACK-068 | kaits: Research spike — channel strategy (Telegram vs own interface vs native apps), game-engine UI assessment (Godot/Phaser/Bevy vs Reflex), OpenClaw security (IronClaw, sandboxing), Kubernetes deployment, voice-first architecture (LiveKit/Pipecat). Expanded to include Cities:Skylines-style overlay UI pattern | Done | Researcher | PROJ-001 | High | 2026-03-19 |
 
 ## Notes
 
