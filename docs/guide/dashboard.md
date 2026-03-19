@@ -1,56 +1,109 @@
 # Dashboard
 
-The kaits dashboard is a single-page application with two regions: a fixed left sidebar listing your agents, and a main chat panel occupying the rest of the screen.
+The kaits dashboard (`/`) is the living company overview — a real-time view of your AI agent organization. It loads by default when you open kaits.
 
 ## Layout
 
 ```
-┌──────────────────────┬──────────────────────────────────────────┐
-│  kaits               │                                          │
-│  Your AI Agent Team  │                                          │
-│  ──────────────────  │           Chat Panel                     │
-│  [ Agent Card ]      │                                          │
-│  [ Agent Card ]      │   (messages appear here)                 │
-│  [ Agent Card ]      │                                          │
-│                      │                                          │
-│                      │  ──────────────────────────────────────  │
-│                      │  [ Type a message...          ] [ Send ] │
-└──────────────────────┴──────────────────────────────────────────┘
+┌───────────────┬───────────────────────────────────────────────┬──────────────┐
+│  kaits        │ [KPI: Agents] [Active Tasks] [Done] [Review]  │              │
+│  ──────────── │ [Health]                                      │  Heartbeat   │
+│  Nav links    │ ───────────────────────────────────────────── │  Panel       │
+│               │ [Task Flow] [Office View] (toggle)            │              │
+│  Party stats  │                                               │  Budget      │
+│               │  Task Flow Pipeline                           │  Panel       │
+│  Agent cards  │  Draft | Active | Executing | Review | Done   │              │
+│               │                                               │              │
+│  + New Agent  │ ───────────────────────────────────────────── │              │
+│               │  Activity Feed (event log)                    │              │
+└───────────────┴───────────────────────────────────────────────┴──────────────┘
+                  Status Bar
 ```
 
-The sidebar is fixed at **320 px** wide and does not scroll horizontally. The chat panel fills the remaining viewport width.
+## Left Navigation Sidebar
 
-## Sidebar
+The left sidebar is shared across all pages. It contains:
 
-The sidebar contains:
+- **kaits heading** with a collapse toggle
+- **Navigation links** — Dashboard, Chat, Tasks, Skills, Projects, Settings; the active page is highlighted
+- **Party status bar** — team-wide totals: agent count, total XP, and highest level
+- **Agent cards** — one card per defined agent
+- **New Agent button** — opens the character creator wizard
 
-- **App name and tagline** — "kaits / Your AI Agent Team" at the top.
-- **Agent cards** — one card per agent defined in `agents/`. Cards appear in alphabetical order by filename.
+The sidebar can be collapsed to give more space to the main content area. The collapse state persists within the session.
 
 ### Agent Cards
 
-Each card displays:
+Each card displays the agent's avatar (initials), name, role, level badge (colour-coded), XP progress bar, live status, goal, and skills. The level badge colours are: junior = green, mid = blue, senior = purple, principal = orange/gold.
 
-| Element | Source |
+Clicking an agent card in the `/chat` page switches the conversation to that agent.
+
+## KPI Row
+
+Five metric cards span the full width at the top of the dashboard:
+
+| KPI | What it measures |
 |---|---|
-| Avatar | Auto-generated from the first two letters of the agent's `name` |
-| Name | `name` field from the agent YAML, as written |
-| Role | `role` field (e.g. "Researcher", "Project Manager") |
-| Level badge | `level` field, colour-coded (junior = green, mid = blue, senior = purple, principal = orange) |
-| XP badge | `xp` field, shown as "XP 0", "XP 120", etc. |
-| Status badge | `idle` (green) — dynamic status updates are planned for Phase 1 |
-| Goal | `goal` field — one-sentence description shown below the badges |
-| Skills | Comma-separated list of the agent's `skills` |
+| **Agents** | Total number of loaded agents |
+| **Active Tasks** | Tasks currently in `assigned`, `executing`, or `in_review` state |
+| **Done Today** | `task_completed` events logged today |
+| **Needs Review** | Tasks with `requires_human_review = true` in an active state |
+| **Health** | System health derived from the failed-task ratio (OK / WARN / CRIT) |
 
-**Clicking an agent card** switches the chat panel to that agent's conversation thread. The selected agent is highlighted with an accent-colour border on its card.
+KPIs reload each time the page loads from the database and event log.
 
-## Main Chat Panel
+## Main View Toggle
 
-The chat panel has three sub-sections:
+Two views are available in the center panel, toggled by the **Task Flow** / **Office View** buttons:
 
-1. **Header** — shows the active agent's avatar, name, and role. Updates immediately when you switch agents.
-2. **Message area** — a scrollable list of the current conversation. User messages appear right-aligned with an accent background; agent responses appear left-aligned on the default surface colour. Both support Markdown rendering (headings, lists, code blocks, tables).
-3. **Input bar** — a text field and Send button anchored to the bottom of the panel. Both are disabled while a response is streaming.
+### Task Flow (default)
+
+A kanban-style pipeline with five columns:
+
+| Column | Task statuses |
+|---|---|
+| Draft | `draft` |
+| Active | `ready`, `assigned` |
+| Executing | `executing` |
+| Review | `in_review`, `paused` |
+| Done | `completed` |
+
+Each column shows up to 8 task cards with title, priority badge, target agent, and a human-review indicator. Column headers show the total count for that status group.
+
+### Office View
+
+An SVG virtual floor plan of the virtual company. Rooms are labelled by function:
+
+| Room | Agents placed here |
+|---|---|
+| Dev Office | Engineers, developers, DevOps |
+| QA Lab | QA engineers, testers |
+| PM War Room | PMs, product managers, analysts |
+| Research Library | Researchers, data roles |
+| Server Room | Watchdog, infra agents |
+| Meeting Room | No fixed assignment |
+| Break Room | Assistants and unclassified agents |
+| Manager's Office | Manager role agents |
+
+Room placement uses the agent's `department` field first, then falls back to role keyword matching. Agent avatars (initials) are color-coded by their current task status (idle = gray, executing = green, assigned = blue, in_review = purple, failed = red).
+
+## Activity Feed
+
+The activity feed below the main view shows the last 20 events from the event log, newest first. Each entry shows the time, event type, source, and a human-readable summary. Event types are color-coded: task completed = green, task started/created = blue, task failed = red, handoffs = purple, triggers = orange, heartbeat = gray.
+
+Heartbeat OK events are filtered out as noise.
+
+## Right Sidebar
+
+The right sidebar has two panels:
+
+**Heartbeat panel** — shows the last 10 heartbeat ticks as dots (active/inactive) and the current queue depth (draft + ready tasks).
+
+**Budget panel** — shows the total all-time token spend in USD, number of LLM calls tracked, and any active budget alerts (when spend crosses the configured alert threshold for a budget cap).
+
+## Status Bar
+
+A thin bar at the bottom of the screen shows the current agent count and total event count as a quick system health indicator.
 
 ## Theme
 
@@ -61,13 +114,3 @@ rx.theme(appearance="dark", accent_color="blue")
 ```
 
 There is no light-mode toggle in the current release. The theme is defined in `kaits/kaits.py`.
-
-## State Persistence
-
-Agent conversation histories are held in Reflex server-side session memory. This means:
-
-- Histories are lost when the server restarts. Stop and restart `reflex run` and all conversations start fresh. Database persistence is planned for Phase 1.
-- Each browser tab gets its own independent session. Conversations are not shared between tabs.
-- Refreshing the page reconnects to the existing session state; conversations are not lost on refresh (within the same server process).
-
-Explicit per-user persistent storage (with authentication) is planned for Phase 2.

@@ -4,6 +4,41 @@ All significant decisions and their rationale, inverse chronological order.
 
 ---
 
+## DEC-029 — kaits: Settings page as the single configuration entry point (2026-03-19)
+
+**Decision:** All runtime configuration for kaits (company profile, model defaults, token prices, budget caps, API keys, logging) is managed through a dedicated Settings page (`/settings`). There is no separate admin panel, no config file editing in the UI, and no scattered configuration across pages.
+
+**Rationale:** As the number of configurable concerns grew (BACK-056 company profile, BACK-061 budget caps, BACK-066 settings), it became clear that a single settings page provides a better UX than scattered inline configuration. The settings page reads from and writes to the same underlying sources (`company.yaml`, in-memory `Settings` singleton, `budget_caps` table), keeping the single source of truth intact. Company profile changes are written to `company.yaml` for persistence; model/logging changes update the `Settings` singleton in memory (require `.env` for permanent storage).
+
+**Status:** Confirmed by principal.
+
+---
+
+## DEC-028 — kaits: Budget tracking via event log payload — no separate cost table (2026-03-18)
+
+**Decision:** Token cost data (input tokens, output tokens, USD cost) is stored as JSON fields inside the `event_log.payload` column for `llm_response` events. Aggregation queries use SQLite `json_extract`. No separate `costs` or `token_usage` table is created.
+
+**Rationale:** Storing cost in event payloads keeps all LLM interaction data in one place — the event log is already the source of truth for what happened and when. Adding a separate table would require a join for every cost query and introduce a synchronization risk. SQLite `json_extract` is performant for the query patterns needed (sum by agent, sum by period, daily trend). The tradeoff is that cost queries are slightly more verbose, but this is a reasonable trade for architectural simplicity.
+
+**Status:** Confirmed by principal.
+
+---
+
+## DEC-027 — kaits: Dashboard-first redesign with toggleable views (2026-03-18)
+
+**Decision:** The kaits home page (`/`) is a dashboard showing the state of the virtual company, not a chat interface. The chat interface moves to `/chat`. The dashboard provides: (1) a KPI row with real-time metrics (agent count, active tasks, done today, needs review, system health); (2) a toggleable main view — Task Flow (kanban pipeline) or Office View (SVG virtual floor plan); (3) an activity feed from the event log; (4) a right sidebar with heartbeat status and budget summary.
+
+**Rationale:** Principal feedback (DEC-024) established that the product vision is managing a virtual organization, not chatting with individual agents. The dashboard implements this vision by making the organizational state visible at a glance. The company simulation research (BACK-059) confirmed that real-time KPIs, activity feeds, and spatial floor plans are standard patterns in management-sim games and enterprise orchestration UIs. The toggleable views let users switch between a process-centric (task pipeline) and organizational-centric (floor plan) perspective.
+
+**Key implications:**
+- Chat is accessible at `/chat` and remains full-featured
+- The left navigation sidebar appears on all pages, maintaining context across routes
+- `DashboardState` is a separate state class handling aggregation so the dashboard can load independently of chat state
+
+**Status:** Confirmed by principal.
+
+---
+
 ## DEC-026 — kaits: Dual-path execution with unified task model and subscription licensing compliance (2026-03-17)
 
 **Decision:** kaits uses a dual-path execution architecture with a unified task model:

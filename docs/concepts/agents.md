@@ -4,7 +4,7 @@ An agent in kaits is an autonomous unit of work — think of it as a team member
 
 ## What Makes an Agent
 
-Every agent is defined by six things:
+Every agent is defined by seven things:
 
 | Property | What it is | Example |
 |---|---|---|
@@ -14,6 +14,7 @@ Every agent is defined by six things:
 | **Tools** | External actions the agent can take | web search, file read/write, code execution |
 | **Skills** | Domain capabilities the agent has developed | `web_research`, `summarization`, `task_decomposition` |
 | **Level** | Progression rank that gates capabilities | Junior, Mid, Senior, or Principal |
+| **Department** | Organizational unit and reporting line | `department: engineering`, `reports_to: pm` |
 
 ## Personality: Free-Text Behavioral Definition
 
@@ -59,7 +60,7 @@ guidelines: |
 
 See [Agent Definitions](../guide/agent-definitions.md) for the full field reference, and [Agent YAML Schema](../reference/agent-schema.md) for the complete schema.
 
-## The Three MVP Agents
+## Built-In Agents
 
 kaits ships with three built-in agents that cover the core workflow loop:
 
@@ -83,6 +84,22 @@ Agents are not static. They earn XP through task completion, quality ratings, an
 | Principal | 2000 | All tools, any model, maximum context budget |
 
 See [Skills & Leveling](skills-and-leveling.md) for the full progression model.
+
+## Departments and Org Charts
+
+Agents belong to departments (e.g., `engineering`, `qa`, `product`, `research`). This membership drives two things:
+
+1. **Floor plan placement** — the virtual office floor plan on the dashboard places agents in the correct room based on their department.
+2. **Department routing** — when a process template step specifies a `target_role` like `"qa"`, the routing system resolves it to the right agent automatically.
+
+The `reports_to` field records the agent's direct manager (by name). This is used for escalation chains — if an agent cannot resolve a task, it escalates to its `reports_to` agent.
+
+## Automation vs. Subscription Agents (DEC-026)
+
+Agents have an `agent_class` field that determines how they run:
+
+- **`automation`** (default) — heartbeat-driven, use pay-per-token API providers, run 24/7 in the background. These are the workhorses of the system.
+- **`subscription`** — human-initiated, use subscription-tier providers (Claude Max, etc.). They only run when the human explicitly starts them. Tasks targeting subscription agents always require a human review step before execution — this is a legal compliance requirement, not optional.
 
 ## Key Design Decisions
 

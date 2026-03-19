@@ -61,14 +61,15 @@ Reflex compiles the frontend and starts both the backend (FastAPI/WebSocket serv
 
 Navigate to [http://localhost:3000](http://localhost:3000) in your browser.
 
-You should see the kaits dashboard with three agent cards in the left sidebar: **assistant**, **pm**, and **researcher**. Each card shows the agent's name, role, level, XP progress bar, and status.
+You should see the kaits dashboard: a row of KPI cards at the top (Agents, Active Tasks, Done Today, Needs Review, Health), a task flow pipeline or virtual office floor plan in the center, an activity feed below, and the agent sidebar on the left with three built-in agents: **assistant**, **pm**, and **researcher**.
 
 ### 7. Chat with an agent
 
-1. Click any agent card to select it.
-2. Type a message in the input field at the bottom of the screen.
-3. Press **Enter** or click **Send**.
-4. Watch the response stream in, token by token.
+1. Click **Chat** in the left navigation sidebar.
+2. Click any agent card in the sidebar to select it.
+3. Type a message in the input field at the bottom of the screen.
+4. Press **Enter** or click **Send**.
+5. Watch the response stream in, token by token.
 
 ### 8. Create your own agent
 
