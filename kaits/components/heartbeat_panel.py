@@ -24,6 +24,11 @@ def _trigger_row(trigger: dict) -> rx.Component:
         spacing="2",
         align="center",
         padding="4px",
+        border_radius="var(--radius-1)",
+        style={
+            "&:hover": {"bg": "var(--gray-3)"},
+            "transition": "background 0.15s",
+        },
     )
 
 

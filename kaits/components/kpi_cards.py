@@ -23,7 +23,12 @@ def _kpi_card(label: str, value: rx.Var, icon_name: str, color: str) -> rx.Compo
             padding="8px",
         ),
         size="1",
-        style={"minWidth": "120px", "textAlign": "center"},
+        style={
+            "minWidth": "120px",
+            "textAlign": "center",
+            "&:hover": {"boxShadow": "0 2px 8px var(--gray-5)", "borderColor": f"var(--{color}-7)"},
+            "transition": "box-shadow 0.2s, border-color 0.2s",
+        },
     )
 
 
