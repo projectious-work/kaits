@@ -18,6 +18,9 @@ from kaits.event_log import (
     EVENT_TASK_FAILED,
     EVENT_TASK_STARTED,
     EVENT_TASK_UPDATED,
+    EVENT_TRIGGER_COMPLETED,
+    EVENT_TRIGGER_FAILED,
+    EVENT_TRIGGER_FIRED,
     Event,
     load_recent_events,
 )
@@ -405,6 +408,30 @@ class DashboardState(rx.State):
                 if len(triggers) >= 5:
                     break
         return triggers
+
+    # --- Trigger run history (BACK-065) ---
+
+    @rx.var
+    def trigger_run_history(self) -> list[dict[str, str]]:
+        """Last 5 trigger runs (fired/completed/failed) with status and timing."""
+        runs: list[dict[str, str]] = []
+        for e in reversed(self._recent_events):
+            if e.event_type in (EVENT_TRIGGER_FIRED, EVENT_TRIGGER_COMPLETED, EVENT_TRIGGER_FAILED):
+                status = "running"
+                if e.event_type == EVENT_TRIGGER_COMPLETED:
+                    status = "pass"
+                elif e.event_type == EVENT_TRIGGER_FAILED:
+                    status = "fail"
+                runs.append({
+                    "name": e.payload.get("trigger", e.payload.get("name", "unknown")),
+                    "status": status,
+                    "timestamp": e.timestamp[11:19] if len(e.timestamp) > 19 else e.timestamp,
+                    "date": e.timestamp[:10] if len(e.timestamp) >= 10 else "",
+                    "agent": e.source or e.agent_id or "system",
+                })
+                if len(runs) >= 5:
+                    break
+        return runs
 
     # --- Heartbeat ticks (for sparkline-like display) ---
 

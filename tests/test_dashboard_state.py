@@ -333,6 +333,44 @@ class TestFloorPlan:
 # ---------------------------------------------------------------------------
 
 
+class TestTriggerRunHistory:
+    async def test_empty(self, tmp_path):
+        db = str(tmp_path / "test.db")
+        init_db(db)
+        state = _make_state(db)
+        await _drain(state.on_load())
+        assert state.trigger_run_history == []
+
+    async def test_with_trigger_events(self, tmp_path):
+        db = str(tmp_path / "test.db")
+        init_db(db)
+        append_event("trigger_fired", "watchdog", {"trigger": "/release"}, db_path=db)
+        append_event("trigger_completed", "watchdog", {"trigger": "/release"}, db_path=db)
+        state = _make_state(db)
+        await _drain(state.on_load())
+        history = state.trigger_run_history
+        assert len(history) == 2
+        assert history[0]["status"] == "pass"  # completed is newest
+        assert history[1]["status"] == "running"  # fired is older
+
+    async def test_max_5_entries(self, tmp_path):
+        db = str(tmp_path / "test.db")
+        init_db(db)
+        for i in range(10):
+            append_event("trigger_completed", "watchdog", {"trigger": f"/t{i}"}, db_path=db)
+        state = _make_state(db)
+        await _drain(state.on_load())
+        assert len(state.trigger_run_history) == 5
+
+    async def test_failed_trigger(self, tmp_path):
+        db = str(tmp_path / "test.db")
+        init_db(db)
+        append_event("trigger_failed", "watchdog", {"trigger": "/deploy"}, db_path=db)
+        state = _make_state(db)
+        await _drain(state.on_load())
+        assert state.trigger_run_history[0]["status"] == "fail"
+
+
 class TestSparklines:
     async def test_sparklines_empty(self, tmp_path):
         db = str(tmp_path / "test.db")

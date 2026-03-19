@@ -1,4 +1,4 @@
-"""Heartbeat monitor + active triggers — right sidebar panel (BACK-060)."""
+"""Heartbeat monitor + active triggers + run history — right sidebar panel (BACK-060/065)."""
 
 import reflex as rx
 
@@ -32,8 +32,31 @@ def _trigger_row(trigger: dict) -> rx.Component:
     )
 
 
+def _history_row(run: dict) -> rx.Component:
+    """Row showing a past trigger run with status badge."""
+    return rx.flex(
+        rx.badge(
+            run["status"],
+            color_scheme=rx.match(
+                run["status"],
+                ("pass", "green"),
+                ("fail", "red"),
+                "blue",
+            ),
+            size="1",
+            variant="soft",
+        ),
+        rx.text(run["name"], size="1", style={"fontFamily": "monospace", "minWidth": "60px"}),
+        rx.spacer(),
+        rx.text(run["timestamp"], size="1", color="var(--gray-10)", style={"fontFamily": "monospace"}),
+        spacing="2",
+        align="center",
+        padding="2px 4px",
+    )
+
+
 def heartbeat_panel() -> rx.Component:
-    """Right sidebar panel — heartbeat dots, active triggers, queue stats."""
+    """Right sidebar panel — heartbeat dots, active triggers, run history, queue stats."""
     return rx.flex(
         # Heartbeat section
         rx.flex(
@@ -88,6 +111,28 @@ def heartbeat_panel() -> rx.Component:
                     spacing="1",
                 ),
                 rx.text("No recent triggers", size="1", color="var(--gray-9)", padding="4px"),
+            ),
+            direction="column",
+            spacing="2",
+            padding="12px",
+            border_bottom="1px solid var(--gray-5)",
+        ),
+        # Trigger run history (BACK-065)
+        rx.flex(
+            rx.flex(
+                rx.icon("history", size=14, color="var(--gray-10)"),
+                rx.text("RUN HISTORY", size="1", weight="bold", color="var(--gray-10)"),
+                spacing="1",
+                align="center",
+            ),
+            rx.cond(
+                DashboardState.trigger_run_history.length() > 0,
+                rx.flex(
+                    rx.foreach(DashboardState.trigger_run_history, _history_row),
+                    direction="column",
+                    spacing="1",
+                ),
+                rx.text("No trigger runs yet", size="1", color="var(--gray-9)", padding="4px"),
             ),
             direction="column",
             spacing="2",
