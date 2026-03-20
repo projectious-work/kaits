@@ -9,7 +9,7 @@ from kaits.state.dashboard import DashboardState
 def _sparkline(points: rx.Var, color: str) -> rx.Component:
     """Tiny SVG sparkline rendered inside a KPI card."""
     return rx.el.svg(
-        rx.el.polyline(
+        rx.el.polygon(
             points=points,
             fill="none",
             stroke=f"var(--{color}-8)",
