@@ -82,15 +82,19 @@ def kpi_row() -> rx.Component:
         rx.card(
             rx.flex(
                 rx.flex(
-                    rx.icon("heart-pulse", size=16, color=rx.cond(
-                        DashboardState.kpi_health == "good",
-                        "var(--green-9)",
-                        rx.cond(
-                            DashboardState.kpi_health == "warn",
-                            "var(--orange-9)",
-                            "var(--red-9)",
+                    rx.icon(
+                        "heart-pulse",
+                        size=16,
+                        color=rx.cond(
+                            DashboardState.kpi_health == "good",
+                            "var(--green-9)",
+                            rx.cond(
+                                DashboardState.kpi_health == "warn",
+                                "var(--orange-9)",
+                                "var(--red-9)",
+                            ),
                         ),
-                    )),
+                    ),
                     rx.text("Health", size="1", color="var(--gray-11)"),
                     spacing="1",
                     align="center",

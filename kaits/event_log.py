@@ -66,6 +66,11 @@ EVENT_TEMPLATE_APPLIED = "template_applied"
 EVENT_FEEDBACK_POSITIVE = "feedback_positive"
 EVENT_FEEDBACK_NEGATIVE = "feedback_negative"
 
+# Security sandbox (BACK-073)
+EVENT_SANDBOX_ALLOWED = "sandbox_allowed"
+EVENT_SANDBOX_DENIED = "sandbox_denied"
+EVENT_SANDBOX_VIOLATION = "sandbox_violation"
+
 # System
 EVENT_SYSTEM = "system"
 
@@ -103,6 +108,9 @@ ALL_EVENT_TYPES = (
     EVENT_TEMPLATE_APPLIED,
     EVENT_FEEDBACK_POSITIVE,
     EVENT_FEEDBACK_NEGATIVE,
+    EVENT_SANDBOX_ALLOWED,
+    EVENT_SANDBOX_DENIED,
+    EVENT_SANDBOX_VIOLATION,
 )
 
 

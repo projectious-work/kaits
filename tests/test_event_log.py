@@ -92,7 +92,9 @@ class TestLoadByTask:
 
         events = load_events_by_task(1, db)
         assert [e.event_type for e in events] == [
-            EVENT_TASK_CREATED, EVENT_LLM_CALL, EVENT_TASK_COMPLETED,
+            EVENT_TASK_CREATED,
+            EVENT_LLM_CALL,
+            EVENT_TASK_COMPLETED,
         ]
 
 
@@ -255,7 +257,8 @@ class TestImmutability:
 
         # Only check callable functions, not EVENT_* string constants
         public_funcs = [
-            n for n in dir(mod)
+            n
+            for n in dir(mod)
             if not n.startswith("_") and callable(getattr(mod, n)) and not isinstance(getattr(mod, n), type)
         ]
         assert not any("update" in n.lower() for n in public_funcs)

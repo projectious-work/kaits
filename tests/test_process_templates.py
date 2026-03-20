@@ -67,8 +67,12 @@ class TestProcessStep:
 
     def test_all_fields(self):
         s = ProcessStep(
-            name="S", description="D", target_role="eng",
-            expected_duration="1d", requires_review=True, handoff_notes="Notes",
+            name="S",
+            description="D",
+            target_role="eng",
+            expected_duration="1d",
+            requires_review=True,
+            handoff_notes="Notes",
         )
         assert s.requires_review is True
         assert s.handoff_notes == "Notes"
@@ -82,13 +86,19 @@ class TestProcessStep:
 class TestValidation:
     def test_valid_template(self):
         data = {
-            "name": "t", "description": "d", "category": "development",
+            "name": "t",
+            "description": "d",
+            "category": "development",
             "steps": [{"name": "s", "description": "d", "target_role": "eng"}],
         }
         assert validate_template_data(data) == []
 
     def test_missing_name(self):
-        data = {"description": "d", "category": "development", "steps": [{"name": "s", "description": "d", "target_role": "e"}]}
+        data = {
+            "description": "d",
+            "category": "development",
+            "steps": [{"name": "s", "description": "d", "target_role": "e"}],
+        }
         errors = validate_template_data(data)
         assert any("name" in e.lower() for e in errors)
 
@@ -103,7 +113,12 @@ class TestValidation:
         assert any("step" in e.lower() for e in errors)
 
     def test_invalid_category(self):
-        data = {"name": "t", "description": "d", "category": "invalid", "steps": [{"name": "s", "description": "d", "target_role": "e"}]}
+        data = {
+            "name": "t",
+            "description": "d",
+            "category": "invalid",
+            "steps": [{"name": "s", "description": "d", "target_role": "e"}],
+        }
         errors = validate_template_data(data)
         assert any("category" in e.lower() for e in errors)
 
@@ -167,7 +182,9 @@ class TestParsing:
 
     def test_template_from_yaml(self):
         data = {
-            "name": "t", "description": "d", "category": "research",
+            "name": "t",
+            "description": "d",
+            "category": "research",
             "tags": ["spike"],
             "steps": [{"name": "s", "description": "d", "target_role": "eng"}],
         }
@@ -326,7 +343,7 @@ class TestApplyTemplate:
 
 class TestApplyAndPersist:
     def test_child_tasks_persist_with_parent_id(self, tmp_path):
-        from kaits.db import init_db, load_all_tasks, save_task
+        from kaits.db import load_all_tasks
 
         db = str(tmp_path / "test.db")
         init_db(db)

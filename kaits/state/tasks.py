@@ -187,6 +187,7 @@ class TaskState(rx.State):
         self._projects = await asyncio.to_thread(load_all_projects, self._db_path)
         # Load process templates (BACK-055)
         from pathlib import Path
+
         templates_dir = Path(__file__).parent.parent.parent / "templates"
         load_templates_from_dir(templates_dir)
         self._templates = get_template_registry().list_all()
@@ -348,6 +349,7 @@ class TaskState(rx.State):
                 try:
                     task.id = task_id
                     from kaits.agents import AgentDefinition
+
                     agents: dict[str, AgentDefinition] = self._agents_dict  # type: ignore[assignment]
                     application = apply_template(task, template, agents, "human")
                     for i, child in enumerate(application.child_tasks):
@@ -443,9 +445,13 @@ class TaskState(rx.State):
         event_type = EVENT_FEEDBACK_POSITIVE if feedback_type == "positive" else EVENT_FEEDBACK_NEGATIVE
         try:
             await asyncio.to_thread(
-                append_event, event_type, "human",
+                append_event,
+                event_type,
+                "human",
                 {"task_title": task.title, "feedback": feedback_type, "target": task.target},
-                task_id, task.target, self._db_path,
+                task_id,
+                task.target,
+                self._db_path,
             )
         except sqlite3.DatabaseError:
             logger.exception("Failed to log feedback event")

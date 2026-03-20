@@ -6,8 +6,7 @@ office viewport, Reflex Python components for overlay panels.
 
 import reflex as rx
 
-from kaits_pixi.components.office_viewport import office_viewport  # noqa: F401
-
+from kaits_pixi.components.office_viewport import office_viewport
 
 # ---------------------------------------------------------------------------
 # State (mock data, no backend)
@@ -23,11 +22,51 @@ class AppState(rx.State):
     @rx.var
     def agents(self) -> list[dict[str, str]]:
         return [
-            {"name": "developer", "initials": "DE", "status": "executing", "color": "0x2f9e44", "cx": "160", "cy": "140", "task": "BACK-060"},
-            {"name": "pm-agent", "initials": "PM", "status": "planning", "color": "0x4080c0", "cx": "670", "cy": "140", "task": "briefings"},
-            {"name": "watchdog", "initials": "WD", "status": "reviewing", "color": "0xd08030", "cx": "450", "cy": "140", "task": "/release"},
-            {"name": "researcher", "initials": "RE", "status": "idle", "color": "0x8060c0", "cx": "490", "cy": "315", "task": ""},
-            {"name": "assistant", "initials": "AS", "status": "idle", "color": "0x607080", "cx": "200", "cy": "470", "task": ""},
+            {
+                "name": "developer",
+                "initials": "DE",
+                "status": "executing",
+                "color": "0x2f9e44",
+                "cx": "160",
+                "cy": "140",
+                "task": "BACK-060",
+            },
+            {
+                "name": "pm-agent",
+                "initials": "PM",
+                "status": "planning",
+                "color": "0x4080c0",
+                "cx": "670",
+                "cy": "140",
+                "task": "briefings",
+            },
+            {
+                "name": "watchdog",
+                "initials": "WD",
+                "status": "reviewing",
+                "color": "0xd08030",
+                "cx": "450",
+                "cy": "140",
+                "task": "/release",
+            },
+            {
+                "name": "researcher",
+                "initials": "RE",
+                "status": "idle",
+                "color": "0x8060c0",
+                "cx": "490",
+                "cy": "315",
+                "task": "",
+            },
+            {
+                "name": "assistant",
+                "initials": "AS",
+                "status": "idle",
+                "color": "0x607080",
+                "cx": "200",
+                "cy": "470",
+                "task": "",
+            },
         ]
 
     @rx.var
@@ -99,9 +138,17 @@ def _kpi_card(label: str, value: str, color: str) -> rx.Component:
 def _feed_row(event: dict) -> rx.Component:
     return rx.flex(
         rx.box(
-            width="2px", min_height="20px", border_radius="1px",
-            bg=rx.match(event["color"], ("green", "var(--green-9)"), ("orange", "var(--orange-9)"),
-                        ("blue", "var(--blue-9)"), ("purple", "var(--purple-9)"), "var(--gray-8)"),
+            width="2px",
+            min_height="20px",
+            border_radius="1px",
+            bg=rx.match(
+                event["color"],
+                ("green", "var(--green-9)"),
+                ("orange", "var(--orange-9)"),
+                ("blue", "var(--blue-9)"),
+                ("purple", "var(--purple-9)"),
+                "var(--gray-8)",
+            ),
         ),
         rx.flex(
             rx.flex(
@@ -121,8 +168,12 @@ def _feed_row(event: dict) -> rx.Component:
 def _nav_item(label: str, icon: str, active: bool = False) -> rx.Component:
     return rx.flex(
         rx.text(icon, size="2"),
-        rx.text(label, size="1", weight="bold" if active else "regular",
-                color="var(--amber-9)" if active else "var(--gray-11)"),
+        rx.text(
+            label,
+            size="1",
+            weight="bold" if active else "regular",
+            color="var(--amber-9)" if active else "var(--gray-11)",
+        ),
         spacing="2",
         align="center",
         padding="5px 10px",
@@ -140,7 +191,10 @@ def _nav_item(label: str, icon: str, active: bool = False) -> rx.Component:
 def _agent_status_row(agent: dict) -> rx.Component:
     return rx.flex(
         rx.box(
-            width="7px", height="7px", border_radius="50%", flex_shrink="0",
+            width="7px",
+            height="7px",
+            border_radius="50%",
+            flex_shrink="0",
             bg=rx.match(
                 agent["status"],
                 ("executing", "#2f9e44"),
@@ -149,14 +203,16 @@ def _agent_status_row(agent: dict) -> rx.Component:
                 ("researching", "#8060c0"),
                 "#607080",
             ),
-            style={"boxShadow": rx.match(
-                agent["status"],
-                ("executing", "0 0 6px #2f9e44"),
-                ("planning", "0 0 6px #4080c0"),
-                ("reviewing", "0 0 6px #d08030"),
-                ("researching", "0 0 6px #8060c0"),
-                "none",
-            )},
+            style={
+                "boxShadow": rx.match(
+                    agent["status"],
+                    ("executing", "0 0 6px #2f9e44"),
+                    ("planning", "0 0 6px #4080c0"),
+                    ("reviewing", "0 0 6px #d08030"),
+                    ("researching", "0 0 6px #8060c0"),
+                    "none",
+                )
+            },
         ),
         rx.flex(
             rx.text(agent["name"], size="1", weight="medium"),
@@ -172,16 +228,26 @@ def _agent_status_row(agent: dict) -> rx.Component:
 
 def left_panel() -> rx.Component:
     return rx.flex(
-        rx.text("NAVIGATION", size="1", weight="bold", color="var(--gray-10)",
-                style={"letterSpacing": "2px", "fontSize": "8px"}),
+        rx.text(
+            "NAVIGATION",
+            size="1",
+            weight="bold",
+            color="var(--gray-10)",
+            style={"letterSpacing": "2px", "fontSize": "8px"},
+        ),
         _nav_item("Dashboard", "◉", active=True),
         _nav_item("Chat", "💬"),
         _nav_item("Tasks", "☰"),
         _nav_item("Projects", "▦"),
         _nav_item("Settings", "⚙"),
         rx.separator(style={"background": "rgba(80,120,160,0.25)"}),
-        rx.text("AGENT STATUS", size="1", weight="bold", color="var(--gray-10)",
-                style={"letterSpacing": "2px", "fontSize": "8px"}),
+        rx.text(
+            "AGENT STATUS",
+            size="1",
+            weight="bold",
+            color="var(--gray-10)",
+            style={"letterSpacing": "2px", "fontSize": "8px"},
+        ),
         rx.foreach(AppState.agent_status_list, _agent_status_row),
         direction="column",
         spacing="1",
@@ -201,10 +267,14 @@ def left_panel() -> rx.Component:
 
 def kpi_bar() -> rx.Component:
     return rx.flex(
-        rx.text("kaits", size="5", weight="bold", color="var(--amber-9)",
-                style={"textShadow": "0 0 20px rgba(200, 168, 80, 0.3)"}),
-        rx.text("VIRTUAL COMPANY HQ", size="1", color="var(--gray-10)",
-                style={"letterSpacing": "2px"}),
+        rx.text(
+            "kaits",
+            size="5",
+            weight="bold",
+            color="var(--amber-9)",
+            style={"textShadow": "0 0 20px rgba(200, 168, 80, 0.3)"},
+        ),
+        rx.text("VIRTUAL COMPANY HQ", size="1", color="var(--gray-10)", style={"letterSpacing": "2px"}),
         rx.spacer(),
         rx.flex(
             _kpi_card("Agents", "5", "blue"),
@@ -233,16 +303,14 @@ def kpi_bar() -> rx.Component:
 
 def activity_panel() -> rx.Component:
     return rx.flex(
-        rx.text("LIVE ACTIVITY", size="1", weight="bold", color="var(--gray-10)",
-                style={"letterSpacing": "2px"}),
+        rx.text("LIVE ACTIVITY", size="1", weight="bold", color="var(--gray-10)", style={"letterSpacing": "2px"}),
         rx.flex(
             rx.foreach(AppState.events_list, _feed_row),
             direction="column",
             spacing="1",
         ),
         rx.separator(),
-        rx.text("TRIGGERS", size="1", weight="bold", color="var(--gray-10)",
-                style={"letterSpacing": "2px"}),
+        rx.text("TRIGGERS", size="1", weight="bold", color="var(--gray-10)", style={"letterSpacing": "2px"}),
         rx.flex(
             rx.text("/release", size="2", color="var(--orange-9)", style={"fontFamily": "monospace"}),
             rx.spacer(),
@@ -273,11 +341,11 @@ def activity_panel() -> rx.Component:
 
 def status_bar() -> rx.Component:
     return rx.flex(
-        rx.text("▶ 1x  |  Tick #47", size="1", color="var(--amber-9)", weight="bold",
-                style={"fontFamily": "monospace"}),
+        rx.text(
+            "▶ 1x  |  Tick #47", size="1", color="var(--amber-9)", weight="bold", style={"fontFamily": "monospace"}
+        ),
         rx.spacer(),
-        rx.text("Queue: 3  |  Cost: $0.42", size="1", color="var(--gray-10)",
-                style={"fontFamily": "monospace"}),
+        rx.text("Queue: 3  |  Cost: $0.42", size="1", color="var(--gray-10)", style={"fontFamily": "monospace"}),
         rx.spacer(),
         rx.text("● All agents OK", size="1", color="var(--green-9)"),
         align="center",

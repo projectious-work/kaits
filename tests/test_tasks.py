@@ -79,23 +79,27 @@ class TestValidateTaskData:
         assert any("priority" in e for e in errors)
 
     def test_subscription_target_requires_review(self):
-        errors = validate_task_data({
-            "title": "T",
-            "goal": "G",
-            "source": "human",
-            "target_agent_class": "subscription",
-            "requires_human_review": False,
-        })
+        errors = validate_task_data(
+            {
+                "title": "T",
+                "goal": "G",
+                "source": "human",
+                "target_agent_class": "subscription",
+                "requires_human_review": False,
+            }
+        )
         assert any("subscription" in e.lower() for e in errors)
 
     def test_subscription_target_with_review_ok(self):
-        errors = validate_task_data({
-            "title": "T",
-            "goal": "G",
-            "source": "human",
-            "target_agent_class": "subscription",
-            "requires_human_review": True,
-        })
+        errors = validate_task_data(
+            {
+                "title": "T",
+                "goal": "G",
+                "source": "human",
+                "target_agent_class": "subscription",
+                "requires_human_review": True,
+            }
+        )
         assert errors == []
 
 

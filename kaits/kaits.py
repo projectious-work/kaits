@@ -2,9 +2,10 @@
 
 import reflex as rx
 
+from kaits.api import create_api_app
 from kaits.components.activity_feed import activity_feed_panel
-from kaits.components.budget_panel import budget_panel
 from kaits.components.agent_card import agent_card
+from kaits.components.budget_panel import budget_panel
 from kaits.components.chat import chat_panel
 from kaits.components.creator import character_creator_dialog
 from kaits.components.heartbeat_panel import heartbeat_panel
@@ -18,10 +19,12 @@ from kaits.components.status_bar import status_bar
 from kaits.components.sync_panel import sync_panel
 from kaits.components.task_flow import task_flow_view
 from kaits.components.task_list import task_overview
+from kaits.components.voice_panel import voice_button, voice_panel  # noqa: F401
 from kaits.config import setup_logging
+from kaits.pwa import notification_script, pwa_head_meta
+from kaits.state.budget import BudgetState
 from kaits.state.chat import ChatState
 from kaits.state.creator import CreatorState
-from kaits.state.budget import BudgetState
 from kaits.state.dashboard import DashboardState
 from kaits.state.notifications import NotificationState
 from kaits.state.projects import ProjectState
@@ -29,6 +32,8 @@ from kaits.state.settings import SettingsState
 from kaits.state.skill_tree import SkillTreeState
 from kaits.state.sync import SyncState
 from kaits.state.tasks import TaskState
+from kaits.state.voice import VoiceState  # noqa: F401
+from kaits.voice.fallback import web_speech_recognition_script, web_speech_synthesis_script
 
 setup_logging()
 
@@ -281,6 +286,11 @@ def chat_page() -> rx.Component:
         nav_sidebar("chat"),
         rx.box(
             _expand_sidebar_button(),
+            # Voice scripts (BACK-071)
+            web_speech_recognition_script(),
+            web_speech_synthesis_script(),
+            # Voice status panel (shown when voice active)
+            voice_panel(),
             chat_panel(),
             flex="1",
             height="100vh",
@@ -377,6 +387,7 @@ app = rx.App(
             "50%": {"opacity": "0.6"},
         },
     },
+    head_components=[pwa_head_meta(), notification_script()],
 )
 
 app.add_page(
@@ -434,3 +445,10 @@ app.add_page(
     title="kaits — Settings",
     on_load=[ChatState.on_load, SettingsState.on_load],
 )
+
+# ---------------------------------------------------------------------------
+# REST API mount (BACK-070)
+# ---------------------------------------------------------------------------
+
+api = create_api_app()
+app.api = api  # type: ignore[attr-defined]

@@ -45,6 +45,11 @@ class Settings:
     anthropic_api_key: str = ""
     openai_api_key: str = ""
 
+    # LiveKit voice (BACK-071)
+    livekit_url: str = ""
+    livekit_api_key: str = ""
+    livekit_api_secret: str = ""
+
     @classmethod
     def from_env(cls) -> "Settings":
         """Create settings from environment variables.

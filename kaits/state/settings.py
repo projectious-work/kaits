@@ -299,6 +299,7 @@ class SettingsState(rx.State):
         if self.anthropic_api_key:
             try:
                 import anthropic as anthropic_sdk
+
                 client = anthropic_sdk.Anthropic(api_key=self.anthropic_api_key)
                 await asyncio.to_thread(client.models.list)
                 results["anthropic"] = "valid"
@@ -312,6 +313,7 @@ class SettingsState(rx.State):
         if self.openai_api_key:
             try:
                 import openai as openai_sdk
+
                 client = openai_sdk.OpenAI(api_key=self.openai_api_key)
                 await asyncio.to_thread(client.models.list)
                 results["openai"] = "valid"

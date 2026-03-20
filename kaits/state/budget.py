@@ -13,7 +13,6 @@ from kaits.budget import (
     cost_trend_daily,
     init_budget_tables,
     load_budget_caps,
-    save_budget_cap,
 )
 from kaits.config import settings
 
@@ -64,9 +63,7 @@ class BudgetState(rx.State):
         self._cost_by_agent = await asyncio.to_thread(cost_by_agent, self._db_path)
         self._cost_trend = await asyncio.to_thread(cost_trend_daily, self._db_path, 14)
         self._budget_caps = await asyncio.to_thread(load_budget_caps, self._db_path)
-        self._budget_alerts = await asyncio.to_thread(
-            check_budget_alerts, self._budget_caps, self._db_path
-        )
+        self._budget_alerts = await asyncio.to_thread(check_budget_alerts, self._budget_caps, self._db_path)
 
     # --- Computed vars ---
 
@@ -86,10 +83,7 @@ class BudgetState(rx.State):
     def cost_by_agent_list(self) -> list[dict[str, str]]:
         """Top 10 agents by cost, descending."""
         sorted_agents = sorted(self._cost_by_agent.items(), key=lambda x: x[1], reverse=True)
-        return [
-            {"agent": agent, "cost_usd": _fmt_cost(cost)}
-            for agent, cost in sorted_agents[:10]
-        ]
+        return [{"agent": agent, "cost_usd": _fmt_cost(cost)} for agent, cost in sorted_agents[:10]]
 
     @rx.var
     def cost_trend_list(self) -> list[dict[str, str]]:

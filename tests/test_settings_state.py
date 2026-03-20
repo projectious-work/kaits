@@ -2,13 +2,10 @@
 
 from __future__ import annotations
 
-from pathlib import Path
-
+from kaits.agents import AgentDefinition
 from kaits.budget import BudgetCap, init_budget_tables, save_budget_cap
-from kaits.company import CompanyProfile, set_company_profile
 from kaits.config import settings
 from kaits.db import init_db, save_agent, save_task
-from kaits.agents import AgentDefinition
 from kaits.state.settings import SettingsState
 from kaits.tasks import TaskDefinition
 

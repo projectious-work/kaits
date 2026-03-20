@@ -104,7 +104,10 @@ class TestCreateTaskFromInput:
 
     def test_logs_creation_event(self, db):
         task_id, _ = create_task_from_input(
-            title="Task A", goal="Do A", source="human", db_path=db,
+            title="Task A",
+            goal="Do A",
+            source="human",
+            db_path=db,
         )
         assert task_id is not None
         assert count_events(event_type=EVENT_TASK_CREATED, task_id=task_id, db_path=db) == 1

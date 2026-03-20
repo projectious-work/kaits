@@ -24,7 +24,9 @@ def _feed_row(event: dict) -> rx.Component:
             border_radius="2px",
             flex_shrink="0",
         ),
-        rx.text(event["timestamp"], size="1", color="var(--gray-10)", style={"fontFamily": "monospace", "minWidth": "60px"}),
+        rx.text(
+            event["timestamp"], size="1", color="var(--gray-10)", style={"fontFamily": "monospace", "minWidth": "60px"}
+        ),
         rx.text(event["source"], size="1", weight="medium", style={"minWidth": "80px"}),
         rx.text(event["summary"], size="1", color="var(--gray-11)", flex="1", trim="both"),
         spacing="2",

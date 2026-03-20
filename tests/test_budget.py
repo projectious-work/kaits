@@ -18,7 +18,6 @@ from kaits.budget import (
 from kaits.db import init_db
 from kaits.event_log import append_event
 
-
 # ---------------------------------------------------------------------------
 # Price table
 # ---------------------------------------------------------------------------

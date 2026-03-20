@@ -53,6 +53,9 @@ class AgentDefinition:
     dispositions: str = ""  # cautiousness, creativity bias, risk tolerance
     guidelines: str = ""  # behavioural rules, constraints, preferences
 
+    # Security sandbox (BACK-073)
+    security_policy: str = ""  # policy name or JSON, empty = default for autonomy level
+
     # DB identity (None before first persist)
     id: int | None = None
 
@@ -112,6 +115,7 @@ def parse_agent_yaml(data: dict[str, Any]) -> AgentDefinition:
         traits=data.get("traits", ""),
         dispositions=data.get("dispositions", ""),
         guidelines=data.get("guidelines", ""),
+        security_policy=data.get("security_policy", ""),
     )
 
 
@@ -145,6 +149,8 @@ def agent_to_yaml(agent: AgentDefinition) -> str:
         d["dispositions"] = agent.dispositions
     if agent.guidelines:
         d["guidelines"] = agent.guidelines
+    if agent.security_policy:
+        d["security_policy"] = agent.security_policy
     return yaml.dump(d, default_flow_style=False, sort_keys=False)
 
 
@@ -169,6 +175,7 @@ def agent_to_db_row(agent: AgentDefinition) -> dict[str, Any]:
         "traits": agent.traits,
         "dispositions": agent.dispositions,
         "guidelines": agent.guidelines,
+        "security_policy": agent.security_policy,
     }
 
 
@@ -194,6 +201,7 @@ def agent_from_db_row(row: Any) -> AgentDefinition:
         traits=row["traits"],
         dispositions=row["dispositions"],
         guidelines=row["guidelines"],
+        security_policy=dict(row).get("security_policy", ""),
     )
 
 

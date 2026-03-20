@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from kaits.agents import AgentDefinition
-from kaits.db import init_db, save_agent, save_task, load_agent_by_name
+from kaits.db import init_db, load_agent_by_name, save_agent, save_task
 from kaits.event_log import (
     EVENT_FEEDBACK_NEGATIVE,
     EVENT_FEEDBACK_POSITIVE,

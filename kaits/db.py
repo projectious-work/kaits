@@ -63,7 +63,8 @@ CREATE TABLE IF NOT EXISTS agents (
     reports_to      TEXT    NOT NULL DEFAULT '',
     traits          TEXT    NOT NULL DEFAULT '',
     dispositions    TEXT    NOT NULL DEFAULT '',
-    guidelines      TEXT    NOT NULL DEFAULT ''
+    guidelines      TEXT    NOT NULL DEFAULT '',
+    security_policy TEXT    NOT NULL DEFAULT ''
 );
 CREATE INDEX IF NOT EXISTS idx_agents_name ON agents(name);
 
@@ -203,6 +204,16 @@ def _migrate_tasks_add_project_id(conn: sqlite3.Connection) -> None:
     conn.commit()
 
 
+def _migrate_agents_add_security_policy(conn: sqlite3.Connection) -> None:
+    """Add security_policy column to agents table if missing (BACK-073)."""
+    cursor = conn.execute("PRAGMA table_info(agents)")
+    columns = {row[1] for row in cursor.fetchall()}
+    if "security_policy" in columns or not columns:
+        return  # Already has it, or table doesn't exist yet (fresh DB)
+    conn.execute("ALTER TABLE agents ADD COLUMN security_policy TEXT NOT NULL DEFAULT ''")
+    conn.commit()
+
+
 def _migrate_tasks_v2(conn: sqlite3.Connection) -> None:
     """Migrate tasks table from v1 (BACK-021) to v2 (DEC-026 unified model).
 
@@ -271,6 +282,7 @@ def init_db(db_path: str = "kaits.db") -> None:
     with _connect(db_path) as conn:
         _migrate_agents_add_class(conn)
         _migrate_agents_add_org_fields(conn)
+        _migrate_agents_add_security_policy(conn)
         _migrate_tasks_v2(conn)
         _migrate_tasks_add_triggers(conn)
         _migrate_tasks_add_project_id(conn)
@@ -281,6 +293,7 @@ def init_db(db_path: str = "kaits.db") -> None:
     init_standing_tasks_table(db_path)
 
     from kaits.budget import init_budget_tables
+
     init_budget_tables(db_path)
 
 
@@ -330,12 +343,12 @@ def save_agent(agent: AgentDefinition, db_path: str = "kaits.db") -> int:
                                    skills, tools, autonomy, agent_class,
                                    department, reports_to,
                                    model_provider, model_name, model_base_url,
-                                   traits, dispositions, guidelines)
+                                   traits, dispositions, guidelines, security_policy)
                VALUES (:name, :role, :goal, :system_prompt, :level, :xp,
                        :skills, :tools, :autonomy, :agent_class,
                        :department, :reports_to,
                        :model_provider, :model_name, :model_base_url,
-                       :traits, :dispositions, :guidelines)
+                       :traits, :dispositions, :guidelines, :security_policy)
                ON CONFLICT(name) DO UPDATE SET
                    role=excluded.role, goal=excluded.goal,
                    system_prompt=excluded.system_prompt, level=excluded.level,
@@ -345,7 +358,7 @@ def save_agent(agent: AgentDefinition, db_path: str = "kaits.db") -> int:
                    model_provider=excluded.model_provider,
                    model_name=excluded.model_name, model_base_url=excluded.model_base_url,
                    traits=excluded.traits, dispositions=excluded.dispositions,
-                   guidelines=excluded.guidelines""",
+                   guidelines=excluded.guidelines, security_policy=excluded.security_policy""",
             row,
         )
         conn.commit()
@@ -581,7 +594,7 @@ def get_system_counts(db_path: str = "kaits.db") -> dict[str, int]:
         counts: dict[str, int] = {}
         for table in ("agents", "tasks", "event_log", "projects"):
             try:
-                row = conn.execute(f"SELECT COUNT(*) as c FROM {table}").fetchone()  # noqa: S608
+                row = conn.execute(f"SELECT COUNT(*) as c FROM {table}").fetchone()
                 counts[table] = int(row["c"])
             except Exception:
                 counts[table] = 0

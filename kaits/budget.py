@@ -265,8 +265,7 @@ def cost_trend_daily(db_path: str = "kaits.db", days: int = 14) -> list[dict[str
     conn = _connect(db_path)
     try:
         return [
-            {"date": row["day"], "cost_usd": f"{float(row['total_usd']):.4f}"}
-            for row in conn.execute(query, (since,))
+            {"date": row["day"], "cost_usd": f"{float(row['total_usd']):.4f}"} for row in conn.execute(query, (since,))
         ]
     finally:
         conn.close()
@@ -292,12 +291,14 @@ def check_budget_alerts(
         else:
             status = "ok"
         scope_label = f"{cap.scope_type}: {cap.scope_id}" if cap.scope_id else cap.scope_type
-        alerts.append({
-            "scope": scope_label,
-            "period": cap.period,
-            "spent": f"${spent:.4f}",
-            "limit": f"${cap.limit_usd:.2f}",
-            "used_pct": str(int(pct)),
-            "status": status,
-        })
+        alerts.append(
+            {
+                "scope": scope_label,
+                "period": cap.period,
+                "spent": f"${spent:.4f}",
+                "limit": f"${cap.limit_usd:.2f}",
+                "used_pct": str(int(pct)),
+                "status": status,
+            }
+        )
     return alerts
