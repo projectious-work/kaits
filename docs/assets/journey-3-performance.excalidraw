@@ -1,0 +1,434 @@
+{
+  "type": "excalidraw",
+  "version": 2,
+  "appState": { "viewBackgroundColor": "#0d1117", "theme": "dark" },
+  "elements": [
+
+    {
+      "id": "title-j3",
+      "type": "text",
+      "x": 40, "y": 20,
+      "width": 700, "height": 36,
+      "text": "Journey 3 — Agent Performance & Tuning",
+      "fontSize": 26, "fontFamily": 2,
+      "textAlign": "left", "verticalAlign": "top",
+      "strokeColor": "#a5d8ff", "backgroundColor": "transparent",
+      "fillStyle": "solid", "strokeWidth": 1, "roughness": 0, "opacity": 100,
+      "groupIds": []
+    },
+
+    {
+      "id": "screen-floor-degraded-bg",
+      "type": "rectangle",
+      "x": 40, "y": 70,
+      "width": 620, "height": 440,
+      "strokeColor": "#495057", "backgroundColor": "#1a1b26",
+      "fillStyle": "solid", "strokeWidth": 2, "roughness": 0, "opacity": 100,
+      "roundness": { "type": 3 }, "groupIds": ["screen-floor"]
+    },
+    {
+      "id": "screen-floor-title",
+      "type": "text",
+      "x": 60, "y": 80,
+      "width": 300, "height": 22,
+      "text": "Dashboard — Office View (degraded agent)",
+      "fontSize": 14, "fontFamily": 2,
+      "textAlign": "left", "verticalAlign": "top",
+      "strokeColor": "#e9ecef", "backgroundColor": "transparent",
+      "fillStyle": "solid", "strokeWidth": 1, "roughness": 0, "opacity": 100,
+      "groupIds": ["screen-floor"]
+    },
+    {
+      "id": "floor-canvas-bg",
+      "type": "rectangle",
+      "x": 55, "y": 106,
+      "width": 430, "height": 380,
+      "strokeColor": "#253040", "backgroundColor": "#0a0e17",
+      "fillStyle": "solid", "strokeWidth": 1, "roughness": 0, "opacity": 100,
+      "roundness": { "type": 3 }, "groupIds": ["screen-floor"]
+    },
+    {
+      "id": "floor-room-dev2",
+      "type": "rectangle",
+      "x": 68, "y": 118,
+      "width": 150, "height": 100,
+      "strokeColor": "#253040", "backgroundColor": "#0f1826",
+      "fillStyle": "solid", "strokeWidth": 1, "roughness": 0, "opacity": 100,
+      "roundness": null, "groupIds": ["screen-floor"]
+    },
+    {
+      "id": "floor-room-dev2-label",
+      "type": "text",
+      "x": 74, "y": 124,
+      "width": 138, "height": 12,
+      "text": "DEV OFFICE",
+      "fontSize": 8, "fontFamily": 2,
+      "textAlign": "left", "verticalAlign": "top",
+      "strokeColor": "#506878", "backgroundColor": "transparent",
+      "fillStyle": "solid", "strokeWidth": 1, "roughness": 0, "opacity": 100,
+      "groupIds": ["screen-floor"]
+    },
+    {
+      "id": "floor-room-qa2",
+      "type": "rectangle",
+      "x": 230, "y": 118,
+      "width": 120, "height": 100,
+      "strokeColor": "#253040", "backgroundColor": "#0f1826",
+      "fillStyle": "solid", "strokeWidth": 1, "roughness": 0, "opacity": 100,
+      "roundness": null, "groupIds": ["screen-floor"]
+    },
+    {
+      "id": "floor-room-qa2-label",
+      "type": "text",
+      "x": 236, "y": 124,
+      "width": 108, "height": 12,
+      "text": "QA LAB",
+      "fontSize": 8, "fontFamily": 2,
+      "textAlign": "left", "verticalAlign": "top",
+      "strokeColor": "#506878", "backgroundColor": "transparent",
+      "fillStyle": "solid", "strokeWidth": 1, "roughness": 0, "opacity": 100,
+      "groupIds": ["screen-floor"]
+    },
+    {
+      "id": "agent-healthy-dot",
+      "type": "ellipse",
+      "x": 112, "y": 150,
+      "width": 22, "height": 22,
+      "strokeColor": "#0a0e17", "backgroundColor": "#2f9e44",
+      "fillStyle": "solid", "strokeWidth": 1, "roughness": 0, "opacity": 100,
+      "roundness": null, "groupIds": ["screen-floor"]
+    },
+    {
+      "id": "agent-healthy-glow",
+      "type": "ellipse",
+      "x": 103, "y": 141,
+      "width": 40, "height": 40,
+      "strokeColor": "transparent", "backgroundColor": "#2f9e44",
+      "fillStyle": "solid", "strokeWidth": 0, "roughness": 0, "opacity": 15,
+      "roundness": null, "groupIds": ["screen-floor"]
+    },
+    {
+      "id": "agent-healthy-label",
+      "type": "text",
+      "x": 108, "y": 175,
+      "width": 32, "height": 10,
+      "text": "DL",
+      "fontSize": 8, "fontFamily": 2,
+      "textAlign": "center", "verticalAlign": "top",
+      "strokeColor": "#506878", "backgroundColor": "transparent",
+      "fillStyle": "solid", "strokeWidth": 1, "roughness": 0, "opacity": 100,
+      "groupIds": ["screen-floor"]
+    },
+    {
+      "id": "agent-degraded-dot",
+      "type": "ellipse",
+      "x": 262, "y": 150,
+      "width": 22, "height": 22,
+      "strokeColor": "#0a0e17", "backgroundColor": "#e03131",
+      "fillStyle": "solid", "strokeWidth": 1, "roughness": 0, "opacity": 40,
+      "roundness": null, "groupIds": ["screen-floor"]
+    },
+    {
+      "id": "agent-degraded-ring",
+      "type": "ellipse",
+      "x": 255, "y": 143,
+      "width": 36, "height": 36,
+      "strokeColor": "#e03131", "backgroundColor": "transparent",
+      "fillStyle": "solid", "strokeWidth": 1, "roughness": 1, "opacity": 60,
+      "roundness": null, "groupIds": ["screen-floor"]
+    },
+    {
+      "id": "agent-degraded-label",
+      "type": "text",
+      "x": 258, "y": 175,
+      "width": 36, "height": 10,
+      "text": "AN",
+      "fontSize": 8, "fontFamily": 2,
+      "textAlign": "center", "verticalAlign": "top",
+      "strokeColor": "#868e96", "backgroundColor": "transparent",
+      "fillStyle": "solid", "strokeWidth": 1, "roughness": 0, "opacity": 100,
+      "groupIds": ["screen-floor"]
+    },
+    {
+      "id": "degraded-callout",
+      "type": "rectangle",
+      "x": 280, "y": 132,
+      "width": 130, "height": 36,
+      "strokeColor": "#e03131", "backgroundColor": "#1a1b26",
+      "fillStyle": "solid", "strokeWidth": 1, "roughness": 0, "opacity": 100,
+      "roundness": { "type": 3 }, "groupIds": ["screen-floor"]
+    },
+    {
+      "id": "degraded-callout-text",
+      "type": "text",
+      "x": 287, "y": 139,
+      "width": 116, "height": 22,
+      "text": "analyst — degraded\ncapabilities reduced",
+      "fontSize": 9, "fontFamily": 2,
+      "textAlign": "left", "verticalAlign": "top",
+      "strokeColor": "#ff6b6b", "backgroundColor": "transparent",
+      "fillStyle": "solid", "strokeWidth": 1, "roughness": 0, "opacity": 100,
+      "groupIds": ["screen-floor"]
+    },
+    {
+      "id": "sidebar-degraded-card",
+      "type": "rectangle",
+      "x": 495, "y": 106,
+      "width": 170, "height": 200,
+      "strokeColor": "#e03131", "backgroundColor": "#1e202e",
+      "fillStyle": "solid", "strokeWidth": 1, "roughness": 0, "opacity": 100,
+      "roundness": { "type": 3 }, "groupIds": ["screen-floor"]
+    },
+    {
+      "id": "sidebar-degraded-text",
+      "type": "text",
+      "x": 504, "y": 116,
+      "width": 152, "height": 60,
+      "text": "analyst\nData Analyst\n[mid] [resting]\n[degraded]",
+      "fontSize": 10, "fontFamily": 2,
+      "textAlign": "left", "verticalAlign": "top",
+      "strokeColor": "#adb5bd", "backgroundColor": "transparent",
+      "fillStyle": "solid", "strokeWidth": 1, "roughness": 0, "opacity": 100,
+      "groupIds": ["screen-floor"]
+    },
+    {
+      "id": "sidebar-degraded-radar",
+      "type": "diamond",
+      "x": 532, "y": 184,
+      "width": 52, "height": 52,
+      "strokeColor": "#e03131", "backgroundColor": "#c92a2a",
+      "fillStyle": "solid", "strokeWidth": 1, "roughness": 0, "opacity": 25,
+      "roundness": null, "groupIds": ["screen-floor"]
+    },
+    {
+      "id": "sidebar-degraded-radar-label",
+      "type": "text",
+      "x": 504, "y": 244,
+      "width": 152, "height": 52,
+      "text": "↑ shrunken radar shape\nshows reduced capability\n\nXP: 120 / 300\n[▓▓░░░░░░░░] 40%",
+      "fontSize": 9, "fontFamily": 2,
+      "textAlign": "left", "verticalAlign": "top",
+      "strokeColor": "#868e96", "backgroundColor": "transparent",
+      "fillStyle": "solid", "strokeWidth": 1, "roughness": 0, "opacity": 100,
+      "groupIds": ["screen-floor"]
+    },
+    {
+      "id": "floor-annotation",
+      "type": "text",
+      "x": 40, "y": 522,
+      "width": 620, "height": 30,
+      "text": "① Floor plan: dim dot + red ring signals degraded agent — sidebar radar thumbnail is visibly shrunken",
+      "fontSize": 12, "fontFamily": 2,
+      "textAlign": "left", "verticalAlign": "top",
+      "strokeColor": "#ffd43b", "backgroundColor": "transparent",
+      "fillStyle": "solid", "strokeWidth": 1, "roughness": 0, "opacity": 100,
+      "groupIds": []
+    },
+
+    {
+      "id": "arrow-to-radar",
+      "x": 672, "y": 280,
+      "type": "arrow",
+      "width": 68, "height": 0,
+      "strokeColor": "#ffd43b", "backgroundColor": "transparent",
+      "fillStyle": "solid", "strokeWidth": 2, "roughness": 0, "opacity": 100,
+      "startArrowhead": null, "endArrowhead": "arrow",
+      "points": [[0, 0], [68, 0]],
+      "groupIds": []
+    },
+
+    {
+      "id": "screen-radar-full-bg",
+      "type": "rectangle",
+      "x": 750, "y": 70,
+      "width": 500, "height": 460,
+      "strokeColor": "#495057", "backgroundColor": "#1a1b26",
+      "fillStyle": "solid", "strokeWidth": 2, "roughness": 0, "opacity": 100,
+      "roundness": { "type": 3 }, "groupIds": ["screen-radar"]
+    },
+    {
+      "id": "screen-radar-title",
+      "type": "text",
+      "x": 770, "y": 82,
+      "width": 300, "height": 22,
+      "text": "Agent Detail — analyst",
+      "fontSize": 16, "fontFamily": 2,
+      "textAlign": "left", "verticalAlign": "top",
+      "strokeColor": "#e9ecef", "backgroundColor": "transparent",
+      "fillStyle": "solid", "strokeWidth": 1, "roughness": 0, "opacity": 100,
+      "groupIds": ["screen-radar"]
+    },
+    {
+      "id": "radar-full-grid",
+      "type": "ellipse",
+      "x": 820, "y": 114,
+      "width": 200, "height": 200,
+      "strokeColor": "#343a40", "backgroundColor": "transparent",
+      "fillStyle": "solid", "strokeWidth": 1, "roughness": 0, "opacity": 100,
+      "roundness": null, "groupIds": ["screen-radar"]
+    },
+    {
+      "id": "radar-full-grid-50",
+      "type": "ellipse",
+      "x": 870, "y": 164,
+      "width": 100, "height": 100,
+      "strokeColor": "#343a40", "backgroundColor": "transparent",
+      "fillStyle": "solid", "strokeWidth": 1, "roughness": 0, "opacity": 60,
+      "roundness": null, "groupIds": ["screen-radar"]
+    },
+    {
+      "id": "radar-full-degraded-poly",
+      "type": "diamond",
+      "x": 870, "y": 164,
+      "width": 100, "height": 100,
+      "strokeColor": "#e03131", "backgroundColor": "#c92a2a",
+      "fillStyle": "solid", "strokeWidth": 2, "roughness": 0, "opacity": 30,
+      "roundness": null, "groupIds": ["screen-radar"]
+    },
+    {
+      "id": "radar-full-labels",
+      "type": "text",
+      "x": 900, "y": 116,
+      "width": 60, "height": 200,
+      "text": "Quality\n\n\nEfficiency  Breadth\n\n\nReliab  Speed",
+      "fontSize": 9, "fontFamily": 2,
+      "textAlign": "center", "verticalAlign": "top",
+      "strokeColor": "#868e96", "backgroundColor": "transparent",
+      "fillStyle": "solid", "strokeWidth": 1, "roughness": 0, "opacity": 100,
+      "groupIds": ["screen-radar"]
+    },
+    {
+      "id": "radar-full-fit-pct",
+      "type": "text",
+      "x": 896, "y": 200,
+      "width": 50, "height": 20,
+      "text": "38%",
+      "fontSize": 14, "fontFamily": 2,
+      "textAlign": "center", "verticalAlign": "top",
+      "strokeColor": "#ff6b6b", "backgroundColor": "transparent",
+      "fillStyle": "solid", "strokeWidth": 1, "roughness": 0, "opacity": 100,
+      "groupIds": ["screen-radar"]
+    },
+    {
+      "id": "dim-breakdown",
+      "type": "text",
+      "x": 1038, "y": 114,
+      "width": 196, "height": 200,
+      "text": "Per-dimension breakdown\n────────────────────\nQuality:     38 / 80  [red]\nSpeed:       45 / 70  [red]\nReliability: 50 / 75  [yellow]\nBreadth:     40 / 60  [yellow]\nEfficiency:  35 / 70  [red]\n────────────────────\nCapability degraded\nafter repeated failures.\nRecovery: rest or retune.",
+      "fontSize": 10, "fontFamily": 2,
+      "textAlign": "left", "verticalAlign": "top",
+      "strokeColor": "#adb5bd", "backgroundColor": "transparent",
+      "fillStyle": "solid", "strokeWidth": 1, "roughness": 0, "opacity": 100,
+      "groupIds": ["screen-radar"]
+    },
+    {
+      "id": "recovery-section",
+      "type": "rectangle",
+      "x": 760, "y": 330,
+      "width": 480, "height": 110,
+      "strokeColor": "#2f9e44", "backgroundColor": "#1e202e",
+      "fillStyle": "solid", "strokeWidth": 1, "roughness": 0, "opacity": 100,
+      "roundness": { "type": 3 }, "groupIds": ["screen-radar"]
+    },
+    {
+      "id": "recovery-text",
+      "type": "text",
+      "x": 772, "y": 340,
+      "width": 456, "height": 90,
+      "text": "Recovery actions\n───────────────────────────────────────────────\n• Let agent rest (availability → resting → available)\n• Retune system prompt via Settings > Agent Config\n• Adjust autonomy level (supervised → guided)\n• Review budget panel — check cost-per-task efficiency\n• Create new specialist agent to replace workload",
+      "fontSize": 10, "fontFamily": 2,
+      "textAlign": "left", "verticalAlign": "top",
+      "strokeColor": "#b2f2bb", "backgroundColor": "transparent",
+      "fillStyle": "solid", "strokeWidth": 1, "roughness": 0, "opacity": 100,
+      "groupIds": ["screen-radar"]
+    },
+    {
+      "id": "radar-annotation",
+      "type": "text",
+      "x": 750, "y": 552,
+      "width": 500, "height": 30,
+      "text": "② Radar overlay: per-dimension breakdown shows where agent is underperforming vs task demands",
+      "fontSize": 12, "fontFamily": 2,
+      "textAlign": "left", "verticalAlign": "top",
+      "strokeColor": "#ffd43b", "backgroundColor": "transparent",
+      "fillStyle": "solid", "strokeWidth": 1, "roughness": 0, "opacity": 100,
+      "groupIds": []
+    },
+
+    {
+      "id": "screen-budget-bg",
+      "type": "rectangle",
+      "x": 40, "y": 580,
+      "width": 620, "height": 340,
+      "strokeColor": "#495057", "backgroundColor": "#1a1b26",
+      "fillStyle": "solid", "strokeWidth": 2, "roughness": 0, "opacity": 100,
+      "roundness": { "type": 3 }, "groupIds": ["screen-budget"]
+    },
+    {
+      "id": "screen-budget-title",
+      "type": "text",
+      "x": 60, "y": 592,
+      "width": 300, "height": 22,
+      "text": "Settings — Budget & Alerts",
+      "fontSize": 16, "fontFamily": 2,
+      "textAlign": "left", "verticalAlign": "top",
+      "strokeColor": "#e9ecef", "backgroundColor": "transparent",
+      "fillStyle": "solid", "strokeWidth": 1, "roughness": 0, "opacity": 100,
+      "groupIds": ["screen-budget"]
+    },
+    {
+      "id": "budget-col-a",
+      "type": "rectangle",
+      "x": 56, "y": 620,
+      "width": 290, "height": 286,
+      "strokeColor": "#343a40", "backgroundColor": "#1e202e",
+      "fillStyle": "solid", "strokeWidth": 1, "roughness": 0, "opacity": 100,
+      "roundness": { "type": 3 }, "groupIds": ["screen-budget"]
+    },
+    {
+      "id": "budget-col-a-text",
+      "type": "text",
+      "x": 66, "y": 630,
+      "width": 270, "height": 260,
+      "text": "Budget & Alerts\n──────────────────────\nAlert Threshold:  [ 80% ]\n\nBudget Caps\n──────────────────────\nglobal  –  daily   $10.00  [x]\nglobal  –  weekly  $50.00  [x]\nengineer–  monthly $20.00  [x]\n\n──────────────────────\nAdd Budget Cap\n[global ▼] [–] [daily ▼] [$–]\n[+ Add]\n\n[ Save Alert Threshold ]",
+      "fontSize": 10, "fontFamily": 2,
+      "textAlign": "left", "verticalAlign": "top",
+      "strokeColor": "#adb5bd", "backgroundColor": "transparent",
+      "fillStyle": "solid", "strokeWidth": 1, "roughness": 0, "opacity": 100,
+      "groupIds": ["screen-budget"]
+    },
+    {
+      "id": "budget-col-b",
+      "type": "rectangle",
+      "x": 358, "y": 620,
+      "width": 286, "height": 286,
+      "strokeColor": "#343a40", "backgroundColor": "#1e202e",
+      "fillStyle": "solid", "strokeWidth": 1, "roughness": 0, "opacity": 100,
+      "roundness": { "type": 3 }, "groupIds": ["screen-budget"]
+    },
+    {
+      "id": "budget-col-b-text",
+      "type": "text",
+      "x": 368, "y": 630,
+      "width": 266, "height": 260,
+      "text": "Budget panel (dashboard)\n──────────────────────\nToday     $1.24  [▓▓░░░░░░] 12%\nWeek      $6.80  [▓▓▓░░░░░] 14%\nCap       $50.00\n\nAnalyst cost/task: $0.42\n  — above 7-day avg $0.22\n  — possible over-prompting\n\n──────────────────────\nModel Configuration\nDefault Provider: anthropic\nDefault Model:    haiku-4-5\n\n[ Save Model Config ]",
+      "fontSize": 10, "fontFamily": 2,
+      "textAlign": "left", "verticalAlign": "top",
+      "strokeColor": "#adb5bd", "backgroundColor": "transparent",
+      "fillStyle": "solid", "strokeWidth": 1, "roughness": 0, "opacity": 100,
+      "groupIds": ["screen-budget"]
+    },
+    {
+      "id": "budget-annotation",
+      "type": "text",
+      "x": 40, "y": 930,
+      "width": 620, "height": 30,
+      "text": "③ Budget panel: cost/task anomaly → tune model or prompt → create new specialist agent",
+      "fontSize": 12, "fontFamily": 2,
+      "textAlign": "left", "verticalAlign": "top",
+      "strokeColor": "#ffd43b", "backgroundColor": "transparent",
+      "fillStyle": "solid", "strokeWidth": 1, "roughness": 0, "opacity": 100,
+      "groupIds": []
+    }
+  ]
+}

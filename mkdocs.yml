@@ -61,6 +61,7 @@ nav:
       - Dashboard: guide/dashboard.md
       - Chat Interface: guide/chat-interface.md
       - Model Configuration: guide/model-configuration.md
+      - User Journeys: guide/user-journeys.md
   - How-To:
       - Add a New Agent: how-to/add-agent.md
       - Customize System Prompts: how-to/customize-prompts.md

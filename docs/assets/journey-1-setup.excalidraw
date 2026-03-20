@@ -1,0 +1,470 @@
+{
+  "type": "excalidraw",
+  "version": 2,
+  "appState": { "viewBackgroundColor": "#0d1117", "theme": "dark" },
+  "elements": [
+
+    {
+      "id": "title-j1",
+      "type": "text",
+      "x": 40, "y": 20,
+      "width": 600, "height": 36,
+      "text": "Journey 1 — First-Time Setup & First Chat",
+      "fontSize": 26, "fontFamily": 2,
+      "textAlign": "left", "verticalAlign": "top",
+      "strokeColor": "#a5d8ff", "backgroundColor": "transparent",
+      "fillStyle": "solid", "strokeWidth": 1, "roughness": 0, "opacity": 100,
+      "groupIds": []
+    },
+
+    {
+      "id": "screen-settings-bg",
+      "type": "rectangle",
+      "x": 40, "y": 70,
+      "width": 580, "height": 380,
+      "strokeColor": "#495057", "backgroundColor": "#1a1b26",
+      "fillStyle": "solid", "strokeWidth": 2, "roughness": 0, "opacity": 100,
+      "roundness": { "type": 3 }, "groupIds": ["screen-settings"]
+    },
+    {
+      "id": "screen-settings-title",
+      "type": "text",
+      "x": 60, "y": 80,
+      "width": 200, "height": 24,
+      "text": "Settings — API Keys",
+      "fontSize": 16, "fontFamily": 2,
+      "textAlign": "left", "verticalAlign": "top",
+      "strokeColor": "#e9ecef", "backgroundColor": "transparent",
+      "fillStyle": "solid", "strokeWidth": 1, "roughness": 0, "opacity": 100,
+      "groupIds": ["screen-settings"]
+    },
+    {
+      "id": "settings-nav-bg",
+      "type": "rectangle",
+      "x": 40, "y": 70,
+      "width": 120, "height": 380,
+      "strokeColor": "#343a40", "backgroundColor": "#16171f",
+      "fillStyle": "solid", "strokeWidth": 1, "roughness": 0, "opacity": 100,
+      "roundness": null, "groupIds": ["screen-settings"]
+    },
+    {
+      "id": "settings-nav-text",
+      "type": "text",
+      "x": 50, "y": 100,
+      "width": 100, "height": 160,
+      "text": "Dashboard\nChat\nTasks\nSkills\nProjects\n► Settings",
+      "fontSize": 11, "fontFamily": 2,
+      "textAlign": "left", "verticalAlign": "top",
+      "strokeColor": "#868e96", "backgroundColor": "transparent",
+      "fillStyle": "solid", "strokeWidth": 1, "roughness": 0, "opacity": 100,
+      "groupIds": ["screen-settings"]
+    },
+    {
+      "id": "settings-col-a",
+      "type": "rectangle",
+      "x": 175, "y": 115,
+      "width": 200, "height": 320,
+      "strokeColor": "#343a40", "backgroundColor": "#1e202e",
+      "fillStyle": "solid", "strokeWidth": 1, "roughness": 0, "opacity": 100,
+      "roundness": { "type": 3 }, "groupIds": ["screen-settings"]
+    },
+    {
+      "id": "settings-col-a-text",
+      "type": "text",
+      "x": 185, "y": 125,
+      "width": 180, "height": 260,
+      "text": "Company Profile\n─────────────\nCompany Name\n[ Acme Corp       ]\n\nMission\n[ What does this  ]\n[ company do?     ]\n\nDepartments\n[ engineering, qa ]\n\n[ Save Profile ]",
+      "fontSize": 10, "fontFamily": 2,
+      "textAlign": "left", "verticalAlign": "top",
+      "strokeColor": "#adb5bd", "backgroundColor": "transparent",
+      "fillStyle": "solid", "strokeWidth": 1, "roughness": 0, "opacity": 100,
+      "groupIds": ["screen-settings"]
+    },
+    {
+      "id": "settings-col-b",
+      "type": "rectangle",
+      "x": 390, "y": 115,
+      "width": 210, "height": 280,
+      "strokeColor": "#1971c2", "backgroundColor": "#1e202e",
+      "fillStyle": "solid", "strokeWidth": 2, "roughness": 0, "opacity": 100,
+      "roundness": { "type": 3 }, "groupIds": ["screen-settings"]
+    },
+    {
+      "id": "settings-col-b-text",
+      "type": "text",
+      "x": 400, "y": 125,
+      "width": 190, "height": 240,
+      "text": "API Keys\n─────────────\n[shield] Session-only storage\n\nAnthropic API Key\n[ sk-ant-••••••• ]\n\nOpenAI API Key\n[ sk-••••••••••• ]\n\n[ Validate Keys  ]\n\n✓ valid",
+      "fontSize": 10, "fontFamily": 2,
+      "textAlign": "left", "verticalAlign": "top",
+      "strokeColor": "#a5d8ff", "backgroundColor": "transparent",
+      "fillStyle": "solid", "strokeWidth": 1, "roughness": 0, "opacity": 100,
+      "groupIds": ["screen-settings"]
+    },
+    {
+      "id": "settings-annotation",
+      "type": "text",
+      "x": 390, "y": 410,
+      "width": 230, "height": 30,
+      "text": "① Enter API key → click Validate Keys",
+      "fontSize": 12, "fontFamily": 2,
+      "textAlign": "left", "verticalAlign": "top",
+      "strokeColor": "#ffd43b", "backgroundColor": "transparent",
+      "fillStyle": "solid", "strokeWidth": 1, "roughness": 0, "opacity": 100,
+      "groupIds": []
+    },
+    {
+      "id": "arrow-s1",
+      "type": "arrow",
+      "x": 640, "y": 260,
+      "width": 60, "height": 0,
+      "strokeColor": "#ffd43b", "backgroundColor": "transparent",
+      "fillStyle": "solid", "strokeWidth": 2, "roughness": 0, "opacity": 100,
+      "startArrowhead": null, "endArrowhead": "arrow",
+      "points": [[0, 0], [60, 0]],
+      "groupIds": []
+    },
+
+    {
+      "id": "screen-creator-bg",
+      "type": "rectangle",
+      "x": 720, "y": 70,
+      "width": 520, "height": 520,
+      "strokeColor": "#495057", "backgroundColor": "#1a1b26",
+      "fillStyle": "solid", "strokeWidth": 2, "roughness": 0, "opacity": 100,
+      "roundness": { "type": 3 }, "groupIds": ["screen-creator"]
+    },
+    {
+      "id": "screen-creator-title",
+      "type": "text",
+      "x": 740, "y": 80,
+      "width": 300, "height": 24,
+      "text": "Character Creator — New Agent",
+      "fontSize": 16, "fontFamily": 2,
+      "textAlign": "left", "verticalAlign": "top",
+      "strokeColor": "#e9ecef", "backgroundColor": "transparent",
+      "fillStyle": "solid", "strokeWidth": 1, "roughness": 0, "opacity": 100,
+      "groupIds": ["screen-creator"]
+    },
+    {
+      "id": "creator-step-indicator",
+      "type": "rectangle",
+      "x": 730, "y": 108,
+      "width": 490, "height": 28,
+      "strokeColor": "#343a40", "backgroundColor": "#24283b",
+      "fillStyle": "solid", "strokeWidth": 1, "roughness": 0, "opacity": 100,
+      "roundness": null, "groupIds": ["screen-creator"]
+    },
+    {
+      "id": "creator-step-text",
+      "type": "text",
+      "x": 740, "y": 113,
+      "width": 460, "height": 18,
+      "text": "① Identity   ② Personality   ③ Configuration   ④ Review",
+      "fontSize": 11, "fontFamily": 2,
+      "textAlign": "left", "verticalAlign": "top",
+      "strokeColor": "#868e96", "backgroundColor": "transparent",
+      "fillStyle": "solid", "strokeWidth": 1, "roughness": 0, "opacity": 100,
+      "groupIds": ["screen-creator"]
+    },
+    {
+      "id": "creator-step-active",
+      "type": "rectangle",
+      "x": 730, "y": 108,
+      "width": 110, "height": 28,
+      "strokeColor": "#1971c2", "backgroundColor": "#1971c2",
+      "fillStyle": "solid", "strokeWidth": 0, "roughness": 0, "opacity": 30,
+      "roundness": null, "groupIds": ["screen-creator"]
+    },
+    {
+      "id": "creator-identity-box",
+      "type": "rectangle",
+      "x": 730, "y": 145,
+      "width": 490, "height": 310,
+      "strokeColor": "#343a40", "backgroundColor": "#1e202e",
+      "fillStyle": "solid", "strokeWidth": 1, "roughness": 0, "opacity": 100,
+      "roundness": { "type": 3 }, "groupIds": ["screen-creator"]
+    },
+    {
+      "id": "creator-identity-text",
+      "type": "text",
+      "x": 745, "y": 158,
+      "width": 460, "height": 260,
+      "text": "Identity\nWho is this agent?\n\nName\n[ analyst                              ]\n\nRole\n[ Data Analyst                         ]\n\nGoal\n[ Analyse data, generate reports,      ]\n[ surface insights for the team.       ]\n[                                      ]",
+      "fontSize": 11, "fontFamily": 2,
+      "textAlign": "left", "verticalAlign": "top",
+      "strokeColor": "#adb5bd", "backgroundColor": "transparent",
+      "fillStyle": "solid", "strokeWidth": 1, "roughness": 0, "opacity": 100,
+      "groupIds": ["screen-creator"]
+    },
+    {
+      "id": "creator-nav-buttons",
+      "type": "rectangle",
+      "x": 730, "y": 465,
+      "width": 490, "height": 44,
+      "strokeColor": "#343a40", "backgroundColor": "#24283b",
+      "fillStyle": "solid", "strokeWidth": 1, "roughness": 0, "opacity": 100,
+      "roundness": null, "groupIds": ["screen-creator"]
+    },
+    {
+      "id": "creator-btn-next",
+      "type": "rectangle",
+      "x": 1140, "y": 472,
+      "width": 70, "height": 30,
+      "strokeColor": "#1971c2", "backgroundColor": "#1971c2",
+      "fillStyle": "solid", "strokeWidth": 1, "roughness": 0, "opacity": 100,
+      "roundness": { "type": 3 }, "groupIds": ["screen-creator"]
+    },
+    {
+      "id": "creator-btn-next-text",
+      "type": "text",
+      "x": 1150, "y": 480,
+      "width": 50, "height": 14,
+      "text": "Next →",
+      "fontSize": 11, "fontFamily": 2,
+      "textAlign": "center", "verticalAlign": "top",
+      "strokeColor": "#ffffff", "backgroundColor": "transparent",
+      "fillStyle": "solid", "strokeWidth": 1, "roughness": 0, "opacity": 100,
+      "groupIds": ["screen-creator"]
+    },
+    {
+      "id": "creator-sidebar-steps",
+      "type": "text",
+      "x": 730, "y": 520,
+      "width": 490, "height": 60,
+      "text": "Steps: Identity → Personality (Traits / Dispositions / Guidelines) → Configuration (Model, Autonomy, Tools) → Review",
+      "fontSize": 10, "fontFamily": 2,
+      "textAlign": "left", "verticalAlign": "top",
+      "strokeColor": "#565f89", "backgroundColor": "transparent",
+      "fillStyle": "solid", "strokeWidth": 1, "roughness": 0, "opacity": 100,
+      "groupIds": []
+    },
+    {
+      "id": "creator-annotation",
+      "type": "text",
+      "x": 730, "y": 600,
+      "width": 500, "height": 30,
+      "text": "② Click 'New Agent' in sidebar → complete 4-step wizard → agent appears in sidebar",
+      "fontSize": 12, "fontFamily": 2,
+      "textAlign": "left", "verticalAlign": "top",
+      "strokeColor": "#ffd43b", "backgroundColor": "transparent",
+      "fillStyle": "solid", "strokeWidth": 1, "roughness": 0, "opacity": 100,
+      "groupIds": []
+    },
+
+    {
+      "id": "arrow-s2",
+      "x": 720, "y": 380,
+      "type": "arrow",
+      "width": 0, "height": 80,
+      "strokeColor": "#ffd43b", "backgroundColor": "transparent",
+      "fillStyle": "solid", "strokeWidth": 2, "roughness": 0, "opacity": 100,
+      "startArrowhead": null, "endArrowhead": "arrow",
+      "points": [[0, 0], [0, 80]],
+      "groupIds": []
+    },
+
+    {
+      "id": "screen-chat-bg",
+      "type": "rectangle",
+      "x": 40, "y": 500,
+      "width": 640, "height": 380,
+      "strokeColor": "#495057", "backgroundColor": "#1a1b26",
+      "fillStyle": "solid", "strokeWidth": 2, "roughness": 0, "opacity": 100,
+      "roundness": { "type": 3 }, "groupIds": ["screen-chat"]
+    },
+    {
+      "id": "screen-chat-title",
+      "type": "text",
+      "x": 60, "y": 510,
+      "width": 200, "height": 24,
+      "text": "Chat — with analyst",
+      "fontSize": 16, "fontFamily": 2,
+      "textAlign": "left", "verticalAlign": "top",
+      "strokeColor": "#e9ecef", "backgroundColor": "transparent",
+      "fillStyle": "solid", "strokeWidth": 1, "roughness": 0, "opacity": 100,
+      "groupIds": ["screen-chat"]
+    },
+    {
+      "id": "chat-sidebar-bg",
+      "type": "rectangle",
+      "x": 40, "y": 500,
+      "width": 140, "height": 380,
+      "strokeColor": "#343a40", "backgroundColor": "#16171f",
+      "fillStyle": "solid", "strokeWidth": 1, "roughness": 0, "opacity": 100,
+      "roundness": null, "groupIds": ["screen-chat"]
+    },
+    {
+      "id": "chat-sidebar-text",
+      "type": "text",
+      "x": 50, "y": 520,
+      "width": 120, "height": 200,
+      "text": "kaits\n─────\n  Dashboard\n► Chat\n  Tasks\n  Skills\n  Projects\n  Settings\n─────\n🏆 42 XP\n─────\nanalyst\nData Analyst\n[mid]\n[▓▓▓░░] XP",
+      "fontSize": 10, "fontFamily": 2,
+      "textAlign": "left", "verticalAlign": "top",
+      "strokeColor": "#868e96", "backgroundColor": "transparent",
+      "fillStyle": "solid", "strokeWidth": 1, "roughness": 0, "opacity": 100,
+      "groupIds": ["screen-chat"]
+    },
+    {
+      "id": "chat-agent-radar-thumb",
+      "type": "diamond",
+      "x": 98, "y": 750,
+      "width": 40, "height": 40,
+      "strokeColor": "#4dabf7", "backgroundColor": "#1864ab",
+      "fillStyle": "solid", "strokeWidth": 1, "roughness": 0, "opacity": 50,
+      "roundness": null, "groupIds": ["screen-chat"]
+    },
+    {
+      "id": "chat-messages-bg",
+      "type": "rectangle",
+      "x": 190, "y": 510,
+      "width": 480, "height": 310,
+      "strokeColor": "#343a40", "backgroundColor": "#16171f",
+      "fillStyle": "solid", "strokeWidth": 1, "roughness": 0, "opacity": 100,
+      "roundness": { "type": 3 }, "groupIds": ["screen-chat"]
+    },
+    {
+      "id": "chat-messages-text",
+      "type": "text",
+      "x": 200, "y": 520,
+      "width": 460, "height": 220,
+      "text": "You: Summarise last week's sales data\n\n  analyst:  Analysing...\n  [tool: read_file → sales_2026-03-13.csv]\n  [tool: python_exec → summary script   ]\n\n  Here is the weekly summary:\n  • Total revenue: $142k  (+8% WoW)\n  • Top SKU: Widget Pro   (34 units)\n  • Anomaly: Fri spike +40% vs avg\n\n  ████████████████ streaming...",
+      "fontSize": 10, "fontFamily": 2,
+      "textAlign": "left", "verticalAlign": "top",
+      "strokeColor": "#adb5bd", "backgroundColor": "transparent",
+      "fillStyle": "solid", "strokeWidth": 1, "roughness": 0, "opacity": 100,
+      "groupIds": ["screen-chat"]
+    },
+    {
+      "id": "chat-xp-badge",
+      "type": "rectangle",
+      "x": 192, "y": 740,
+      "width": 160, "height": 26,
+      "strokeColor": "#e67700", "backgroundColor": "#1a1b26",
+      "fillStyle": "solid", "strokeWidth": 1, "roughness": 0, "opacity": 100,
+      "roundness": { "type": 3 }, "groupIds": ["screen-chat"]
+    },
+    {
+      "id": "chat-xp-badge-text",
+      "type": "text",
+      "x": 200, "y": 747,
+      "width": 144, "height": 12,
+      "text": "⚡ +10 XP  analyst → mid",
+      "fontSize": 10, "fontFamily": 2,
+      "textAlign": "left", "verticalAlign": "top",
+      "strokeColor": "#ffd43b", "backgroundColor": "transparent",
+      "fillStyle": "solid", "strokeWidth": 1, "roughness": 0, "opacity": 100,
+      "groupIds": ["screen-chat"]
+    },
+    {
+      "id": "chat-input-bg",
+      "type": "rectangle",
+      "x": 190, "y": 826,
+      "width": 480, "height": 44,
+      "strokeColor": "#343a40", "backgroundColor": "#24283b",
+      "fillStyle": "solid", "strokeWidth": 1, "roughness": 0, "opacity": 100,
+      "roundness": { "type": 3 }, "groupIds": ["screen-chat"]
+    },
+    {
+      "id": "chat-input-text",
+      "type": "text",
+      "x": 200, "y": 840,
+      "width": 380, "height": 14,
+      "text": "Type a message...                            [Send]",
+      "fontSize": 11, "fontFamily": 2,
+      "textAlign": "left", "verticalAlign": "top",
+      "strokeColor": "#565f89", "backgroundColor": "transparent",
+      "fillStyle": "solid", "strokeWidth": 1, "roughness": 0, "opacity": 100,
+      "groupIds": ["screen-chat"]
+    },
+    {
+      "id": "chat-annotation",
+      "type": "text",
+      "x": 40, "y": 892,
+      "width": 640, "height": 30,
+      "text": "③ Chat: send message → streaming response → tool-use traces expand → XP badge fires",
+      "fontSize": 12, "fontFamily": 2,
+      "textAlign": "left", "verticalAlign": "top",
+      "strokeColor": "#ffd43b", "backgroundColor": "transparent",
+      "fillStyle": "solid", "strokeWidth": 1, "roughness": 0, "opacity": 100,
+      "groupIds": []
+    },
+
+    {
+      "id": "screen-skill-bg",
+      "type": "rectangle",
+      "x": 720, "y": 640,
+      "width": 520, "height": 340,
+      "strokeColor": "#495057", "backgroundColor": "#1a1b26",
+      "fillStyle": "solid", "strokeWidth": 2, "roughness": 0, "opacity": 100,
+      "roundness": { "type": 3 }, "groupIds": ["screen-skill"]
+    },
+    {
+      "id": "screen-skill-title",
+      "type": "text",
+      "x": 740, "y": 650,
+      "width": 240, "height": 24,
+      "text": "Skill Tree — analyst",
+      "fontSize": 16, "fontFamily": 2,
+      "textAlign": "left", "verticalAlign": "top",
+      "strokeColor": "#e9ecef", "backgroundColor": "transparent",
+      "fillStyle": "solid", "strokeWidth": 1, "roughness": 0, "opacity": 100,
+      "groupIds": ["screen-skill"]
+    },
+    {
+      "id": "skill-radar-large",
+      "type": "ellipse",
+      "x": 800, "y": 680,
+      "width": 160, "height": 160,
+      "strokeColor": "#4dabf7", "backgroundColor": "#1864ab",
+      "fillStyle": "solid", "strokeWidth": 2, "roughness": 0, "opacity": 20,
+      "roundness": null, "groupIds": ["screen-skill"]
+    },
+    {
+      "id": "skill-radar-polygon",
+      "type": "diamond",
+      "x": 820, "y": 700,
+      "width": 120, "height": 120,
+      "strokeColor": "#4dabf7", "backgroundColor": "#1864ab",
+      "fillStyle": "solid", "strokeWidth": 2, "roughness": 0, "opacity": 35,
+      "roundness": null, "groupIds": ["screen-skill"]
+    },
+    {
+      "id": "skill-radar-labels",
+      "type": "text",
+      "x": 858, "y": 680,
+      "width": 60, "height": 170,
+      "text": "Q\n\n\n\nE   B\n\n\n\nR   S",
+      "fontSize": 11, "fontFamily": 2,
+      "textAlign": "center", "verticalAlign": "top",
+      "strokeColor": "#868e96", "backgroundColor": "transparent",
+      "fillStyle": "solid", "strokeWidth": 1, "roughness": 0, "opacity": 100,
+      "groupIds": ["screen-skill"]
+    },
+    {
+      "id": "skill-tree-branches",
+      "type": "text",
+      "x": 990, "y": 680,
+      "width": 230, "height": 250,
+      "text": "Role: Data Analyst  [mid]\n\nTier 1 (unlocked)\n  ✓ Data Reading\n  ✓ Basic Analysis\n  ✓ Report Generation\n\nTier 2 (in progress)\n  ✓ Statistical Modelling\n  ○ ML Inference\n  ○ Visualisation\n\nTier 3 (locked — senior)\n  🔒 AutoML Pipeline\n  🔒 Streaming Ingestion",
+      "fontSize": 10, "fontFamily": 2,
+      "textAlign": "left", "verticalAlign": "top",
+      "strokeColor": "#adb5bd", "backgroundColor": "transparent",
+      "fillStyle": "solid", "strokeWidth": 1, "roughness": 0, "opacity": 100,
+      "groupIds": ["screen-skill"]
+    },
+    {
+      "id": "skill-annotation",
+      "type": "text",
+      "x": 720, "y": 992,
+      "width": 520, "height": 30,
+      "text": "④ Skill Tree: pentagon grows as XP accumulates — locked tiers unlock at next level",
+      "fontSize": 12, "fontFamily": 2,
+      "textAlign": "left", "verticalAlign": "top",
+      "strokeColor": "#ffd43b", "backgroundColor": "transparent",
+      "fillStyle": "solid", "strokeWidth": 1, "roughness": 0, "opacity": 100,
+      "groupIds": []
+    }
+  ]
+}

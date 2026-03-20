@@ -1,0 +1,694 @@
+{
+  "type": "excalidraw",
+  "version": 2,
+  "appState": { "viewBackgroundColor": "#0d1117", "theme": "dark" },
+  "elements": [
+
+    {
+      "id": "title-j2",
+      "type": "text",
+      "x": 40, "y": 20,
+      "width": 700, "height": 36,
+      "text": "Journey 2 — Daily Operations: Task Dispatch",
+      "fontSize": 26, "fontFamily": 2,
+      "textAlign": "left", "verticalAlign": "top",
+      "strokeColor": "#a5d8ff", "backgroundColor": "transparent",
+      "fillStyle": "solid", "strokeWidth": 1, "roughness": 0, "opacity": 100,
+      "groupIds": []
+    },
+
+    {
+      "id": "screen-dash-bg",
+      "type": "rectangle",
+      "x": 40, "y": 70,
+      "width": 760, "height": 460,
+      "strokeColor": "#495057", "backgroundColor": "#1a1b26",
+      "fillStyle": "solid", "strokeWidth": 2, "roughness": 0, "opacity": 100,
+      "roundness": { "type": 3 }, "groupIds": ["screen-dash"]
+    },
+    {
+      "id": "dash-sidebar-bg",
+      "type": "rectangle",
+      "x": 40, "y": 70,
+      "width": 140, "height": 460,
+      "strokeColor": "#343a40", "backgroundColor": "#16171f",
+      "fillStyle": "solid", "strokeWidth": 1, "roughness": 0, "opacity": 100,
+      "roundness": null, "groupIds": ["screen-dash"]
+    },
+    {
+      "id": "dash-sidebar-text",
+      "type": "text",
+      "x": 50, "y": 90,
+      "width": 120, "height": 200,
+      "text": "kaits\n─────\n► Dashboard\n  Chat\n  Tasks\n  Skills\n  Projects\n  Settings\n─────\n👥 5  ⚡ 320 XP\n🏆 senior\n─────\ndev-lead\n[senior] [busy]\n[▓▓▓▓░]\n\nanalyst\n[mid] [resting]\n[▓▓░░░]",
+      "fontSize": 10, "fontFamily": 2,
+      "textAlign": "left", "verticalAlign": "top",
+      "strokeColor": "#868e96", "backgroundColor": "transparent",
+      "fillStyle": "solid", "strokeWidth": 1, "roughness": 0, "opacity": 100,
+      "groupIds": ["screen-dash"]
+    },
+    {
+      "id": "dash-kpi-strip",
+      "type": "rectangle",
+      "x": 180, "y": 70,
+      "width": 620, "height": 60,
+      "strokeColor": "#343a40", "backgroundColor": "#24283b",
+      "fillStyle": "solid", "strokeWidth": 1, "roughness": 0, "opacity": 100,
+      "roundness": null, "groupIds": ["screen-dash"]
+    },
+    {
+      "id": "kpi-card-agents",
+      "type": "rectangle",
+      "x": 192, "y": 78,
+      "width": 90, "height": 44,
+      "strokeColor": "#1971c2", "backgroundColor": "#1a1b26",
+      "fillStyle": "solid", "strokeWidth": 1, "roughness": 0, "opacity": 100,
+      "roundness": { "type": 3 }, "groupIds": ["screen-dash"]
+    },
+    {
+      "id": "kpi-card-agents-text",
+      "type": "text",
+      "x": 197, "y": 83,
+      "width": 80, "height": 34,
+      "text": "Agents\n5",
+      "fontSize": 11, "fontFamily": 2,
+      "textAlign": "center", "verticalAlign": "top",
+      "strokeColor": "#a5d8ff", "backgroundColor": "transparent",
+      "fillStyle": "solid", "strokeWidth": 1, "roughness": 0, "opacity": 100,
+      "groupIds": ["screen-dash"]
+    },
+    {
+      "id": "kpi-card-tasks",
+      "type": "rectangle",
+      "x": 294, "y": 78,
+      "width": 100, "height": 44,
+      "strokeColor": "#1971c2", "backgroundColor": "#1a1b26",
+      "fillStyle": "solid", "strokeWidth": 1, "roughness": 0, "opacity": 100,
+      "roundness": { "type": 3 }, "groupIds": ["screen-dash"]
+    },
+    {
+      "id": "kpi-card-tasks-text",
+      "type": "text",
+      "x": 299, "y": 83,
+      "width": 90, "height": 34,
+      "text": "Active Tasks\n12",
+      "fontSize": 11, "fontFamily": 2,
+      "textAlign": "center", "verticalAlign": "top",
+      "strokeColor": "#a5d8ff", "backgroundColor": "transparent",
+      "fillStyle": "solid", "strokeWidth": 1, "roughness": 0, "opacity": 100,
+      "groupIds": ["screen-dash"]
+    },
+    {
+      "id": "kpi-card-done",
+      "type": "rectangle",
+      "x": 406, "y": 78,
+      "width": 100, "height": 44,
+      "strokeColor": "#2f9e44", "backgroundColor": "#1a1b26",
+      "fillStyle": "solid", "strokeWidth": 1, "roughness": 0, "opacity": 100,
+      "roundness": { "type": 3 }, "groupIds": ["screen-dash"]
+    },
+    {
+      "id": "kpi-card-done-text",
+      "type": "text",
+      "x": 411, "y": 83,
+      "width": 90, "height": 34,
+      "text": "Done Today\n7",
+      "fontSize": 11, "fontFamily": 2,
+      "textAlign": "center", "verticalAlign": "top",
+      "strokeColor": "#b2f2bb", "backgroundColor": "transparent",
+      "fillStyle": "solid", "strokeWidth": 1, "roughness": 0, "opacity": 100,
+      "groupIds": ["screen-dash"]
+    },
+    {
+      "id": "kpi-card-health",
+      "type": "rectangle",
+      "x": 518, "y": 78,
+      "width": 90, "height": 44,
+      "strokeColor": "#2f9e44", "backgroundColor": "#1a1b26",
+      "fillStyle": "solid", "strokeWidth": 1, "roughness": 0, "opacity": 100,
+      "roundness": { "type": 3 }, "groupIds": ["screen-dash"]
+    },
+    {
+      "id": "kpi-card-health-text",
+      "type": "text",
+      "x": 523, "y": 83,
+      "width": 80, "height": 34,
+      "text": "Health\n[good]",
+      "fontSize": 11, "fontFamily": 2,
+      "textAlign": "center", "verticalAlign": "top",
+      "strokeColor": "#b2f2bb", "backgroundColor": "transparent",
+      "fillStyle": "solid", "strokeWidth": 1, "roughness": 0, "opacity": 100,
+      "groupIds": ["screen-dash"]
+    },
+    {
+      "id": "kpi-card-cost",
+      "type": "rectangle",
+      "x": 620, "y": 78,
+      "width": 90, "height": 44,
+      "strokeColor": "#6741d9", "backgroundColor": "#1a1b26",
+      "fillStyle": "solid", "strokeWidth": 1, "roughness": 0, "opacity": 100,
+      "roundness": { "type": 3 }, "groupIds": ["screen-dash"]
+    },
+    {
+      "id": "kpi-card-cost-text",
+      "type": "text",
+      "x": 625, "y": 83,
+      "width": 80, "height": 34,
+      "text": "Cost Today\n$1.24",
+      "fontSize": 11, "fontFamily": 2,
+      "textAlign": "center", "verticalAlign": "top",
+      "strokeColor": "#d0bfff", "backgroundColor": "transparent",
+      "fillStyle": "solid", "strokeWidth": 1, "roughness": 0, "opacity": 100,
+      "groupIds": ["screen-dash"]
+    },
+    {
+      "id": "dash-toggle-bg",
+      "type": "rectangle",
+      "x": 180, "y": 138,
+      "width": 240, "height": 28,
+      "strokeColor": "#343a40", "backgroundColor": "#24283b",
+      "fillStyle": "solid", "strokeWidth": 1, "roughness": 0, "opacity": 100,
+      "roundness": { "type": 3 }, "groupIds": ["screen-dash"]
+    },
+    {
+      "id": "dash-toggle-text",
+      "type": "text",
+      "x": 188, "y": 145,
+      "width": 224, "height": 14,
+      "text": "[ Task Flow ]   [ Office View ◄ ]",
+      "fontSize": 11, "fontFamily": 2,
+      "textAlign": "left", "verticalAlign": "top",
+      "strokeColor": "#adb5bd", "backgroundColor": "transparent",
+      "fillStyle": "solid", "strokeWidth": 1, "roughness": 0, "opacity": 100,
+      "groupIds": ["screen-dash"]
+    },
+    {
+      "id": "floor-plan-canvas",
+      "type": "rectangle",
+      "x": 180, "y": 172,
+      "width": 460, "height": 290,
+      "strokeColor": "#253040", "backgroundColor": "#0a0e17",
+      "fillStyle": "solid", "strokeWidth": 1, "roughness": 0, "opacity": 100,
+      "roundness": { "type": 3 }, "groupIds": ["screen-dash"]
+    },
+    {
+      "id": "room-dev",
+      "type": "rectangle",
+      "x": 200, "y": 188,
+      "width": 120, "height": 80,
+      "strokeColor": "#253040", "backgroundColor": "#0f1826",
+      "fillStyle": "solid", "strokeWidth": 1, "roughness": 0, "opacity": 100,
+      "roundness": null, "groupIds": ["screen-dash"]
+    },
+    {
+      "id": "room-dev-label",
+      "type": "text",
+      "x": 205, "y": 193,
+      "width": 110, "height": 12,
+      "text": "DEV OFFICE",
+      "fontSize": 8, "fontFamily": 2,
+      "textAlign": "left", "verticalAlign": "top",
+      "strokeColor": "#506878", "backgroundColor": "transparent",
+      "fillStyle": "solid", "strokeWidth": 1, "roughness": 0, "opacity": 100,
+      "groupIds": ["screen-dash"]
+    },
+    {
+      "id": "room-qa",
+      "type": "rectangle",
+      "x": 330, "y": 188,
+      "width": 100, "height": 80,
+      "strokeColor": "#253040", "backgroundColor": "#0f1826",
+      "fillStyle": "solid", "strokeWidth": 1, "roughness": 0, "opacity": 100,
+      "roundness": null, "groupIds": ["screen-dash"]
+    },
+    {
+      "id": "room-qa-label",
+      "type": "text",
+      "x": 335, "y": 193,
+      "width": 90, "height": 12,
+      "text": "QA LAB",
+      "fontSize": 8, "fontFamily": 2,
+      "textAlign": "left", "verticalAlign": "top",
+      "strokeColor": "#506878", "backgroundColor": "transparent",
+      "fillStyle": "solid", "strokeWidth": 1, "roughness": 0, "opacity": 100,
+      "groupIds": ["screen-dash"]
+    },
+    {
+      "id": "room-pm",
+      "type": "rectangle",
+      "x": 440, "y": 188,
+      "width": 90, "height": 80,
+      "strokeColor": "#253040", "backgroundColor": "#0f1826",
+      "fillStyle": "solid", "strokeWidth": 1, "roughness": 0, "opacity": 100,
+      "roundness": null, "groupIds": ["screen-dash"]
+    },
+    {
+      "id": "room-pm-label",
+      "type": "text",
+      "x": 445, "y": 193,
+      "width": 80, "height": 12,
+      "text": "PM WAR ROOM",
+      "fontSize": 8, "fontFamily": 2,
+      "textAlign": "left", "verticalAlign": "top",
+      "strokeColor": "#506878", "backgroundColor": "transparent",
+      "fillStyle": "solid", "strokeWidth": 1, "roughness": 0, "opacity": 100,
+      "groupIds": ["screen-dash"]
+    },
+    {
+      "id": "room-meeting",
+      "type": "rectangle",
+      "x": 200, "y": 278,
+      "width": 140, "height": 60,
+      "strokeColor": "#253040", "backgroundColor": "#0f1826",
+      "fillStyle": "solid", "strokeWidth": 1, "roughness": 0, "opacity": 100,
+      "roundness": null, "groupIds": ["screen-dash"]
+    },
+    {
+      "id": "room-meeting-label",
+      "type": "text",
+      "x": 205, "y": 283,
+      "width": 130, "height": 12,
+      "text": "MEETING ROOM",
+      "fontSize": 8, "fontFamily": 2,
+      "textAlign": "left", "verticalAlign": "top",
+      "strokeColor": "#506878", "backgroundColor": "transparent",
+      "fillStyle": "solid", "strokeWidth": 1, "roughness": 0, "opacity": 100,
+      "groupIds": ["screen-dash"]
+    },
+    {
+      "id": "agent-dot-dev-lead",
+      "type": "ellipse",
+      "x": 238, "y": 224,
+      "width": 22, "height": 22,
+      "strokeColor": "#0a0e17", "backgroundColor": "#2f9e44",
+      "fillStyle": "solid", "strokeWidth": 1, "roughness": 0, "opacity": 100,
+      "roundness": null, "groupIds": ["screen-dash"]
+    },
+    {
+      "id": "agent-dot-dev-lead-glow",
+      "type": "ellipse",
+      "x": 228, "y": 214,
+      "width": 42, "height": 42,
+      "strokeColor": "transparent", "backgroundColor": "#2f9e44",
+      "fillStyle": "solid", "strokeWidth": 0, "roughness": 0, "opacity": 12,
+      "roundness": null, "groupIds": ["screen-dash"]
+    },
+    {
+      "id": "agent-dot-dev-lead-label",
+      "type": "text",
+      "x": 233, "y": 249,
+      "width": 32, "height": 10,
+      "text": "DL",
+      "fontSize": 8, "fontFamily": 2,
+      "textAlign": "center", "verticalAlign": "top",
+      "strokeColor": "#506878", "backgroundColor": "transparent",
+      "fillStyle": "solid", "strokeWidth": 1, "roughness": 0, "opacity": 100,
+      "groupIds": ["screen-dash"]
+    },
+    {
+      "id": "agent-dot-analyst",
+      "type": "ellipse",
+      "x": 356, "y": 210,
+      "width": 22, "height": 22,
+      "strokeColor": "#0a0e17", "backgroundColor": "#495057",
+      "fillStyle": "solid", "strokeWidth": 1, "roughness": 0, "opacity": 45,
+      "roundness": null, "groupIds": ["screen-dash"]
+    },
+    {
+      "id": "agent-dot-analyst-cooldown",
+      "type": "ellipse",
+      "x": 349, "y": 203,
+      "width": 36, "height": 36,
+      "strokeColor": "#2f9e44", "backgroundColor": "transparent",
+      "fillStyle": "solid", "strokeWidth": 2, "roughness": 0, "opacity": 85,
+      "roundness": null, "groupIds": ["screen-dash"]
+    },
+    {
+      "id": "agent-dot-analyst-label",
+      "type": "text",
+      "x": 352, "y": 235,
+      "width": 34, "height": 10,
+      "text": "AN",
+      "fontSize": 8, "fontFamily": 2,
+      "textAlign": "center", "verticalAlign": "top",
+      "strokeColor": "#506878", "backgroundColor": "transparent",
+      "fillStyle": "solid", "strokeWidth": 1, "roughness": 0, "opacity": 100,
+      "groupIds": ["screen-dash"]
+    },
+    {
+      "id": "floorplan-legend",
+      "type": "text",
+      "x": 184, "y": 452,
+      "width": 452, "height": 12,
+      "text": "● available   ● busy (pulsing)   ● returning   ● resting (dim + cooldown arc)",
+      "fontSize": 9, "fontFamily": 2,
+      "textAlign": "left", "verticalAlign": "top",
+      "strokeColor": "#868e96", "backgroundColor": "transparent",
+      "fillStyle": "solid", "strokeWidth": 1, "roughness": 0, "opacity": 100,
+      "groupIds": ["screen-dash"]
+    },
+    {
+      "id": "dash-right-sidebar",
+      "type": "rectangle",
+      "x": 650, "y": 138,
+      "width": 150, "height": 320,
+      "strokeColor": "#343a40", "backgroundColor": "#16171f",
+      "fillStyle": "solid", "strokeWidth": 1, "roughness": 0, "opacity": 100,
+      "roundness": null, "groupIds": ["screen-dash"]
+    },
+    {
+      "id": "dash-right-sidebar-text",
+      "type": "text",
+      "x": 658, "y": 148,
+      "width": 134, "height": 290,
+      "text": "Heartbeats\n─────────\ndev-lead ✓\nanalyst  ✓\nqa-bot   ✓\n\n─────────\nBudget\n─────────\nToday $1.24\nWeek  $6.80\nCap   $50.00\n\n[▓▓░░░░░░]\n25% used",
+      "fontSize": 10, "fontFamily": 2,
+      "textAlign": "left", "verticalAlign": "top",
+      "strokeColor": "#adb5bd", "backgroundColor": "transparent",
+      "fillStyle": "solid", "strokeWidth": 1, "roughness": 0, "opacity": 100,
+      "groupIds": ["screen-dash"]
+    },
+    {
+      "id": "dash-annotation",
+      "type": "text",
+      "x": 40, "y": 542,
+      "width": 760, "height": 30,
+      "text": "① Dashboard: KPI strip → toggle Office View → agent dots with status glows (busy=pulsing, resting=dim+cooldown arc)",
+      "fontSize": 12, "fontFamily": 2,
+      "textAlign": "left", "verticalAlign": "top",
+      "strokeColor": "#ffd43b", "backgroundColor": "transparent",
+      "fillStyle": "solid", "strokeWidth": 1, "roughness": 0, "opacity": 100,
+      "groupIds": []
+    },
+
+    {
+      "id": "arrow-to-tasks",
+      "x": 830, "y": 300,
+      "type": "arrow",
+      "width": 70, "height": 0,
+      "strokeColor": "#ffd43b", "backgroundColor": "transparent",
+      "fillStyle": "solid", "strokeWidth": 2, "roughness": 0, "opacity": 100,
+      "startArrowhead": null, "endArrowhead": "arrow",
+      "points": [[0, 0], [70, 0]],
+      "groupIds": []
+    },
+
+    {
+      "id": "screen-tasks-bg",
+      "type": "rectangle",
+      "x": 910, "y": 70,
+      "width": 780, "height": 620,
+      "strokeColor": "#495057", "backgroundColor": "#1a1b26",
+      "fillStyle": "solid", "strokeWidth": 2, "roughness": 0, "opacity": 100,
+      "roundness": { "type": 3 }, "groupIds": ["screen-tasks"]
+    },
+    {
+      "id": "tasks-header",
+      "type": "rectangle",
+      "x": 910, "y": 70,
+      "width": 780, "height": 50,
+      "strokeColor": "#343a40", "backgroundColor": "#24283b",
+      "fillStyle": "solid", "strokeWidth": 1, "roughness": 0, "opacity": 100,
+      "roundness": null, "groupIds": ["screen-tasks"]
+    },
+    {
+      "id": "tasks-header-text",
+      "type": "text",
+      "x": 924, "y": 84,
+      "width": 200, "height": 22,
+      "text": "Tasks",
+      "fontSize": 18, "fontFamily": 2,
+      "textAlign": "left", "verticalAlign": "top",
+      "strokeColor": "#e9ecef", "backgroundColor": "transparent",
+      "fillStyle": "solid", "strokeWidth": 1, "roughness": 0, "opacity": 100,
+      "groupIds": ["screen-tasks"]
+    },
+    {
+      "id": "tasks-new-btn",
+      "type": "rectangle",
+      "x": 1612, "y": 78,
+      "width": 68, "height": 34,
+      "strokeColor": "#1971c2", "backgroundColor": "#1971c2",
+      "fillStyle": "solid", "strokeWidth": 1, "roughness": 0, "opacity": 100,
+      "roundness": { "type": 3 }, "groupIds": ["screen-tasks"]
+    },
+    {
+      "id": "tasks-new-btn-text",
+      "type": "text",
+      "x": 1620, "y": 88,
+      "width": 52, "height": 14,
+      "text": "+ New Task",
+      "fontSize": 10, "fontFamily": 2,
+      "textAlign": "center", "verticalAlign": "top",
+      "strokeColor": "#ffffff", "backgroundColor": "transparent",
+      "fillStyle": "solid", "strokeWidth": 1, "roughness": 0, "opacity": 100,
+      "groupIds": ["screen-tasks"]
+    },
+    {
+      "id": "tasks-filter-strip",
+      "type": "text",
+      "x": 924, "y": 128,
+      "width": 700, "height": 16,
+      "text": "[All 24]  [Draft 3]  [Ready 5]  [Assigned 4]  [Executing 6]  [Review 2]  [Completed 4]",
+      "fontSize": 10, "fontFamily": 2,
+      "textAlign": "left", "verticalAlign": "top",
+      "strokeColor": "#868e96", "backgroundColor": "transparent",
+      "fillStyle": "solid", "strokeWidth": 1, "roughness": 0, "opacity": 100,
+      "groupIds": ["screen-tasks"]
+    },
+    {
+      "id": "task-list-col",
+      "type": "rectangle",
+      "x": 914, "y": 152,
+      "width": 350, "height": 520,
+      "strokeColor": "#343a40", "backgroundColor": "#16171f",
+      "fillStyle": "solid", "strokeWidth": 1, "roughness": 0, "opacity": 100,
+      "roundness": null, "groupIds": ["screen-tasks"]
+    },
+    {
+      "id": "task-row-1",
+      "type": "rectangle",
+      "x": 920, "y": 158,
+      "width": 338, "height": 70,
+      "strokeColor": "#1971c2", "backgroundColor": "#1e202e",
+      "fillStyle": "solid", "strokeWidth": 2, "roughness": 0, "opacity": 100,
+      "roundness": { "type": 3 }, "groupIds": ["screen-tasks"]
+    },
+    {
+      "id": "task-row-1-text",
+      "type": "text",
+      "x": 928, "y": 164,
+      "width": 322, "height": 58,
+      "text": "Refactor auth module  [executing] [high]\nReplace legacy JWT flow with OAuth2\n→ dev-lead        ↳ dev-lead  2026-03-19",
+      "fontSize": 10, "fontFamily": 2,
+      "textAlign": "left", "verticalAlign": "top",
+      "strokeColor": "#adb5bd", "backgroundColor": "transparent",
+      "fillStyle": "solid", "strokeWidth": 1, "roughness": 0, "opacity": 100,
+      "groupIds": ["screen-tasks"]
+    },
+    {
+      "id": "task-row-2",
+      "type": "rectangle",
+      "x": 920, "y": 238,
+      "width": 338, "height": 70,
+      "strokeColor": "#343a40", "backgroundColor": "#1e202e",
+      "fillStyle": "solid", "strokeWidth": 1, "roughness": 0, "opacity": 100,
+      "roundness": { "type": 3 }, "groupIds": ["screen-tasks"]
+    },
+    {
+      "id": "task-row-2-text",
+      "type": "text",
+      "x": 928, "y": 244,
+      "width": 322, "height": 58,
+      "text": "Write integration tests  [ready] [medium]\nCover new API endpoints added this sprint\n→ (unassigned)        2026-03-20",
+      "fontSize": 10, "fontFamily": 2,
+      "textAlign": "left", "verticalAlign": "top",
+      "strokeColor": "#adb5bd", "backgroundColor": "transparent",
+      "fillStyle": "solid", "strokeWidth": 1, "roughness": 0, "opacity": 100,
+      "groupIds": ["screen-tasks"]
+    },
+    {
+      "id": "task-detail-col",
+      "type": "rectangle",
+      "x": 1270, "y": 152,
+      "width": 240, "height": 520,
+      "strokeColor": "#343a40", "backgroundColor": "#16171f",
+      "fillStyle": "solid", "strokeWidth": 1, "roughness": 0, "opacity": 100,
+      "roundness": null, "groupIds": ["screen-tasks"]
+    },
+    {
+      "id": "task-detail-text",
+      "type": "text",
+      "x": 1280, "y": 162,
+      "width": 220, "height": 320,
+      "text": "Write integration tests\n[ready] [medium]\n───────────────────\nSource: human\nTarget: (unassigned)\n\nDescription\nCover new API endpoints\nadded this sprint using\nhttpx + pytest patterns.\n\nAcceptance Criteria\nAll endpoints have ≥1\nhappy path + 1 error\ntest.\n───────────────────\nChange status: [ready ▼]\n\n[👥 Find Best Fit      ]\n───────────────────\nEvent Timeline\n(no events yet)",
+      "fontSize": 10, "fontFamily": 2,
+      "textAlign": "left", "verticalAlign": "top",
+      "strokeColor": "#adb5bd", "backgroundColor": "transparent",
+      "fillStyle": "solid", "strokeWidth": 1, "roughness": 0, "opacity": 100,
+      "groupIds": ["screen-tasks"]
+    },
+    {
+      "id": "task-find-fit-highlight",
+      "type": "rectangle",
+      "x": 1278, "y": 350,
+      "width": 224, "height": 30,
+      "strokeColor": "#1971c2", "backgroundColor": "#1864ab",
+      "fillStyle": "solid", "strokeWidth": 2, "roughness": 0, "opacity": 30,
+      "roundness": { "type": 3 }, "groupIds": ["screen-tasks"]
+    },
+    {
+      "id": "assignment-col",
+      "type": "rectangle",
+      "x": 1516, "y": 152,
+      "width": 170, "height": 520,
+      "strokeColor": "#343a40", "backgroundColor": "#16171f",
+      "fillStyle": "solid", "strokeWidth": 1, "roughness": 0, "opacity": 100,
+      "roundness": null, "groupIds": ["screen-tasks"]
+    },
+    {
+      "id": "assignment-header",
+      "type": "text",
+      "x": 1524, "y": 162,
+      "width": 154, "height": 14,
+      "text": "👥 Best Fit Agents",
+      "fontSize": 12, "fontFamily": 2,
+      "textAlign": "left", "verticalAlign": "top",
+      "strokeColor": "#e9ecef", "backgroundColor": "transparent",
+      "fillStyle": "solid", "strokeWidth": 1, "roughness": 0, "opacity": 100,
+      "groupIds": ["screen-tasks"]
+    },
+    {
+      "id": "assignment-task-radar",
+      "type": "diamond",
+      "x": 1572, "y": 186,
+      "width": 60, "height": 60,
+      "strokeColor": "#ffffff", "backgroundColor": "transparent",
+      "fillStyle": "solid", "strokeWidth": 1, "roughness": 0, "opacity": 70,
+      "roundness": null, "groupIds": ["screen-tasks"]
+    },
+    {
+      "id": "candidate-1-bg",
+      "type": "rectangle",
+      "x": 1524, "y": 260,
+      "width": 154, "height": 50,
+      "strokeColor": "#2f9e44", "backgroundColor": "#1e202e",
+      "fillStyle": "solid", "strokeWidth": 1, "roughness": 0, "opacity": 100,
+      "roundness": { "type": 3 }, "groupIds": ["screen-tasks"]
+    },
+    {
+      "id": "candidate-1-radar",
+      "type": "diamond",
+      "x": 1526, "y": 264,
+      "width": 40, "height": 40,
+      "strokeColor": "#4dabf7", "backgroundColor": "#1864ab",
+      "fillStyle": "solid", "strokeWidth": 1, "roughness": 0, "opacity": 50,
+      "roundness": null, "groupIds": ["screen-tasks"]
+    },
+    {
+      "id": "candidate-1-text",
+      "type": "text",
+      "x": 1572, "y": 268,
+      "width": 100, "height": 36,
+      "text": "dev-lead\nBackend Dev\n[87%]",
+      "fontSize": 9, "fontFamily": 2,
+      "textAlign": "left", "verticalAlign": "top",
+      "strokeColor": "#b2f2bb", "backgroundColor": "transparent",
+      "fillStyle": "solid", "strokeWidth": 1, "roughness": 0, "opacity": 100,
+      "groupIds": ["screen-tasks"]
+    },
+    {
+      "id": "candidate-2-bg",
+      "type": "rectangle",
+      "x": 1524, "y": 320,
+      "width": 154, "height": 50,
+      "strokeColor": "#343a40", "backgroundColor": "#1e202e",
+      "fillStyle": "solid", "strokeWidth": 1, "roughness": 0, "opacity": 100,
+      "roundness": { "type": 3 }, "groupIds": ["screen-tasks"]
+    },
+    {
+      "id": "candidate-2-radar",
+      "type": "diamond",
+      "x": 1526, "y": 324,
+      "width": 40, "height": 40,
+      "strokeColor": "#4dabf7", "backgroundColor": "#1864ab",
+      "fillStyle": "solid", "strokeWidth": 1, "roughness": 0, "opacity": 30,
+      "roundness": null, "groupIds": ["screen-tasks"]
+    },
+    {
+      "id": "candidate-2-text",
+      "type": "text",
+      "x": 1572, "y": 328,
+      "width": 100, "height": 36,
+      "text": "qa-bot\nQA Engineer\n[52%]",
+      "fontSize": 9, "fontFamily": 2,
+      "textAlign": "left", "verticalAlign": "top",
+      "strokeColor": "#ffd43b", "backgroundColor": "transparent",
+      "fillStyle": "solid", "strokeWidth": 1, "roughness": 0, "opacity": 100,
+      "groupIds": ["screen-tasks"]
+    },
+    {
+      "id": "overlay-detail-radar",
+      "type": "ellipse",
+      "x": 1538, "y": 384,
+      "width": 120, "height": 120,
+      "strokeColor": "#343a40", "backgroundColor": "transparent",
+      "fillStyle": "solid", "strokeWidth": 1, "roughness": 0, "opacity": 100,
+      "roundness": null, "groupIds": ["screen-tasks"]
+    },
+    {
+      "id": "overlay-agent-fill",
+      "type": "diamond",
+      "x": 1556, "y": 400,
+      "width": 86, "height": 86,
+      "strokeColor": "#4dabf7", "backgroundColor": "#1864ab",
+      "fillStyle": "solid", "strokeWidth": 2, "roughness": 0, "opacity": 35,
+      "roundness": null, "groupIds": ["screen-tasks"]
+    },
+    {
+      "id": "overlay-req-outline",
+      "type": "diamond",
+      "x": 1560, "y": 404,
+      "width": 78, "height": 78,
+      "strokeColor": "#ffffff", "backgroundColor": "transparent",
+      "fillStyle": "solid", "strokeWidth": 1, "roughness": 1, "opacity": 80,
+      "roundness": null, "groupIds": ["screen-tasks"]
+    },
+    {
+      "id": "overlay-pct-text",
+      "type": "text",
+      "x": 1580, "y": 434,
+      "width": 40, "height": 18,
+      "text": "87%",
+      "fontSize": 12, "fontFamily": 2,
+      "textAlign": "center", "verticalAlign": "top",
+      "strokeColor": "#e9ecef", "backgroundColor": "transparent",
+      "fillStyle": "solid", "strokeWidth": 1, "roughness": 0, "opacity": 100,
+      "groupIds": ["screen-tasks"]
+    },
+    {
+      "id": "overlay-legend-text",
+      "type": "text",
+      "x": 1524, "y": 514,
+      "width": 160, "height": 50,
+      "text": "— agent  --- required\n\nQ: 90/80  R: 88/70\nS: 80/90  B: 75/60\nE: 92/80",
+      "fontSize": 9, "fontFamily": 2,
+      "textAlign": "left", "verticalAlign": "top",
+      "strokeColor": "#868e96", "backgroundColor": "transparent",
+      "fillStyle": "solid", "strokeWidth": 1, "roughness": 0, "opacity": 100,
+      "groupIds": ["screen-tasks"]
+    },
+    {
+      "id": "tasks-annotation",
+      "type": "text",
+      "x": 910, "y": 700,
+      "width": 780, "height": 30,
+      "text": "② Tasks: click task → detail panel → 'Find Best Fit' → ranked candidates with radar thumbnails + pentagon overlay",
+      "fontSize": 12, "fontFamily": 2,
+      "textAlign": "left", "verticalAlign": "top",
+      "strokeColor": "#ffd43b", "backgroundColor": "transparent",
+      "fillStyle": "solid", "strokeWidth": 1, "roughness": 0, "opacity": 100,
+      "groupIds": []
+    }
+  ]
+}
