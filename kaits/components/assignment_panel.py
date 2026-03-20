@@ -117,7 +117,7 @@ def _overlay_detail() -> rx.Component:
     """Detailed overlay view — full-size radar overlay + per-dimension breakdown."""
     candidate = AssignmentState.overlay_candidate
     fit_score_val = candidate["fit_score"]
-    per_dim = candidate["per_dimension"]
+    per_dim = candidate["per_dimension"].to(dict[str, dict[str, float]])
 
     # Build the overlay radar using pre-computed polygon points from state vars.
     # We use the raw SVG approach to layer two polygons with reactive points.
