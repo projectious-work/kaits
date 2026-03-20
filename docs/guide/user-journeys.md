@@ -180,7 +180,7 @@ rounder one.  Locked tiers become available when the agent's level gate advances
 
 ---
 
-**Wireframe reference:** `docs/assets/journey-1-setup.excalidraw`
+![Journey 1 wireframe — Settings, Character Creator, Chat, Skill Tree](../assets/diagrams/journey-1-setup.png)
 
 ---
 
@@ -351,7 +351,7 @@ card increments and its sparkline updates.
 
 ---
 
-**Wireframe reference:** `docs/assets/journey-2-dispatch.excalidraw`
+![Journey 2 wireframe — Dashboard, Office Floor Plan, Fit Overlay](../assets/diagrams/journey-2-dispatch.png)
 
 ---
 
@@ -484,7 +484,7 @@ controls when the orange budget warning badge appears on the Dashboard KPI strip
 
 ---
 
-**Wireframe reference:** `docs/assets/journey-3-performance.excalidraw`
+![Journey 3 wireframe — Degraded agent, Radar chart, Budget settings](../assets/diagrams/journey-3-performance.png)
 
 ---
 
@@ -680,7 +680,7 @@ reflecting another successful research task completed.
 
 ---
 
-**Wireframe reference:** `docs/assets/journey-4-research.excalidraw`
+![Journey 4 wireframe — Chat with PM, Fit overlay, Floor plan monitoring, Review & feedback](../assets/diagrams/journey-4-research.png)
 
 ---
 
