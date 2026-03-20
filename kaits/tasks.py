@@ -6,7 +6,8 @@ is a task with a structured description (the "briefing"), a source (who
 created it), a target (who executes it), and a human-review flag.
 """
 
-from dataclasses import dataclass
+import json
+from dataclasses import dataclass, field
 from typing import Any
 
 # Valid task statuses (lifecycle per DEC-026).
@@ -72,6 +73,9 @@ class TaskDefinition:
     # Project (BACK-052)
     project_id: int | None = None
 
+    # Capability requirement profile (BACK-075) — JSON dict serialised in DB
+    requirement_scores: dict[str, float] = field(default_factory=dict)
+
     # DB identity
     id: int | None = None
     created_at: str = ""
@@ -118,12 +122,18 @@ def task_to_db_row(task: TaskDefinition) -> dict[str, Any]:
         "triggers": task.triggers,
         "parent_id": task.parent_id,
         "project_id": task.project_id,
+        "requirement_scores": json.dumps(task.requirement_scores),
     }
 
 
 def task_from_db_row(row: Any) -> TaskDefinition:
     """Construct a TaskDefinition from a sqlite3.Row."""
     row_dict = dict(row)
+    raw_scores = row_dict.get("requirement_scores", "{}")
+    try:
+        requirement_scores: dict[str, float] = json.loads(raw_scores) if raw_scores else {}
+    except (json.JSONDecodeError, TypeError):
+        requirement_scores = {}
     return TaskDefinition(
         id=row_dict["id"],
         title=row_dict["title"],
@@ -139,6 +149,7 @@ def task_from_db_row(row: Any) -> TaskDefinition:
         triggers=row_dict.get("triggers", ""),
         parent_id=row_dict["parent_id"],
         project_id=row_dict.get("project_id"),
+        requirement_scores=requirement_scores,
         created_at=row_dict["created_at"],
         updated_at=row_dict["updated_at"],
     )

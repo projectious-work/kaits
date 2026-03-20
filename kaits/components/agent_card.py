@@ -4,6 +4,62 @@ import reflex as rx
 
 from kaits.state.chat import ChatState
 
+# ---------------------------------------------------------------------------
+# Radar chart thumbnail (inline SVG — no grid, no labels, shape only)
+# ---------------------------------------------------------------------------
+
+# Grid ring radii for the 60px thumbnail background (radius=26, levels at 0.5 and 1.0)
+_THUMB_GRID_R50 = 13.0   # 0.5 * 26
+_THUMB_GRID_R100 = 26.0  # 1.0 * 26
+
+
+def _radar_thumbnail(agent: dict[str, str]) -> rx.Component:
+    """60x60 px radar chart thumbnail using pre-computed polygon points.
+
+    The polygon points string is computed server-side in ``_agent_ui_dict``
+    so this component is purely declarative -- no math in the template.
+    """
+    def _grid_ring(r: float) -> rx.Component:
+        # Approximate regular pentagon at given radius via SVG polygon
+        # We use a simple circle-ish placeholder since exact pentagon
+        # points vary per radius — but for thumbnail visual accuracy we
+        # compute them directly here.
+        import math
+
+        n = 5
+        pts_parts = []
+        for i in range(n):
+            angle = -math.pi / 2 + (2 * math.pi / n) * i
+            x = 30.0 + r * math.cos(angle)
+            y = 30.0 + r * math.sin(angle)
+            pts_parts.append(f"{x:.2f},{y:.2f}")
+        pts = " ".join(pts_parts)
+        return rx.el.polygon(
+            points=pts,
+            fill="none",
+            stroke="var(--gray-5)",
+            stroke_width="0.75",
+        )
+
+    return rx.el.svg(
+        # Background grid rings at 50% and 100%
+        _grid_ring(_THUMB_GRID_R50),
+        _grid_ring(_THUMB_GRID_R100),
+        # Capability polygon (points pre-computed server-side)
+        rx.el.polygon(
+            points=agent["radar_points"],
+            fill="var(--blue-9)",
+            fill_opacity="0.35",
+            stroke="var(--blue-9)",
+            stroke_width="1.5",
+            stroke_opacity="0.9",
+            stroke_linejoin="round",
+        ),
+        view_box="0 0 60 60",
+        width="60px",
+        height="60px",
+    )
+
 
 def _level_border(level: rx.Var[str], width: str = "1px") -> rx.Var[str]:
     """Return a full CSS border string for a given level."""
@@ -108,12 +164,18 @@ def agent_card(agent: dict[str, str]) -> rx.Component:
                 spacing="1",
                 width="100%",
             ),
-            # Character sheet stats row
+            # Character sheet stats row with radar thumbnail
             rx.flex(
                 _stat_pill("Tools", rx.text(agent["tool_count"], " / ", agent["max_tools"], size="1", weight="medium")),
                 _stat_pill("Model", agent["model"]),
+                rx.box(
+                    _radar_thumbnail(agent),
+                    title="Capability profile: Quality / Speed / Reliability / Breadth / Efficiency",
+                    style={"cursor": "default"},
+                ),
                 spacing="2",
                 width="100%",
+                align="center",
             ),
             # Goal
             rx.text(agent["goal"], size="2", color_scheme="gray"),

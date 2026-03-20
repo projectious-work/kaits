@@ -63,6 +63,9 @@ class AgentDefinition:
     availability: str = "available"  # available | busy | returning | resting
     last_task_completed_at: str = ""  # ISO-8601 UTC timestamp, empty if never completed
 
+    # Cascading degradation (BACK-079)
+    degradation_level: int = 0  # 0=healthy, 1=degraded, 2=critical
+
     # DB identity (None before first persist)
     id: int | None = None
 
@@ -184,6 +187,7 @@ def agent_to_db_row(agent: AgentDefinition) -> dict[str, Any]:
         "guidelines": agent.guidelines,
         "security_policy": agent.security_policy,
         "capability_scores": json.dumps(agent.capability_scores),
+        "degradation_level": agent.degradation_level,
     }
 
 
@@ -219,6 +223,7 @@ def agent_from_db_row(row: Any) -> AgentDefinition:
         capability_scores=capability_scores,
         availability=row_dict.get("availability", "available"),
         last_task_completed_at=row_dict.get("last_task_completed_at") or "",
+        degradation_level=int(row_dict.get("degradation_level") or 0),
     )
 
 

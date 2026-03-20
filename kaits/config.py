@@ -55,6 +55,10 @@ class Settings:
     agent_rest_duration_seconds: int = 300  # how long "resting" state lasts (5 min)
     agent_rest_threshold: int = 3  # tasks completed in last hour that trigger resting
 
+    # Cascading degradation (BACK-079)
+    degradation_failure_threshold: int = 3  # failures in 24h to trigger DEGRADED
+    degradation_recovery_hours: int = 6  # hours without failure for auto-recovery
+
     @classmethod
     def from_env(cls) -> "Settings":
         """Create settings from environment variables.

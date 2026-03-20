@@ -67,7 +67,8 @@ CREATE TABLE IF NOT EXISTS agents (
     security_policy   TEXT    NOT NULL DEFAULT '',
     availability      TEXT    NOT NULL DEFAULT 'available',
     last_task_completed_at TEXT DEFAULT NULL,
-    capability_scores TEXT    NOT NULL DEFAULT '{}'
+    capability_scores TEXT    NOT NULL DEFAULT '{}',
+    degradation_level INTEGER NOT NULL DEFAULT 0
 );
 CREATE INDEX IF NOT EXISTS idx_agents_name ON agents(name);
 
@@ -241,6 +242,16 @@ def _migrate_agents_add_capability_scores(conn: sqlite3.Connection) -> None:
     conn.commit()
 
 
+def _migrate_agents_add_degradation_level(conn: sqlite3.Connection) -> None:
+    """Add degradation_level column to agents table if missing (BACK-079)."""
+    cursor = conn.execute("PRAGMA table_info(agents)")
+    columns = {row[1] for row in cursor.fetchall()}
+    if "degradation_level" in columns or not columns:
+        return  # Already has it, or table doesn't exist yet (fresh DB)
+    conn.execute("ALTER TABLE agents ADD COLUMN degradation_level INTEGER NOT NULL DEFAULT 0")
+    conn.commit()
+
+
 def _migrate_tasks_add_requirement_scores(conn: sqlite3.Connection) -> None:
     """Add requirement_scores column to tasks table if missing (BACK-075)."""
     cursor = conn.execute("PRAGMA table_info(tasks)")
@@ -322,6 +333,7 @@ def init_db(db_path: str = "kaits.db") -> None:
         _migrate_agents_add_security_policy(conn)
         _migrate_agents_add_availability(conn)
         _migrate_agents_add_capability_scores(conn)
+        _migrate_agents_add_degradation_level(conn)
         _migrate_tasks_v2(conn)
         _migrate_tasks_add_triggers(conn)
         _migrate_tasks_add_project_id(conn)
@@ -384,13 +396,13 @@ def save_agent(agent: AgentDefinition, db_path: str = "kaits.db") -> int:
                                    department, reports_to,
                                    model_provider, model_name, model_base_url,
                                    traits, dispositions, guidelines, security_policy,
-                                   capability_scores)
+                                   capability_scores, degradation_level)
                VALUES (:name, :role, :goal, :system_prompt, :level, :xp,
                        :skills, :tools, :autonomy, :agent_class,
                        :department, :reports_to,
                        :model_provider, :model_name, :model_base_url,
                        :traits, :dispositions, :guidelines, :security_policy,
-                       :capability_scores)
+                       :capability_scores, :degradation_level)
                ON CONFLICT(name) DO UPDATE SET
                    role=excluded.role, goal=excluded.goal,
                    system_prompt=excluded.system_prompt, level=excluded.level,

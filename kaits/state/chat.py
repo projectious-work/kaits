@@ -10,6 +10,8 @@ import reflex as rx
 
 from kaits.agents import AgentDefinition
 from kaits.autonomy import build_system_prompt
+from kaits.capabilities import CapabilityProfile
+from kaits.components.radar_chart import radar_polygon_points
 from kaits.config import settings
 from kaits.db import init_db, load_all_agents_from_db, load_histories, save_agent, save_message, seed_agents_from_yaml
 from kaits.progression import award_xp, get_gate, xp_for_action, xp_for_next_level, xp_progress
@@ -41,6 +43,13 @@ def _agent_ui_dict(agent: AgentDefinition) -> dict[str, str]:
     xp_target_str = str(target) if target is not None else "MAX"
     progress = str(int(xp_progress(agent) * 100))
     gate = get_gate(agent.level)
+
+    # Radar chart thumbnail — pre-compute polygon points for the 60px thumbnail.
+    # CapabilityProfile.from_dict handles missing keys gracefully (defaults to 0.5).
+    cap = CapabilityProfile.from_dict(agent.capability_scores or {})
+    # Thumbnail: size=60, label_margin=4, radius=cx-4=26
+    radar_pts = radar_polygon_points(cap.values(), cx=30.0, cy=30.0, radius=26.0)
+
     return {
         "name": agent.name,
         "initials": agent.name[:2].upper(),
@@ -60,6 +69,7 @@ def _agent_ui_dict(agent: AgentDefinition) -> dict[str, str]:
         "model": agent.model_name,
         "tool_count": str(len(agent.tools)),
         "max_tools": str(gate.max_tools),
+        "radar_points": radar_pts,
     }
 
 
@@ -82,6 +92,7 @@ _UNKNOWN_AGENT: dict[str, str] = {
     "model": "",
     "tool_count": "0",
     "max_tools": "3",
+    "radar_points": radar_polygon_points([0.5] * 5, cx=30.0, cy=30.0, radius=26.0),
 }
 
 

@@ -4,6 +4,29 @@ Daily standup records for all projectious.work agents, led by the Coach agent at
 
 ---
 
+## 2026-03-20 (session update)
+
+### Developer
+- **Yesterday:** Completed BACK-070 (API layer — FastAPI REST + WebSocket, 53 tests), BACK-071 (voice channel — LiveKit + Web Speech fallback, 32 tests), BACK-072 (PWA support — manifest, service worker, offline, 17 tests), BACK-073 (security sandbox — SecurityPolicy, SandboxedExecutor, audit logging, 47 tests). Dev-box upgrade BACK-074 (v0.3.4 → v0.3.7). PixiJS viewport BACK-069. Tool-use trace BACK-063.
+- **Today:** Completed BACK-078 (availability states — state machine available/busy/returning/resting, cooldown timers, PixiJS arcs, 45 tests; 1072 total passing). BACK-075 (capability profile data model) in progress — implementation complete, fixing lint. Workspace reorganization: seed data moved to `kaits/data/`, Reflex warnings fixed, PixiJS office plan re-render bug fixed. Dispatch game research saved to `context/research/dispatch-game-research.md`. Backlog statuses corrected: BACK-070/071/072/073 updated from stale Todo → Done.
+- **Blockers:** None — lint on BACK-075 nearing resolution.
+
+### PM (acting)
+- **Yesterday:** Added BACK-075–079 to backlog (Dispatch-inspired capability profile feature set, DEC-031).
+- **Today:** Backlog housekeeping — BACK-070/071/072/073 statuses corrected (were stale Todo, now Done). BACK-078 moves to Done pending final backlog update. BACK-075 In Progress. Priority order: BACK-075 (complete) → BACK-076 (radar chart) → BACK-077 (fit overlay) → BACK-079 (cascading degradation).
+- **Blockers:** None.
+
+### Researcher
+- **Today:** Dispatch game research spike completed — saved to `context/research/dispatch-game-research.md`. Informs BACK-075 through BACK-079 (capability profile, radar chart, fit overlay, availability states, cascading degradation — the Dispatch pentagon pattern).
+- **Blockers:** None.
+
+### Coach
+- **Yesterday:** Session 6 completed — 4 features shipped (BACK-070/071/072/073), 149 new tests, test count 815 → 964. All on main.
+- **Today:** Facilitating standup. Observations: strong velocity continues into session 7. Five items in flight or recently completed (BACK-075/076/077/078/079) — healthy pipeline depth. Backlog stale-status cleanup done promptly (BACK-070/071/072/073 corrected). No blockers surfaced. Devil's advocate note: BACK-075 lint delays are minor — confirm completion criteria are met (poe check clean, poe test passing) before closing and handing to BACK-076.
+- **Blockers:** None. Backlog update required: BACK-078 → Done, BACK-075 status confirm on completion.
+
+---
+
 ## 2026-03-17 (session update)
 
 ### Developer

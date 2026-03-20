@@ -80,6 +80,11 @@ Single source of truth for all tasks across all projects at projectious.work. Ea
 | BACK-072 | kaits: PWA support — service worker, manifest.json, offline capability, push notifications, installable on mobile. Own interface strategy per DEC-030 | Done | Developer | PROJ-001 | Medium | 2026-03-20 |
 | BACK-073 | kaits: Agent security sandbox — WASM-based tool call sandboxing, network policy enforcement, file system isolation. Informed by IronClaw research (BACK-068) | Done | Developer | PROJ-001 | Low | 2026-03-20 |
 | BACK-074 | kaits: dev-box upgrade 0.3.4 → 0.3.7 — migrate .root → .dev-box-home, add [ai] section, regenerate devcontainer files | Done | Developer | PROJ-001 | Low | 2026-03-20 |
+| BACK-075 | kaits: Agent capability profile — CapabilityProfile dataclass (quality/speed/reliability/breadth/efficiency), scoring engine from event log, TaskRequirementProfile, fit_score(), DB migration. Dispatch-inspired (DEC-031) | Done | Developer | PROJ-001 | High | 2026-03-20 |
+| BACK-076 | kaits: Radar chart component — SVG spider/radar chart for agent capability profiles. Single + overlay modes, thumbnail (60x60) + full (200x200) sizes. Pure Reflex rx.el.svg. Dispatch pentagon pattern | Done | Developer | PROJ-001 | High | 2026-03-20 |
+| BACK-077 | kaits: Task-agent fit overlay — assignment UI with visual stat matching, fit percentage, ranked candidates, API endpoints. Dispatch pentagon overlay pattern (depends: BACK-075, BACK-076) | Done | Developer | PROJ-001 | Medium | 2026-03-20 |
+| BACK-078 | kaits: Agent availability states — state machine (available/busy/returning/resting), task lifecycle driven, cooldown timers, PixiJS cooldown arcs. Dispatch hero state pattern | Done | Developer | PROJ-001 | Medium | 2026-03-20 |
+| BACK-079 | kaits: Cascading degradation — failure accumulation degrades capability scores, degradation levels (healthy/degraded/critical), forced resting, visual radar shrinkage. Dispatch injury pattern (depends: BACK-075, BACK-078) | Done | Developer | PROJ-001 | Low | 2026-03-20 |
 
 ## Notes
 

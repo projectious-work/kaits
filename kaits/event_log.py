@@ -71,6 +71,10 @@ EVENT_SANDBOX_ALLOWED = "sandbox_allowed"
 EVENT_SANDBOX_DENIED = "sandbox_denied"
 EVENT_SANDBOX_VIOLATION = "sandbox_violation"
 
+# Degradation (BACK-079)
+EVENT_AGENT_DEGRADED = "agent_degraded"
+EVENT_AGENT_RECOVERED = "agent_recovered"
+
 # System
 EVENT_SYSTEM = "system"
 
@@ -111,6 +115,8 @@ ALL_EVENT_TYPES = (
     EVENT_SANDBOX_ALLOWED,
     EVENT_SANDBOX_DENIED,
     EVENT_SANDBOX_VIOLATION,
+    EVENT_AGENT_DEGRADED,
+    EVENT_AGENT_RECOVERED,
 )
 
 

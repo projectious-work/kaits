@@ -504,3 +504,42 @@ class DashboardState(rx.State):
     def agent_floor_positions_json(self) -> str:
         """Agent position data as JSON string for PixiJS consumption."""
         return json.dumps(self.agent_floor_positions)
+
+    # --- Capability radar chart data (BACK-076) ---
+
+    @rx.var
+    def agent_capabilities(self) -> list[dict[str, str]]:
+        """Agent names with pre-computed radar polygon points for capability charts.
+
+        Returns a list of dicts with:
+            name    — agent name
+            role    — agent role
+            level   — agent level string
+            points  — SVG polygon points string for a 120px radar chart (radius=42)
+            quality, speed, reliability, breadth, efficiency — score strings (0.0-1.0)
+
+        Scores are read from the stored ``capability_scores`` JSON on the agent record.
+        Agents with no stored scores show neutral 0.5 defaults.
+        """
+        from kaits.capabilities import CapabilityProfile
+        from kaits.components.radar_chart import radar_polygon_points
+
+        result: list[dict[str, str]] = []
+        for agent in self._agents.values():
+            cap = CapabilityProfile.from_dict(agent.capability_scores or {})
+            # 120px chart: cx=cy=60, label_margin=18 → radius=42
+            pts = radar_polygon_points(cap.values(), cx=60.0, cy=60.0, radius=42.0)
+            result.append(
+                {
+                    "name": agent.name,
+                    "role": agent.role,
+                    "level": agent.level,
+                    "points": pts,
+                    "quality": f"{cap.quality:.2f}",
+                    "speed": f"{cap.speed:.2f}",
+                    "reliability": f"{cap.reliability:.2f}",
+                    "breadth": f"{cap.breadth:.2f}",
+                    "efficiency": f"{cap.efficiency:.2f}",
+                }
+            )
+        return result
