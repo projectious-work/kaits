@@ -4,15 +4,14 @@ kaits follows a clean separation between agent definitions, application source c
 
 ```
 /workspace/
-├── agents/              # YAML agent definitions (seed data)
-│   ├── assistant.yaml
-│   ├── pm.yaml
-│   └── researcher.yaml
-├── process_templates/   # YAML process template definitions
-├── triggers/            # YAML lifecycle trigger definitions
 ├── context/             # Operational context (backlog, decisions, projects)
 ├── kaits/               # Python application package
 │   ├── components/      # Reflex UI components
+│   ├── data/            # Seed data and config (YAML)
+│   │   ├── agents/      # YAML agent definitions (seed data)
+│   │   ├── templates/   # YAML process template definitions
+│   │   ├── triggers/    # YAML lifecycle trigger definitions
+│   │   └── company.yaml # Company profile — name, mission, departments
 │   ├── state/           # Reflex state management modules
 │   ├── agents.py        # AgentDefinition dataclass, YAML loader, validation
 │   ├── autonomy.py      # Autonomy boundary enforcement
@@ -45,16 +44,20 @@ kaits follows a clean separation between agent definitions, application source c
 │   ├── reference/
 │   ├── roadmap/
 │   └── assets/          # Diagrams, images, videos
-├── assets/              # Reflex static assets (icons, images)
-├── company.yaml         # Company profile — name, mission, departments
+├── assets/              # Reflex static assets (icons, manifest, service worker)
 ├── pyproject.toml       # Python project config (uv / PEP 517)
 ├── rxconfig.py          # Reflex configuration
 └── mkdocs.yml           # Documentation site config
 ```
 
-## agents/
+## kaits/data/
 
-YAML files that seed the database with agent definitions at first startup. Each file specifies the agent's name, role, level, goal, department, skills, system prompt, model configuration, tools, and autonomy level. After the first run, the database is the source of truth — edits to YAML files have no effect on a running instance.
+Seed data and configuration files loaded by the application at startup:
+
+- **agents/** — YAML files that seed the database with agent definitions at first startup. Each file specifies the agent's name, role, level, goal, department, skills, system prompt, model configuration, tools, and autonomy level. After the first run, the database is the source of truth — edits to YAML files have no effect on a running instance.
+- **templates/** — Process template definitions (feature development, bug fix, research spike workflows).
+- **triggers/** — Lifecycle trigger definitions that fire deterministic actions on events.
+- **company.yaml** — Company profile (name, mission, departments) injected into agent system prompts.
 
 See [Agent Definitions](../guide/agent-definitions.md) for the full schema, and [Add a New Agent](../how-to/add-agent.md) for a step-by-step guide.
 
@@ -75,7 +78,7 @@ Reusable Reflex UI components.
 - **`chat.py`** — The full chat interface: a scrollable message history with per-role bubble styling, Markdown rendering, and a form-based input field with voice controls.
 - **`kpi_cards.py`** — Five KPI cards across the dashboard header: Agents, Active Tasks, Done Today, Needs Review, and System Health.
 - **`task_flow.py`** — Kanban-style pipeline columns (Draft → Active → Executing → Review → Done) with task cards showing priority, target, and review flags.
-- **`office_floorplan.py`** — SVG virtual office floor plan with labelled rooms and agent avatars positioned by department or role keyword.
+- **`office_floorplan.py`** — PixiJS WebGL virtual office floor plan with rooms and agent dots positioned by department.
 - **`activity_feed.py`** — Scrollable event feed from the event log with color-coded event types.
 - **`heartbeat_panel.py`** — Right-sidebar panel showing recent heartbeat ticks and queue depth.
 - **`budget_panel.py`** — Right-sidebar panel showing total cost, call count, and active budget alerts.
@@ -103,7 +106,7 @@ Token cost tracking and budget cap enforcement. Cost data is stored in `event_lo
 
 ### kaits/company.py
 
-Company profile module. `CompanyProfile` holds `name`, `mission`, `departments`, and `description`. `to_prompt_section()` formats it as a Markdown system prompt section. `load_company_profile()` reads `company.yaml`. `set_company_profile()` updates the module singleton. The profile is loaded during dashboard `on_load` and applied to every agent's system prompt at execution time.
+Company profile module. `CompanyProfile` holds `name`, `mission`, `departments`, and `description`. `to_prompt_section()` formats it as a Markdown system prompt section. `load_company_profile()` reads `kaits/data/company.yaml`. `set_company_profile()` updates the module singleton. The profile is loaded during dashboard `on_load` and applied to every agent's system prompt at execution time.
 
 ### kaits/process_templates.py
 
@@ -111,7 +114,7 @@ Process template system. `ProcessTemplate` defines a named workflow as an ordere
 
 ### kaits/hooks.py
 
-Lifecycle hooks. `TriggerDefinition` describes a YAML-configured trigger (event, condition, action). The `TriggerRegistry` holds all loaded triggers. `activate_trigger()` fires the action chain and emits a `trigger_fired` event to the event log. Triggers are loaded from the `triggers/` directory at startup.
+Lifecycle hooks. `TriggerDefinition` describes a YAML-configured trigger (event, condition, action). The `TriggerRegistry` holds all loaded triggers. `activate_trigger()` fires the action chain and emits a `trigger_fired` event to the event log. Triggers are loaded from the `kaits/data/triggers/` directory at startup.
 
 ## docs/
 

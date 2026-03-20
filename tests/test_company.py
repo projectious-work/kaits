@@ -135,7 +135,7 @@ class TestSystemPromptInjection:
 
     def test_built_in_company_yaml_loads(self):
         """Verify the shipped company.yaml loads successfully."""
-        config = Path(__file__).parent.parent / "company.yaml"
+        config = Path(__file__).parent.parent / "kaits" / "data" / "company.yaml"
         if config.exists():
             profile = load_company_profile(config)
             assert profile.is_configured()

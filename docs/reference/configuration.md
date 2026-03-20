@@ -10,7 +10,7 @@ import reflex as rx
 config = rx.Config(
     app_name="kaits",
     db_url="sqlite:///kaits.db",
-    disable_plugins=["reflex.plugins.sitemap.SitemapPlugin"],
+    disable_plugins=[SitemapPlugin],
 )
 ```
 
@@ -55,7 +55,7 @@ config = rx.Config(
     db_url="sqlite:///kaits.db",
     frontend_port=3000,   # default; change if port is in use
     backend_port=8000,    # default; change if port is in use
-    disable_plugins=["reflex.plugins.sitemap.SitemapPlugin"],
+    disable_plugins=[SitemapPlugin],
 )
 ```
 

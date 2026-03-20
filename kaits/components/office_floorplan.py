@@ -8,9 +8,10 @@ from kaits.state.dashboard import DashboardState
 # PixiJS v8 inline JavaScript
 # ---------------------------------------------------------------------------
 
-_PIXI_JS = """
-(async function () {
-  // Wait for PIXI v8 to be available (loaded via preceding <script src=...>)
+_PIXI_INIT = """
+// Define the office-floorplan init as a global function (called by observer below)
+window._initOfficeFloorplan = async function () {
+  // Wait for PIXI v8 to be available
   for (let i = 0; i < 50; i++) {
     if (typeof PIXI !== 'undefined') break;
     await new Promise(function (r) { return setTimeout(r, 100); });
@@ -21,9 +22,15 @@ _PIXI_JS = """
   }
 
   var canvas = document.getElementById('office-canvas');
-  if (!canvas) { console.error('[office-floorplan] canvas not found'); return; }
-  // Guard against double-init on Reflex hot reload
-  if (canvas._pixiApp) return;
+  if (!canvas) return;
+  // Guard against double-init on the *same* canvas element
+  if (window._officePixiCanvas === canvas) return;
+  // Destroy previous app if canvas was re-mounted (React unmount/remount cycle)
+  if (window._officePixiApp) {
+    try { window._officePixiApp.destroy(true); } catch(e) {}
+    window._officePixiApp = null;
+    window._officePixiCanvas = null;
+  }
 
   var app = new PIXI.Application();
   await app.init({
@@ -35,7 +42,8 @@ _PIXI_JS = """
     resolution: window.devicePixelRatio || 1,
     autoDensity: true,
   });
-  canvas._pixiApp = app;
+  window._officePixiApp = app;
+  window._officePixiCanvas = canvas;
 
   var world = new PIXI.Container();
   app.stage.addChild(world);
@@ -240,7 +248,21 @@ _PIXI_JS = """
     app.renderer.resize(w, h);
     updateLayout();
   });
-})();
+};
+
+// Run now if canvas already exists
+window._initOfficeFloorplan();
+
+// Observe DOM for canvas appearing (handles React remount after view toggle)
+if (!window._officeFloorplanObserver) {
+  window._officeFloorplanObserver = new MutationObserver(function () {
+    var canvas = document.getElementById('office-canvas');
+    if (canvas && window._officePixiCanvas !== canvas) {
+      window._initOfficeFloorplan();
+    }
+  });
+  window._officeFloorplanObserver.observe(document.body, { childList: true, subtree: true });
+}
 """
 
 # ---------------------------------------------------------------------------
@@ -287,9 +309,9 @@ def office_floorplan_view() -> rx.Component:
             id="office-canvas",
             style={"width": "100%", "height": "480px", "display": "block"},
         ),
-        # PixiJS v8 library — loaded before the inline init script
+        # PixiJS v8 library — loaded once globally
         rx.script(src="/pixi.min.js"),
-        rx.script(_PIXI_JS),
+        rx.script(_PIXI_INIT),
         # Legend overlay
         rx.flex(
             *[_legend_item(color, label) for _, color, label in _LEGEND],

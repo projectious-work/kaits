@@ -222,7 +222,7 @@ def load_all_agents(agents_dir: Path | None = None) -> dict[str, AgentDefinition
     Returns a dict keyed by agent name.
     """
     if agents_dir is None:
-        agents_dir = Path(__file__).parent.parent / "agents"
+        agents_dir = Path(__file__).parent / "data" / "agents"
     agents = {}
     for path in sorted(agents_dir.glob("*.yaml")):
         agent = load_agent(path)

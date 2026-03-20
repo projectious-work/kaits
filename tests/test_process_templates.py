@@ -226,7 +226,7 @@ class TestLoadFromDir:
 
     def test_built_in_templates_load(self):
         """Verify the shipped templates/ directory loads successfully."""
-        templates_dir = Path(__file__).parent.parent / "templates"
+        templates_dir = Path(__file__).parent.parent / "kaits" / "data" / "templates"
         if templates_dir.exists():
             count = load_templates_from_dir(templates_dir)
             assert count >= 3  # feature-development, bug-fix, research-spike

@@ -188,7 +188,7 @@ class TaskState(rx.State):
         # Load process templates (BACK-055)
         from pathlib import Path
 
-        templates_dir = Path(__file__).parent.parent.parent / "templates"
+        templates_dir = Path(__file__).parent.parent / "data" / "templates"
         load_templates_from_dir(templates_dir)
         self._templates = get_template_registry().list_all()
         yield NotificationState.refresh()

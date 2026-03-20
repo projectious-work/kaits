@@ -72,7 +72,7 @@ def test_load_all_agents_empty_dir(tmp_path: Path):
 
 def test_load_real_agent_files():
     """Smoke test: load the actual agents/ directory."""
-    agents_dir = Path(__file__).parent.parent / "agents"
+    agents_dir = Path(__file__).parent.parent / "kaits" / "data" / "agents"
     agents = load_all_agents(agents_dir)
     assert len(agents) == 3
     assert "assistant" in agents

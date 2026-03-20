@@ -69,14 +69,14 @@ def kpi_row() -> rx.Component:
         _kpi_card(
             "Done Today",
             DashboardState.kpi_done_today,
-            "check-circle",
+            "circle-check",
             "green",
             sparkline_points=sparklines["done"],
         ),
         _kpi_card(
             "Needs Review",
             DashboardState.kpi_needs_review,
-            "alert-circle",
+            "circle-alert",
             "orange",
         ),
         rx.card(

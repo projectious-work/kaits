@@ -16,7 +16,7 @@ import yaml
 
 logger = logging.getLogger(__name__)
 
-DEFAULT_CONFIG_PATH = Path(__file__).parent.parent / "company.yaml"
+DEFAULT_CONFIG_PATH = Path(__file__).parent / "data" / "company.yaml"
 
 
 @dataclass
