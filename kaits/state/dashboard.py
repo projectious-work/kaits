@@ -8,6 +8,7 @@ from datetime import UTC, datetime, timedelta
 import reflex as rx
 
 from kaits.agents import AgentDefinition
+from kaits.availability import AVAILABLE, BUSY, RESTING, RETURNING, get_cooldown_pct
 from kaits.config import settings
 from kaits.db import init_db, load_all_agents_from_db, load_all_tasks
 from kaits.event_log import (
@@ -102,6 +103,14 @@ _STATUS_COLORS: dict[str, str] = {
     "paused": "#e8590c",
     "failed": "#e03131",
     "completed": "#2f9e44",
+}
+
+# Availability state → dot color (BACK-078)
+_AVAILABILITY_COLORS: dict[str, str] = {
+    AVAILABLE: "#495057",   # dim gray — idle
+    BUSY: "#2f9e44",        # green — active
+    RETURNING: "#e8590c",   # amber — transitioning
+    RESTING: "#495057",     # dim gray (darker via low alpha in PixiJS)
 }
 
 
@@ -349,7 +358,12 @@ class DashboardState(rx.State):
 
     @rx.var
     def agent_floor_positions(self) -> list[dict[str, str]]:
-        """Map each agent to a room with x/y coordinates for SVG rendering."""
+        """Map each agent to a room with x/y coordinates for floor plan rendering.
+
+        Uses the ``availability`` field from the agent record (BACK-078) instead
+        of deriving status from the task table.  Includes ``cooldown_pct`` for
+        PixiJS arc rendering.
+        """
         # Group agents by room
         room_agents: dict[str, list[AgentDefinition]] = {}
         for agent in self._agents.values():
@@ -365,12 +379,13 @@ class DashboardState(rx.State):
                 row_idx = i // 3
                 x = room["x"] + 40 + col * 55
                 y = room["y"] + 50 + row_idx * 45
-                # Determine status from current task assignment
-                status = "idle"
-                for t in self._tasks:
-                    if t.target == agent.name and t.status in ("executing", "assigned", "in_review"):
-                        status = t.status
-                        break
+
+                availability = agent.availability or AVAILABLE
+                color = _AVAILABILITY_COLORS.get(availability, "#495057")
+
+                # Cooldown percentage for PixiJS arc (returning/resting only)
+                cooldown_pct = get_cooldown_pct(agent.name, self._db_path)
+
                 positions.append(
                     {
                         "name": agent.name,
@@ -379,8 +394,11 @@ class DashboardState(rx.State):
                         "room_label": _ROOM_LABELS.get(room_id, room_id),
                         "x": str(x),
                         "y": str(y),
-                        "status": status,
-                        "color": _STATUS_COLORS.get(status, "#495057"),
+                        # Keep "status" key for backward compatibility with PixiJS ticker
+                        "status": "idle" if availability == AVAILABLE else "active",
+                        "availability": availability,
+                        "color": color,
+                        "cooldown_pct": str(cooldown_pct),
                         "level": agent.level,
                         "role": agent.role,
                     }

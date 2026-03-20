@@ -161,35 +161,55 @@ window._initOfficeFloorplan = async function () {
       var ay = parseInt(agent.y, 10);
       var colorNum = parseColor(agent.color);
       var status = agent.status || 'idle';
+      var availability = agent.availability || 'available';
+      var cooldownPct = parseFloat(agent.cooldown_pct || '0');
 
       var c = new PIXI.Container();
       c.x = ax;
       c.y = ay;
       c._status = status;
+      c._availability = availability;
 
-      // Multi-layer glow
+      // Multi-layer glow — dim for resting, normal for others
+      var glowAlphaScale = (availability === 'resting') ? 0.4 : 1.0;
       var glowCont = new PIXI.Container();
       glowCont._isGlow = true;
 
       var g3 = new PIXI.Graphics();
-      g3.circle(0, 0, 28).fill({ color: colorNum, alpha: 0.04 });
+      g3.circle(0, 0, 28).fill({ color: colorNum, alpha: 0.04 * glowAlphaScale });
       glowCont.addChild(g3);
 
       var g2 = new PIXI.Graphics();
-      g2.circle(0, 0, 20).fill({ color: colorNum, alpha: 0.08 });
+      g2.circle(0, 0, 20).fill({ color: colorNum, alpha: 0.08 * glowAlphaScale });
       glowCont.addChild(g2);
 
       var g1 = new PIXI.Graphics();
-      g1.circle(0, 0, 15).fill({ color: colorNum, alpha: 0.15 });
+      g1.circle(0, 0, 15).fill({ color: colorNum, alpha: 0.15 * glowAlphaScale });
       glowCont.addChild(g1);
 
       c.addChild(glowCont);
 
-      // Main dot with border
+      // Main dot with border — reduced alpha for resting/returning
+      var dotAlpha = (availability === 'resting') ? 0.45 : (availability === 'returning') ? 0.7 : 1.0;
       var dot = new PIXI.Graphics();
-      dot.circle(0, 0, 11).fill({ color: colorNum });
+      dot.circle(0, 0, 11).fill({ color: colorNum, alpha: dotAlpha });
       dot.circle(0, 0, 11).stroke({ width: 1.5, color: 0x0a0e17 });
       c.addChild(dot);
+
+      // Cooldown arc for returning/resting states — Dispatch-style draining green ring
+      if ((availability === 'returning' || availability === 'resting') && cooldownPct > 0) {
+        var arcG = new PIXI.Graphics();
+        var arcColor = 0x2f9e44; // green — matches Dispatch cooldown meter
+        var arcRadius = 15;
+        var startAngle = -Math.PI / 2; // top of circle
+        var endAngle = startAngle + (2 * Math.PI * cooldownPct);
+        arcG.setStrokeStyle({ width: 2, color: arcColor, alpha: 0.85 });
+        arcG.arc(0, 0, arcRadius, startAngle, endAngle);
+        arcG.stroke();
+        c.addChild(arcG);
+        c._arcGraphics = arcG;
+        c._cooldownPct = cooldownPct;
+      }
 
       // Initials
       var initText = new PIXI.Text({ text: agent.initials || '??', style: initialsStyle });
@@ -232,11 +252,23 @@ window._initOfficeFloorplan = async function () {
         if (cont.children[gi]._isGlow) { glowC = cont.children[gi]; break; }
       }
       if (!glowC) continue;
-      if (cont._status !== 'idle') {
+      var av = cont._availability || 'available';
+      if (av === 'busy') {
+        // Pulsing glow — active work
         glowC.alpha = Math.sin(elapsed * 2) * 0.15 + 0.2;
         glowC.scale.set(1 + Math.sin(elapsed * 2) * 0.08);
+      } else if (av === 'returning') {
+        // Fading / slow fade animation
+        glowC.alpha = Math.sin(elapsed * 0.8) * 0.06 + 0.08;
+        glowC.scale.set(1.0);
+      } else if (av === 'resting') {
+        // Dim static — cooldown
+        glowC.alpha = 0.03;
+        glowC.scale.set(1.0);
       } else {
+        // available — subtle static glow
         glowC.alpha = 0.05;
+        glowC.scale.set(1.0);
       }
     }
   });
@@ -270,11 +302,10 @@ if (!window._officeFloorplanObserver) {
 # ---------------------------------------------------------------------------
 
 _LEGEND = [
-    ("executing", "#2f9e44", "Executing"),
-    ("assigned", "#1971c2", "Active"),
-    ("in_review", "#6741d9", "Review"),
-    ("idle", "#495057", "Idle"),
-    ("failed", "#e03131", "Error"),
+    ("available", "#495057", "Available"),
+    ("busy", "#2f9e44", "Busy"),
+    ("returning", "#e8590c", "Returning"),
+    ("resting", "#495057", "Resting"),
 ]
 
 

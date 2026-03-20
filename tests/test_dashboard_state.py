@@ -295,15 +295,22 @@ class TestFloorPlan:
         assert int(pos["x"]) > 0
         assert int(pos["y"]) > 0
 
-    async def test_agent_status_from_tasks(self, tmp_path):
+    async def test_agent_availability_in_position(self, tmp_path):
+        """Agent floor position reflects availability field from DB (BACK-078)."""
+        import sqlite3
+
         db = str(tmp_path / "test.db")
         init_db(db)
         save_agent(_agent(name="dev-1"), db)
-        save_task(_task(target="dev-1", status="executing"), db)
+        # Set agent to busy state directly in DB
+        conn = sqlite3.connect(db)
+        conn.execute("UPDATE agents SET availability = 'busy' WHERE name = 'dev-1'")
+        conn.commit()
+        conn.close()
         state = _make_state(db)
         await _drain(state.on_load())
         pos = state.agent_floor_positions[0]
-        assert pos["status"] == "executing"
+        assert pos["availability"] == "busy"
         assert pos["color"] == "#2f9e44"
 
     async def test_idle_agent(self, tmp_path):
@@ -525,17 +532,24 @@ class TestPixiJSDataBridge:
         for key in ("name", "initials", "x", "y", "status", "color", "room"):
             assert key in agent, f"missing key: {key}"
 
-    async def test_agent_positions_json_updates_with_status(self, tmp_path):
+    async def test_agent_positions_json_includes_availability_fields(self, tmp_path):
+        """JSON output includes availability and cooldown_pct fields (BACK-078)."""
         import json
+        import sqlite3
 
         db = str(tmp_path / "test.db")
         init_db(db)
         save_agent(_agent(name="dev-1"), db)
-        save_task(_task(target="dev-1", status="executing"), db)
+        # Set agent to busy availability
+        conn = sqlite3.connect(db)
+        conn.execute("UPDATE agents SET availability = 'busy' WHERE name = 'dev-1'")
+        conn.commit()
+        conn.close()
         state = _make_state(db)
         await _drain(state.on_load())
         data = json.loads(state.agent_floor_positions_json)
-        assert data[0]["status"] == "executing"
+        assert data[0]["availability"] == "busy"
+        assert "cooldown_pct" in data[0]
 
     async def test_agent_positions_json_idle_by_default(self, tmp_path):
         import json

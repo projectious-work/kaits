@@ -64,7 +64,10 @@ CREATE TABLE IF NOT EXISTS agents (
     traits          TEXT    NOT NULL DEFAULT '',
     dispositions    TEXT    NOT NULL DEFAULT '',
     guidelines      TEXT    NOT NULL DEFAULT '',
-    security_policy TEXT    NOT NULL DEFAULT ''
+    security_policy   TEXT    NOT NULL DEFAULT '',
+    availability      TEXT    NOT NULL DEFAULT 'available',
+    last_task_completed_at TEXT DEFAULT NULL,
+    capability_scores TEXT    NOT NULL DEFAULT '{}'
 );
 CREATE INDEX IF NOT EXISTS idx_agents_name ON agents(name);
 
@@ -119,6 +122,7 @@ CREATE TABLE IF NOT EXISTS tasks (
     triggers              TEXT    NOT NULL DEFAULT '',
     parent_id             INTEGER REFERENCES tasks(id),
     project_id            INTEGER REFERENCES projects(id),
+    requirement_scores    TEXT    NOT NULL DEFAULT '{}',
     created_at            TEXT    NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
     updated_at            TEXT    NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))
 );
@@ -214,6 +218,39 @@ def _migrate_agents_add_security_policy(conn: sqlite3.Connection) -> None:
     conn.commit()
 
 
+def _migrate_agents_add_availability(conn: sqlite3.Connection) -> None:
+    """Add availability and last_task_completed_at columns to agents table (BACK-078)."""
+    cursor = conn.execute("PRAGMA table_info(agents)")
+    columns = {row[1] for row in cursor.fetchall()}
+    if not columns:
+        return  # Table doesn't exist yet (fresh DB)
+    if "availability" not in columns:
+        conn.execute("ALTER TABLE agents ADD COLUMN availability TEXT NOT NULL DEFAULT 'available'")
+    if "last_task_completed_at" not in columns:
+        conn.execute("ALTER TABLE agents ADD COLUMN last_task_completed_at TEXT DEFAULT NULL")
+    conn.commit()
+
+
+def _migrate_agents_add_capability_scores(conn: sqlite3.Connection) -> None:
+    """Add capability_scores column to agents table if missing (BACK-075)."""
+    cursor = conn.execute("PRAGMA table_info(agents)")
+    columns = {row[1] for row in cursor.fetchall()}
+    if "capability_scores" in columns or not columns:
+        return  # Already has it, or table doesn't exist yet (fresh DB)
+    conn.execute("ALTER TABLE agents ADD COLUMN capability_scores TEXT NOT NULL DEFAULT '{}'")
+    conn.commit()
+
+
+def _migrate_tasks_add_requirement_scores(conn: sqlite3.Connection) -> None:
+    """Add requirement_scores column to tasks table if missing (BACK-075)."""
+    cursor = conn.execute("PRAGMA table_info(tasks)")
+    columns = {row[1] for row in cursor.fetchall()}
+    if "requirement_scores" in columns or not columns:
+        return  # Already has it, or table doesn't exist yet (fresh DB)
+    conn.execute("ALTER TABLE tasks ADD COLUMN requirement_scores TEXT NOT NULL DEFAULT '{}'")
+    conn.commit()
+
+
 def _migrate_tasks_v2(conn: sqlite3.Connection) -> None:
     """Migrate tasks table from v1 (BACK-021) to v2 (DEC-026 unified model).
 
@@ -283,9 +320,12 @@ def init_db(db_path: str = "kaits.db") -> None:
         _migrate_agents_add_class(conn)
         _migrate_agents_add_org_fields(conn)
         _migrate_agents_add_security_policy(conn)
+        _migrate_agents_add_availability(conn)
+        _migrate_agents_add_capability_scores(conn)
         _migrate_tasks_v2(conn)
         _migrate_tasks_add_triggers(conn)
         _migrate_tasks_add_project_id(conn)
+        _migrate_tasks_add_requirement_scores(conn)
         _migrate_projects_add_budget_cap(conn)
         conn.executescript(_SCHEMA)
     init_event_log(db_path)
@@ -343,12 +383,14 @@ def save_agent(agent: AgentDefinition, db_path: str = "kaits.db") -> int:
                                    skills, tools, autonomy, agent_class,
                                    department, reports_to,
                                    model_provider, model_name, model_base_url,
-                                   traits, dispositions, guidelines, security_policy)
+                                   traits, dispositions, guidelines, security_policy,
+                                   capability_scores)
                VALUES (:name, :role, :goal, :system_prompt, :level, :xp,
                        :skills, :tools, :autonomy, :agent_class,
                        :department, :reports_to,
                        :model_provider, :model_name, :model_base_url,
-                       :traits, :dispositions, :guidelines, :security_policy)
+                       :traits, :dispositions, :guidelines, :security_policy,
+                       :capability_scores)
                ON CONFLICT(name) DO UPDATE SET
                    role=excluded.role, goal=excluded.goal,
                    system_prompt=excluded.system_prompt, level=excluded.level,
@@ -358,7 +400,8 @@ def save_agent(agent: AgentDefinition, db_path: str = "kaits.db") -> int:
                    model_provider=excluded.model_provider,
                    model_name=excluded.model_name, model_base_url=excluded.model_base_url,
                    traits=excluded.traits, dispositions=excluded.dispositions,
-                   guidelines=excluded.guidelines, security_policy=excluded.security_policy""",
+                   guidelines=excluded.guidelines, security_policy=excluded.security_policy,
+                   capability_scores=excluded.capability_scores""",
             row,
         )
         conn.commit()
@@ -422,10 +465,12 @@ def save_task(task: TaskDefinition, db_path: str = "kaits.db") -> int:
         cursor = conn.execute(
             """INSERT INTO tasks (title, goal, description, acceptance_criteria, context,
                                   source, target, requires_human_review,
-                                  priority, status, triggers, parent_id, project_id)
+                                  priority, status, triggers, parent_id, project_id,
+                                  requirement_scores)
                VALUES (:title, :goal, :description, :acceptance_criteria, :context,
                        :source, :target, :requires_human_review,
-                       :priority, :status, :triggers, :parent_id, :project_id)""",
+                       :priority, :status, :triggers, :parent_id, :project_id,
+                       :requirement_scores)""",
             row,
         )
         conn.commit()
@@ -452,6 +497,7 @@ def update_task(task_id: int, updates: dict[str, Any], db_path: str = "kaits.db"
         "triggers",
         "parent_id",
         "project_id",
+        "requirement_scores",
     }
     filtered = {k: v for k, v in updates.items() if k in allowed}
     if not filtered:

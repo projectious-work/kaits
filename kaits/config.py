@@ -50,6 +50,11 @@ class Settings:
     livekit_api_key: str = ""
     livekit_api_secret: str = ""
 
+    # Agent availability state machine (BACK-078)
+    agent_returning_duration_seconds: int = 30  # how long "returning" state lasts
+    agent_rest_duration_seconds: int = 300  # how long "resting" state lasts (5 min)
+    agent_rest_threshold: int = 3  # tasks completed in last hour that trigger resting
+
     @classmethod
     def from_env(cls) -> "Settings":
         """Create settings from environment variables.

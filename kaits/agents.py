@@ -56,6 +56,13 @@ class AgentDefinition:
     # Security sandbox (BACK-073)
     security_policy: str = ""  # policy name or JSON, empty = default for autonomy level
 
+    # Capability profile (BACK-075) — JSON dict serialised in DB
+    capability_scores: dict[str, float] = field(default_factory=dict)
+
+    # Availability state machine (BACK-078)
+    availability: str = "available"  # available | busy | returning | resting
+    last_task_completed_at: str = ""  # ISO-8601 UTC timestamp, empty if never completed
+
     # DB identity (None before first persist)
     id: int | None = None
 
@@ -176,32 +183,42 @@ def agent_to_db_row(agent: AgentDefinition) -> dict[str, Any]:
         "dispositions": agent.dispositions,
         "guidelines": agent.guidelines,
         "security_policy": agent.security_policy,
+        "capability_scores": json.dumps(agent.capability_scores),
     }
 
 
 def agent_from_db_row(row: Any) -> AgentDefinition:
     """Construct an AgentDefinition from a sqlite3.Row."""
+    row_dict = dict(row)
+    raw_scores = row_dict.get("capability_scores", "{}")
+    try:
+        capability_scores: dict[str, float] = json.loads(raw_scores) if raw_scores else {}
+    except (json.JSONDecodeError, TypeError):
+        capability_scores = {}
     return AgentDefinition(
-        id=row["id"],
-        name=row["name"],
-        role=row["role"],
-        goal=row["goal"],
-        level=row["level"],
-        xp=row["xp"],
-        skills=json.loads(row["skills"]),
-        tools=json.loads(row["tools"]),
-        autonomy=row["autonomy"],
-        agent_class=row["agent_class"] if "agent_class" in dict(row) else "automation",
-        department=dict(row).get("department", ""),
-        reports_to=dict(row).get("reports_to", ""),
-        system_prompt=row["system_prompt"],
-        model_provider=row["model_provider"],
-        model_name=row["model_name"],
-        model_base_url=row["model_base_url"],
-        traits=row["traits"],
-        dispositions=row["dispositions"],
-        guidelines=row["guidelines"],
-        security_policy=dict(row).get("security_policy", ""),
+        id=row_dict["id"],
+        name=row_dict["name"],
+        role=row_dict["role"],
+        goal=row_dict["goal"],
+        level=row_dict["level"],
+        xp=row_dict["xp"],
+        skills=json.loads(row_dict["skills"]),
+        tools=json.loads(row_dict["tools"]),
+        autonomy=row_dict["autonomy"],
+        agent_class=row_dict.get("agent_class", "automation"),
+        department=row_dict.get("department", ""),
+        reports_to=row_dict.get("reports_to", ""),
+        system_prompt=row_dict["system_prompt"],
+        model_provider=row_dict["model_provider"],
+        model_name=row_dict["model_name"],
+        model_base_url=row_dict["model_base_url"],
+        traits=row_dict["traits"],
+        dispositions=row_dict["dispositions"],
+        guidelines=row_dict["guidelines"],
+        security_policy=row_dict.get("security_policy", ""),
+        capability_scores=capability_scores,
+        availability=row_dict.get("availability", "available"),
+        last_task_completed_at=row_dict.get("last_task_completed_at") or "",
     )
 
 
