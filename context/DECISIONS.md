@@ -4,6 +4,33 @@ All significant decisions and their rationale, inverse chronological order.
 
 ---
 
+## DEC-030 — kaits: UI tech stack — Reflex + PixiJS hybrid (2026-03-20)
+
+**Context:** The dashboard redesign (BACK-060) revealed that Reflex's SVG-based floor plan lacked the game-like feel needed for the company simulation vision. The principal wanted a Cities:Skylines / Stellaris-style UI with a full-screen office viewport and overlay panels.
+
+**Options evaluated (4 prototypes built):**
+1. Dioxus (Rust → WASM/webview): SVG viewport, webview on desktop — not truly native
+2. egui + eframe (Rust → wgpu): Native GPU rendering — poor text quality
+3. PixiJS + React (JS → WebGL): Best visuals, browser text quality, Stellaris aesthetic
+4. Reflex + PixiJS (Python + JS hybrid): Keeps existing Python stack + WebGL viewport
+
+**Decision:** Reflex + PixiJS hybrid.
+
+**Rationale:**
+- Preserves existing 789 Python tests and all backend modules
+- PixiJS provides WebGL game viewport (60fps, hardware-accelerated)
+- Browser renders text (crisp, subpixel anti-aliased — solves egui's weakness)
+- Stellaris-style glass-morphism overlays via CSS backdrop-blur
+- Smallest migration effort — add canvas component to existing app
+- MIT licensed throughout
+- Future: API layer (BACK-070) enables decoupled frontends (Dioxus/native) later
+
+**Channel strategy (related):** Own interface (PWA) over Telegram. LiveKit for voice. Telegram deprioritized to supplementary.
+
+**What this supersedes:** DEC-001 (original Reflex choice) is extended, not replaced. Reflex remains the backend framework; PixiJS is added for the game viewport only.
+
+---
+
 ## DEC-029 — kaits: Settings page as the single configuration entry point (2026-03-19)
 
 **Decision:** All runtime configuration for kaits (company profile, model defaults, token prices, budget caps, API keys, logging) is managed through a dedicated Settings page (`/settings`). There is no separate admin panel, no config file editing in the UI, and no scattered configuration across pages.
