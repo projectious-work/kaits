@@ -510,3 +510,165 @@ def get_agent_budget(name: str, db_path: str = "kaits.db") -> dict[str, Any]:
         "input_tokens": int(totals["input_tokens"]),
         "output_tokens": int(totals["output_tokens"]),
     }
+
+
+# ---------------------------------------------------------------------------
+# Assignment / fit scoring (BACK-077)
+# ---------------------------------------------------------------------------
+
+
+def get_task_candidates(task_id: int, db_path: str = "kaits.db") -> dict[str, Any]:
+    """Get agents ranked by fit score for a task.
+
+    Loads the task's requirement_scores (or infers them if empty), then scores
+    every agent in the roster via suggest_agents().
+
+    Args:
+        task_id: Task primary key.
+        db_path: Path to the SQLite database file.
+
+    Returns:
+        Dict with keys:
+            task_name: str
+            requirement_scores: dict[str, float]
+            candidates: list of dicts with {name, role, fit_score, capability_scores,
+                        thumbnail_points, per_dimension}
+
+    Raises:
+        ValueError: If the task is not found.
+    """
+    from kaits.capabilities import (
+        DIMENSIONS,
+        CapabilityProfile,
+        TaskRequirementProfile,
+        infer_task_requirements,
+        suggest_agents,
+    )
+    from kaits.components.radar_chart import radar_polygon_points
+
+    task = load_task(task_id, db_path)
+    if task is None:
+        raise ValueError(f"Task {task_id} not found.")
+
+    # Build requirement profile — use stored scores if available, else infer
+    if task.requirement_scores:
+        req_profile = TaskRequirementProfile.from_dict(task.requirement_scores)
+    else:
+        req_profile = infer_task_requirements(task)
+
+    req_dict = req_profile.to_dict()
+
+    # Fetch agents with their capability profiles
+    agents_dict = load_all_agents_from_db(db_path)
+
+    # Score each agent
+    scored_pairs = suggest_agents(req_profile, db_path)
+    name_to_score = dict(scored_pairs)
+
+    candidates: list[dict[str, Any]] = []
+    for agent_name, agent_def in agents_dict.items():
+        score = name_to_score.get(agent_name, 0.0)
+
+        # Capability scores from stored profile or defaults
+        if agent_def.capability_scores:
+            cap_profile = CapabilityProfile.from_dict(agent_def.capability_scores)
+        else:
+            cap_profile = CapabilityProfile()
+
+        cap_dict = cap_profile.to_dict()
+
+        # Thumbnail polygon points (60px chart)
+        thumb_scores = [cap_dict.get(d, 0.5) for d in DIMENSIONS]
+        cx = 30.0
+        cy = 30.0
+        radius = cx - 4.0
+        thumb_pts = radar_polygon_points(thumb_scores, cx, cy, radius)
+
+        # Per-dimension breakdown
+        per_dim: dict[str, dict[str, float]] = {}
+        for dim in DIMENSIONS:
+            agent_val = cap_dict.get(dim, 0.5)
+            task_val = req_dict.get(dim, 0.0)
+            coverage = (min(agent_val, task_val) / task_val) if task_val > 0 else 1.0
+            per_dim[dim] = {"agent": round(agent_val, 3), "task": round(task_val, 3), "coverage": round(coverage, 3)}
+
+        candidates.append(
+            {
+                "name": agent_name,
+                "role": agent_def.role,
+                "fit_score": round(score, 4),
+                "capability_scores": cap_dict,
+                "thumbnail_points": thumb_pts,
+                "per_dimension": per_dim,
+            }
+        )
+
+    # Sort by fit_score descending
+    candidates.sort(key=lambda c: c["fit_score"], reverse=True)
+
+    return {
+        "task_name": task.title,
+        "requirement_scores": req_dict,
+        "candidates": candidates,
+    }
+
+
+def get_task_agent_fit(task_id: int, agent_name: str, db_path: str = "kaits.db") -> dict[str, Any]:
+    """Get detailed fit breakdown for a specific agent-task pair.
+
+    Args:
+        task_id: Task primary key.
+        agent_name: Agent name to compare.
+        db_path: Path to the SQLite database file.
+
+    Returns:
+        Dict with keys:
+            fit_score: float
+            per_dimension: dict mapping dimension → {agent, task, coverage}
+
+    Raises:
+        ValueError: If the task or agent is not found.
+    """
+    from kaits.capabilities import (
+        DIMENSIONS,
+        CapabilityProfile,
+        TaskRequirementProfile,
+        fit_score,
+        infer_task_requirements,
+    )
+
+    task = load_task(task_id, db_path)
+    if task is None:
+        raise ValueError(f"Task {task_id} not found.")
+
+    agent = load_agent_by_name(agent_name, db_path)
+    if agent is None:
+        raise ValueError(f"Agent '{agent_name}' not found.")
+
+    # Requirement profile
+    if task.requirement_scores:
+        req_profile = TaskRequirementProfile.from_dict(task.requirement_scores)
+    else:
+        req_profile = infer_task_requirements(task)
+
+    # Capability profile
+    if agent.capability_scores:
+        cap_profile = CapabilityProfile.from_dict(agent.capability_scores)
+    else:
+        cap_profile = CapabilityProfile()
+
+    score = fit_score(cap_profile, req_profile)
+    cap_dict = cap_profile.to_dict()
+    req_dict = req_profile.to_dict()
+
+    per_dim: dict[str, dict[str, float]] = {}
+    for dim in DIMENSIONS:
+        agent_val = cap_dict.get(dim, 0.5)
+        task_val = req_dict.get(dim, 0.0)
+        coverage = (min(agent_val, task_val) / task_val) if task_val > 0 else 1.0
+        per_dim[dim] = {"agent": round(agent_val, 3), "task": round(task_val, 3), "coverage": round(coverage, 3)}
+
+    return {
+        "fit_score": round(score, 4),
+        "per_dimension": per_dim,
+    }

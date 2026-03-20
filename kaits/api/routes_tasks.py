@@ -1,11 +1,19 @@
-"""Task CRUD routes for the kaits REST API (BACK-070)."""
+"""Task CRUD routes for the kaits REST API (BACK-070, BACK-077)."""
 
 import logging
 
 from fastapi import APIRouter, HTTPException, Query, Request
 
 from kaits.api.schemas import ErrorResponse, TaskCreateRequest, TaskResponse, TaskUpdateRequest
-from kaits.services import create_task, get_task, list_tasks, remove_task, update_task
+from kaits.services import (
+    create_task,
+    get_task,
+    get_task_agent_fit,
+    get_task_candidates,
+    list_tasks,
+    remove_task,
+    update_task,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -93,3 +101,39 @@ async def delete_task_endpoint(task_id: int, request: Request) -> None:
     deleted = remove_task(task_id, db_path)
     if not deleted:
         raise HTTPException(status_code=404, detail=f"Task {task_id} not found.")
+
+
+# ---------------------------------------------------------------------------
+# Assignment / fit scoring endpoints (BACK-077)
+# ---------------------------------------------------------------------------
+
+
+@router.get("/{task_id}/candidates", responses={404: {"model": ErrorResponse}})
+async def get_task_candidates_endpoint(task_id: int, request: Request) -> dict:
+    """Get agents ranked by fit score for a task.
+
+    Returns a dict with task_name, requirement_scores, and a candidates list,
+    each entry containing name, role, fit_score, capability_scores, thumbnail_points,
+    and per_dimension breakdown.
+    """
+    db_path: str = request.app.state.db_path
+    try:
+        result = get_task_candidates(task_id, db_path)
+    except ValueError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+    return result
+
+
+@router.get("/{task_id}/fit/{agent_name}", responses={404: {"model": ErrorResponse}})
+async def get_task_agent_fit_endpoint(task_id: int, agent_name: str, request: Request) -> dict:
+    """Get detailed fit breakdown for a specific agent-task pair.
+
+    Returns fit_score and per_dimension dict mapping each dimension to
+    {agent, task, coverage} values.
+    """
+    db_path: str = request.app.state.db_path
+    try:
+        result = get_task_agent_fit(task_id, agent_name, db_path)
+    except ValueError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+    return result

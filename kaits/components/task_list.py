@@ -2,6 +2,8 @@
 
 import reflex as rx
 
+from kaits.components.assignment_panel import assignment_panel
+from kaits.state.assignment import AssignmentState
 from kaits.state.tasks import TaskState
 from kaits.tasks import VALID_STATUSES
 
@@ -201,6 +203,16 @@ def _detail_panel() -> rx.Component:
                 ),
                 spacing="2",
                 align="center",
+            ),
+            # Find Best Fit (BACK-077) — assignment fit overlay trigger
+            rx.button(
+                rx.icon("users", size=14),
+                "Find Best Fit",
+                variant="soft",
+                color_scheme="blue",
+                size="2",
+                on_click=AssignmentState.select_task_for_assignment(task.get("id", "0")),
+                width="100%",
             ),
             # Feedback (BACK-064) — shown for completed/failed tasks
             rx.cond(
@@ -570,6 +582,8 @@ def task_overview() -> rx.Component:
                 TaskState.has_selected_task,
                 _detail_panel(),
             ),
+            # Assignment panel (shown when a task is queued for fit analysis)
+            assignment_panel(),
             flex="1",
             width="100%",
             overflow="hidden",
