@@ -27,25 +27,25 @@ def _fit_badge_color(fit_score_str: rx.Var) -> rx.Var:
     """Map a fit score string like '0.8750' to a Radix color scheme."""
     # Convert the string to a percentage integer via a match on thresholds is not
     # feasible with Reflex Vars, so we use nested rx.cond on the raw float var.
-    # fit_score comes in as a float from the dict.
+    # fit_score comes in as a float from the dict — cast to float for comparison.
+    score = fit_score_str.to(float)
     return rx.cond(
-        fit_score_str >= 0.8,
+        score >= 0.8,
         _FIT_COLOR_GREEN,
-        rx.cond(fit_score_str >= 0.5, _FIT_COLOR_YELLOW, _FIT_COLOR_RED),
+        rx.cond(score >= 0.5, _FIT_COLOR_YELLOW, _FIT_COLOR_RED),
     )
 
 
 def _fit_pct_str(fit_score_var: rx.Var) -> rx.Var:
     """Format a 0-1 float fit score as a percentage string for display."""
-    # Multiply by 100 and round — Reflex supports basic arithmetic on Vars.
-    return (fit_score_var * 100).to(int).to(str) + "%"
+    return (fit_score_var.to(float) * 100).to(int).to(str) + "%"
 
 
 def _dimension_row(dim_name: str, dim_data: rx.Var) -> rx.Component:
     """A single per-dimension breakdown row: 'Quality: 0.80 / 0.90 (89%)'."""
-    agent_val = dim_data["agent"]
-    task_val = dim_data["task"]
-    coverage_val = dim_data["coverage"]
+    agent_val = dim_data["agent"].to(float)
+    task_val = dim_data["task"].to(float)
+    coverage_val = dim_data["coverage"].to(float)
     return rx.flex(
         rx.text(dim_name.capitalize() + ":", size="1", weight="medium", color_scheme="gray", min_width="80px"),
         rx.text(
