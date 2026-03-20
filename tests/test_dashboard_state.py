@@ -9,7 +9,6 @@ from kaits.event_log import (
     EVENT_HEARTBEAT_TICK,
     EVENT_TASK_COMPLETED,
     EVENT_TASK_CREATED,
-    EVENT_TASK_FAILED,
     append_event,
 )
 from kaits.state.dashboard import DashboardState, _agent_initials, _agent_room
@@ -438,3 +437,133 @@ class TestQueueAndEvents:
         ticks = state.heartbeat_ticks
         assert len(ticks) == 5
         assert all(t["active"] == "true" for t in ticks)
+
+
+# ---------------------------------------------------------------------------
+# PixiJS data bridge (BACK-069)
+# ---------------------------------------------------------------------------
+
+
+class TestPixiJSDataBridge:
+    import json as _json  # module-level import not available in class scope; use inline
+
+    async def test_floor_rooms_json_is_valid(self, tmp_path):
+        import json
+
+        db = str(tmp_path / "test.db")
+        init_db(db)
+        state = _make_state(db)
+        await _drain(state.on_load())
+        data = json.loads(state.floor_rooms_json)
+        assert isinstance(data, list)
+        assert len(data) == 8
+
+    async def test_floor_rooms_json_contains_expected_keys(self, tmp_path):
+        import json
+
+        db = str(tmp_path / "test.db")
+        init_db(db)
+        state = _make_state(db)
+        await _drain(state.on_load())
+        data = json.loads(state.floor_rooms_json)
+        for room in data:
+            assert "id" in room
+            assert "label" in room
+            assert "x" in room
+            assert "y" in room
+            assert "w" in room
+            assert "h" in room
+
+    async def test_floor_rooms_json_labels(self, tmp_path):
+        import json
+
+        db = str(tmp_path / "test.db")
+        init_db(db)
+        state = _make_state(db)
+        await _drain(state.on_load())
+        data = json.loads(state.floor_rooms_json)
+        labels = {r["label"] for r in data}
+        assert "DEV OFFICE" in labels
+        assert "BREAK ROOM" in labels
+        assert "SERVER ROOM" in labels
+
+    async def test_agent_positions_json_empty(self, tmp_path):
+        import json
+
+        db = str(tmp_path / "test.db")
+        init_db(db)
+        state = _make_state(db)
+        await _drain(state.on_load())
+        data = json.loads(state.agent_floor_positions_json)
+        assert isinstance(data, list)
+        assert len(data) == 0
+
+    async def test_agent_positions_json_is_valid(self, tmp_path):
+        import json
+
+        db = str(tmp_path / "test.db")
+        init_db(db)
+        save_agent(_agent(name="dev-1"), db)
+        state = _make_state(db)
+        await _drain(state.on_load())
+        data = json.loads(state.agent_floor_positions_json)
+        assert isinstance(data, list)
+        assert len(data) == 1
+        assert "x" in data[0]
+        assert "name" in data[0]
+
+    async def test_agent_positions_json_required_keys(self, tmp_path):
+        import json
+
+        db = str(tmp_path / "test.db")
+        init_db(db)
+        save_agent(_agent(name="dev-1"), db)
+        state = _make_state(db)
+        await _drain(state.on_load())
+        data = json.loads(state.agent_floor_positions_json)
+        agent = data[0]
+        for key in ("name", "initials", "x", "y", "status", "color", "room"):
+            assert key in agent, f"missing key: {key}"
+
+    async def test_agent_positions_json_updates_with_status(self, tmp_path):
+        import json
+
+        db = str(tmp_path / "test.db")
+        init_db(db)
+        save_agent(_agent(name="dev-1"), db)
+        save_task(_task(target="dev-1", status="executing"), db)
+        state = _make_state(db)
+        await _drain(state.on_load())
+        data = json.loads(state.agent_floor_positions_json)
+        assert data[0]["status"] == "executing"
+
+    async def test_agent_positions_json_idle_by_default(self, tmp_path):
+        import json
+
+        db = str(tmp_path / "test.db")
+        init_db(db)
+        save_agent(_agent(name="dev-1"), db)
+        state = _make_state(db)
+        await _drain(state.on_load())
+        data = json.loads(state.agent_floor_positions_json)
+        assert data[0]["status"] == "idle"
+
+    async def test_floor_rooms_json_matches_floor_rooms(self, tmp_path):
+        import json
+
+        db = str(tmp_path / "test.db")
+        init_db(db)
+        state = _make_state(db)
+        await _drain(state.on_load())
+        # JSON var must be consistent with the list var
+        assert json.loads(state.floor_rooms_json) == state.floor_rooms
+
+    async def test_agent_positions_json_matches_positions(self, tmp_path):
+        import json
+
+        db = str(tmp_path / "test.db")
+        init_db(db)
+        save_agent(_agent(name="pm-1", role="Product Manager"), db)
+        state = _make_state(db)
+        await _drain(state.on_load())
+        assert json.loads(state.agent_floor_positions_json) == state.agent_floor_positions

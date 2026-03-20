@@ -7,8 +7,18 @@ from kaits.state.creator import CreatorState
 
 
 def message_bubble(msg: dict[str, str]) -> rx.Component:
-    """A single chat message bubble."""
+    """A single chat message bubble with optional tool-use trace indicator.
+
+    Args:
+        msg: Message dict containing ``role``, ``content``, ``trace_count``,
+            ``trace_summary``, and ``msg_index`` keys.
+
+    Returns:
+        A Reflex component rendering the message and, for assistant messages
+        that used tools, a compact trace row below the bubble.
+    """
     is_user = msg["role"] == "user"
+    has_traces = msg["trace_count"] != "0"
     return rx.flex(
         rx.box(
             rx.markdown(msg["content"]),
@@ -17,8 +27,40 @@ def message_bubble(msg: dict[str, str]) -> rx.Component:
             max_width="80%",
             bg=rx.cond(is_user, "var(--accent-3)", "var(--gray-3)"),
         ),
+        # Tool trace indicator — only shown for assistant messages that used tools.
+        rx.cond(
+            (~is_user) & has_traces,
+            rx.flex(
+                rx.icon("wrench", size=12, color="var(--gray-9)"),
+                rx.text(
+                    msg["trace_count"],
+                    " tool call",
+                    rx.cond(msg["trace_count"] != "1", "s", ""),
+                    size="1",
+                    color="var(--gray-9)",
+                ),
+                rx.text(
+                    " — ",
+                    msg["trace_summary"],
+                    size="1",
+                    color="var(--gray-8)",
+                    style={
+                        "max_width": "300px",
+                        "overflow": "hidden",
+                        "text_overflow": "ellipsis",
+                        "white_space": "nowrap",
+                    },
+                ),
+                spacing="1",
+                align="center",
+                padding="4px 16px",
+                max_width="80%",
+            ),
+        ),
         justify=rx.cond(is_user, "end", "start"),
+        direction="column",
         width="100%",
+        spacing="1",
     )
 
 
@@ -26,7 +68,7 @@ def chat_messages() -> rx.Component:
     """Scrollable list of chat messages."""
     return rx.scroll_area(
         rx.flex(
-            rx.foreach(ChatState.messages, message_bubble),
+            rx.foreach(ChatState.messages_with_traces, message_bubble),
             direction="column",
             spacing="3",
             padding="16px",

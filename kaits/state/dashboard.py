@@ -1,6 +1,7 @@
 """Dashboard state — KPI aggregation, activity feed, view toggle, floor plan (BACK-060)."""
 
 import asyncio
+import json
 import logging
 from datetime import UTC, datetime, timedelta
 
@@ -155,14 +156,11 @@ class DashboardState(rx.State):
         await asyncio.to_thread(init_db, self._db_path)
         # Load company profile (BACK-056)
         from kaits.company import load_company_profile
+
         load_company_profile()
-        self._agents = await asyncio.to_thread(
-            load_all_agents_from_db, self._db_path
-        )
+        self._agents = await asyncio.to_thread(load_all_agents_from_db, self._db_path)
         self._tasks = await asyncio.to_thread(load_all_tasks, self._db_path)
-        self._recent_events = await asyncio.to_thread(
-            load_recent_events, 50, self._db_path
-        )
+        self._recent_events = await asyncio.to_thread(load_recent_events, 50, self._db_path)
 
     def set_view_mode(self, mode: str) -> None:
         """Toggle between task_flow and office_view."""
@@ -176,21 +174,14 @@ class DashboardState(rx.State):
 
     @rx.var
     def kpi_active_tasks(self) -> str:
-        count = sum(
-            1
-            for t in self._tasks
-            if t.status in ("assigned", "executing", "in_review")
-        )
+        count = sum(1 for t in self._tasks if t.status in ("assigned", "executing", "in_review"))
         return str(count)
 
     @rx.var
     def kpi_done_today(self) -> str:
         today = datetime.now(UTC).strftime("%Y-%m-%d")
         count = sum(
-            1
-            for e in self._recent_events
-            if e.event_type == EVENT_TASK_COMPLETED
-            and e.timestamp.startswith(today)
+            1 for e in self._recent_events if e.event_type == EVENT_TASK_COMPLETED and e.timestamp.startswith(today)
         )
         return str(count)
 
@@ -199,8 +190,7 @@ class DashboardState(rx.State):
         count = sum(
             1
             for t in self._tasks
-            if t.requires_human_review
-            and t.status in ("ready", "assigned", "in_review", "executing")
+            if t.requires_human_review and t.status in ("ready", "assigned", "in_review", "executing")
         )
         return str(count)
 
@@ -251,8 +241,7 @@ class DashboardState(rx.State):
         for day_offset in range(6, -1, -1):
             day = (now - timedelta(days=day_offset)).strftime("%Y-%m-%d")
             completed = sum(
-                1 for e in self._recent_events
-                if e.event_type == EVENT_TASK_COMPLETED and e.timestamp.startswith(day)
+                1 for e in self._recent_events if e.event_type == EVENT_TASK_COMPLETED and e.timestamp.startswith(day)
             )
             daily_completed.append(completed)
             total = sum(1 for e in self._recent_events if e.timestamp.startswith(day))
@@ -264,10 +253,7 @@ class DashboardState(rx.State):
                 return " ".join(f"{i * (width // max(len(values) - 1, 1))},{height}" for i in range(len(values)))
             max_val = max(values)
             step_x = width // max(len(values) - 1, 1)
-            return " ".join(
-                f"{i * step_x},{height - int(v / max_val * height)}"
-                for i, v in enumerate(values)
-            )
+            return " ".join(f"{i * step_x},{height - int(v / max_val * height)}" for i, v in enumerate(values))
 
         return {
             "done": _to_points(daily_completed),
@@ -281,14 +267,16 @@ class DashboardState(rx.State):
         result = []
         for t in self._tasks:
             if t.status in statuses:
-                result.append({
-                    "id": str(t.id or 0),
-                    "title": t.title,
-                    "priority": t.priority,
-                    "target": t.target or "unassigned",
-                    "status": t.status,
-                    "requires_review": str(t.requires_human_review),
-                })
+                result.append(
+                    {
+                        "id": str(t.id or 0),
+                        "title": t.title,
+                        "priority": t.priority,
+                        "target": t.target or "unassigned",
+                        "status": t.status,
+                        "requires_review": str(t.requires_human_review),
+                    }
+                )
                 if len(result) >= limit:
                     break
         return result
@@ -316,7 +304,11 @@ class DashboardState(rx.State):
     @rx.var
     def pipeline_counts(self) -> dict[str, str]:
         counts: dict[str, int] = {
-            "draft": 0, "active": 0, "executing": 0, "review": 0, "done": 0,
+            "draft": 0,
+            "active": 0,
+            "executing": 0,
+            "review": 0,
+            "done": 0,
         }
         for t in self._tasks:
             if t.status == "draft":
@@ -342,13 +334,15 @@ class DashboardState(rx.State):
             if e.event_type == EVENT_HEARTBEAT_OK:
                 continue
             summary = e.payload.get("summary", e.payload.get("title", e.event_type))
-            feed.append({
-                "timestamp": e.timestamp[11:19] if len(e.timestamp) > 19 else e.timestamp,
-                "event_type": e.event_type.replace("_", " "),
-                "source": e.source or e.agent_id or "system",
-                "summary": str(summary),
-                "color": _EVENT_COLORS.get(e.event_type, "gray"),
-            })
+            feed.append(
+                {
+                    "timestamp": e.timestamp[11:19] if len(e.timestamp) > 19 else e.timestamp,
+                    "event_type": e.event_type.replace("_", " "),
+                    "source": e.source or e.agent_id or "system",
+                    "summary": str(summary),
+                    "color": _EVENT_COLORS.get(e.event_type, "gray"),
+                }
+            )
         return list(reversed(feed))  # newest first
 
     # --- Floor plan agent positions ---
@@ -377,18 +371,20 @@ class DashboardState(rx.State):
                     if t.target == agent.name and t.status in ("executing", "assigned", "in_review"):
                         status = t.status
                         break
-                positions.append({
-                    "name": agent.name,
-                    "initials": _agent_initials(agent.name),
-                    "room": room_id,
-                    "room_label": _ROOM_LABELS.get(room_id, room_id),
-                    "x": str(x),
-                    "y": str(y),
-                    "status": status,
-                    "color": _STATUS_COLORS.get(status, "#495057"),
-                    "level": agent.level,
-                    "role": agent.role,
-                })
+                positions.append(
+                    {
+                        "name": agent.name,
+                        "initials": _agent_initials(agent.name),
+                        "room": room_id,
+                        "room_label": _ROOM_LABELS.get(room_id, room_id),
+                        "x": str(x),
+                        "y": str(y),
+                        "status": status,
+                        "color": _STATUS_COLORS.get(status, "#495057"),
+                        "level": agent.level,
+                        "role": agent.role,
+                    }
+                )
         return positions
 
     # --- Active triggers ---
@@ -399,12 +395,14 @@ class DashboardState(rx.State):
         triggers = []
         for e in reversed(self._recent_events):
             if e.event_type == "trigger_fired":
-                triggers.append({
-                    "name": e.payload.get("trigger", "unknown"),
-                    "fired_at": e.timestamp[11:19] if len(e.timestamp) > 19 else e.timestamp,
-                    "agent": e.source or e.agent_id or "system",
-                    "status": e.payload.get("status", "running"),
-                })
+                triggers.append(
+                    {
+                        "name": e.payload.get("trigger", "unknown"),
+                        "fired_at": e.timestamp[11:19] if len(e.timestamp) > 19 else e.timestamp,
+                        "agent": e.source or e.agent_id or "system",
+                        "status": e.payload.get("status", "running"),
+                    }
+                )
                 if len(triggers) >= 5:
                     break
         return triggers
@@ -422,13 +420,15 @@ class DashboardState(rx.State):
                     status = "pass"
                 elif e.event_type == EVENT_TRIGGER_FAILED:
                     status = "fail"
-                runs.append({
-                    "name": e.payload.get("trigger", e.payload.get("name", "unknown")),
-                    "status": status,
-                    "timestamp": e.timestamp[11:19] if len(e.timestamp) > 19 else e.timestamp,
-                    "date": e.timestamp[:10] if len(e.timestamp) >= 10 else "",
-                    "agent": e.source or e.agent_id or "system",
-                })
+                runs.append(
+                    {
+                        "name": e.payload.get("trigger", e.payload.get("name", "unknown")),
+                        "status": status,
+                        "timestamp": e.timestamp[11:19] if len(e.timestamp) > 19 else e.timestamp,
+                        "date": e.timestamp[:10] if len(e.timestamp) >= 10 else "",
+                        "agent": e.source or e.agent_id or "system",
+                    }
+                )
                 if len(runs) >= 5:
                     break
         return runs
@@ -450,9 +450,7 @@ class DashboardState(rx.State):
     @rx.var
     def total_events_today(self) -> str:
         today = datetime.now(UTC).strftime("%Y-%m-%d")
-        count = sum(
-            1 for e in self._recent_events if e.timestamp.startswith(today)
-        )
+        count = sum(1 for e in self._recent_events if e.timestamp.startswith(today))
         return str(count)
 
     @rx.var
@@ -467,12 +465,24 @@ class DashboardState(rx.State):
         """Room rectangles for SVG rendering."""
         rooms = []
         for room_id, coords in _ROOMS.items():
-            rooms.append({
-                "id": room_id,
-                "label": _ROOM_LABELS.get(room_id, room_id),
-                "x": str(coords["x"]),
-                "y": str(coords["y"]),
-                "w": str(coords["w"]),
-                "h": str(coords["h"]),
-            })
+            rooms.append(
+                {
+                    "id": room_id,
+                    "label": _ROOM_LABELS.get(room_id, room_id),
+                    "x": str(coords["x"]),
+                    "y": str(coords["y"]),
+                    "w": str(coords["w"]),
+                    "h": str(coords["h"]),
+                }
+            )
         return rooms
+
+    @rx.var
+    def floor_rooms_json(self) -> str:
+        """Room data as JSON string for PixiJS consumption."""
+        return json.dumps(self.floor_rooms)
+
+    @rx.var
+    def agent_floor_positions_json(self) -> str:
+        """Agent position data as JSON string for PixiJS consumption."""
+        return json.dumps(self.agent_floor_positions)

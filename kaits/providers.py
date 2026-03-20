@@ -15,6 +15,7 @@ import json
 import logging
 from abc import ABC, abstractmethod
 from collections.abc import AsyncIterator
+from dataclasses import dataclass, field
 from typing import Any
 
 import anthropic
@@ -23,6 +24,32 @@ import httpx
 from kaits.config import settings
 
 logger = logging.getLogger(__name__)
+
+# ---------------------------------------------------------------------------
+# Streaming events
+# ---------------------------------------------------------------------------
+
+
+@dataclass
+class StreamEvent:
+    """A single event from an LLM provider stream.
+
+    Attributes:
+        type: Event type — one of ``"text"``, ``"tool_use_start"``,
+            ``"tool_input_delta"``, or ``"tool_use_end"``.
+        text: Text chunk (only populated when ``type == "text"``).
+        tool_name: Name of the tool being called (populated on ``"tool_use_start"``).
+        tool_id: Provider-assigned tool-use block ID (populated on ``"tool_use_start"``).
+        tool_input: Partial JSON fragment for the tool input
+            (populated on ``"tool_input_delta"``).
+    """
+
+    type: str
+    text: str = field(default="")
+    tool_name: str = field(default="")
+    tool_id: str = field(default="")
+    tool_input: str = field(default="")
+
 
 # ---------------------------------------------------------------------------
 # Exceptions
@@ -69,6 +96,35 @@ class Provider(ABC):
             ProviderError: On any non-retryable API or network error.
         """
 
+    async def stream_with_tools(
+        self,
+        *,
+        model: str,
+        system: str,
+        messages: list[dict[str, str]],
+        max_tokens: int = 4096,
+    ) -> AsyncIterator[StreamEvent]:
+        """Stream with tool-use events. Default implementation wraps ``stream()``.
+
+        Override in provider subclasses to emit granular ``StreamEvent`` objects
+        for tool calls (``tool_use_start``, ``tool_input_delta``, ``tool_use_end``).
+        The default wraps the plain text stream so callers can always use this method.
+
+        Args:
+            model: Model identifier string (provider-specific format).
+            system: System prompt sent before the conversation.
+            messages: Conversation history as ``[{"role": ..., "content": ...}]``.
+            max_tokens: Maximum number of tokens to generate.
+
+        Yields:
+            :class:`StreamEvent` objects in the order they are received.
+
+        Raises:
+            ProviderError: On any non-retryable API or network error.
+        """
+        async for text in self.stream(model=model, system=system, messages=messages, max_tokens=max_tokens):
+            yield StreamEvent(type="text", text=text)
+
 
 # ---------------------------------------------------------------------------
 # Anthropic provider
@@ -102,6 +158,67 @@ class AnthropicProvider(Provider):
             ) as stream:
                 async for text in stream.text_stream:
                     yield text
+        except anthropic.APIError as exc:
+            raise ProviderError(str(exc)) from exc
+
+    async def stream_with_tools(  # type: ignore[override]
+        self,
+        *,
+        model: str,
+        system: str,
+        messages: list[dict[str, str]],
+        max_tokens: int = 4096,
+    ) -> AsyncIterator[StreamEvent]:
+        """Stream with tool-use events using the raw Anthropic event stream.
+
+        Emits ``tool_use_start`` / ``tool_input_delta`` / ``tool_use_end`` events
+        in addition to ``text`` events so callers can build a tool-use trace.
+
+        Args:
+            model: Anthropic model identifier (e.g. ``"claude-haiku-4-5-20251001"``).
+            system: System prompt.
+            messages: Conversation history.
+            max_tokens: Maximum tokens to generate.
+
+        Yields:
+            :class:`StreamEvent` objects reflecting the raw SSE event stream.
+
+        Raises:
+            ProviderError: On any Anthropic API error.
+        """
+        api_key = settings.anthropic_api_key
+        if not api_key:
+            raise ProviderError(
+                "ANTHROPIC_API_KEY environment variable is not set. "
+                "Please set it in your .env file or environment to use the Anthropic provider."
+            )
+        client = anthropic.AsyncAnthropic(api_key=api_key)
+        try:
+            async with client.messages.stream(
+                model=model,
+                max_tokens=max_tokens,
+                system=system,
+                messages=messages,
+            ) as stream:
+                async for event in stream:
+                    if event.type == "content_block_start":
+                        if hasattr(event.content_block, "type") and event.content_block.type == "tool_use":
+                            yield StreamEvent(
+                                type="tool_use_start",
+                                tool_name=event.content_block.name,
+                                tool_id=event.content_block.id,
+                            )
+                    elif event.type == "content_block_delta":
+                        if hasattr(event.delta, "type"):
+                            if event.delta.type == "text_delta":
+                                yield StreamEvent(type="text", text=event.delta.text)
+                            elif event.delta.type == "input_json_delta":
+                                yield StreamEvent(
+                                    type="tool_input_delta",
+                                    tool_input=event.delta.partial_json,
+                                )
+                    elif event.type == "content_block_stop":
+                        yield StreamEvent(type="tool_use_end")
         except anthropic.APIError as exc:
             raise ProviderError(str(exc)) from exc
 
@@ -301,8 +418,7 @@ def get_provider(provider_name: str, base_url: str | None = None) -> Provider:
         return ClaudeCodeProvider()
 
     raise ProviderError(
-        f"Unknown provider: {provider_name!r}. "
-        "Supported: 'anthropic', 'openai', 'openai-compatible', 'claude-code'."
+        f"Unknown provider: {provider_name!r}. Supported: 'anthropic', 'openai', 'openai-compatible', 'claude-code'."
     )
 
 

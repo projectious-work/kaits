@@ -108,6 +108,12 @@ class ChatState(rx.State):
     # Sidebar collapsed state
     sidebar_collapsed: bool = False
 
+    # Tool traces per agent: {agent_name: list of per-message tool-call lists}
+    # Each entry is a list of dicts with "name" and "input" keys.
+    # Aligned by index with histories[agent]: traces[i] corresponds to histories[agent][i].
+    # Empty list means no tool calls for that message.
+    tool_traces: dict[str, list[list[dict[str, str]]]] = {}
+
     # Agent definitions (loaded once)
     _agents: dict[str, AgentDefinition] = {}
 
@@ -163,6 +169,41 @@ class ChatState(rx.State):
             "seniors": str(levels["senior"]),
             "principals": str(levels["principal"]),
         }
+
+    @rx.var
+    def current_tool_traces(self) -> list[list[dict[str, str]]]:
+        """Tool traces for the current agent's conversation."""
+        return self.tool_traces.get(self.current_agent, [])
+
+    @rx.var
+    def messages_with_traces(self) -> list[dict[str, str]]:
+        """Messages merged with tool-trace metadata for UI display.
+
+        Each item is the original message dict plus three extra keys:
+
+        - ``trace_count``: number of tool calls as a string (``"0"`` when none).
+        - ``trace_summary``: comma-separated tool names, or ``""`` when none.
+        - ``msg_index``: message index within the agent's history as a string.
+        """
+        msgs = self.histories.get(self.current_agent, [])
+        traces = self.tool_traces.get(self.current_agent, [])
+        result: list[dict[str, str]] = []
+        for i, msg in enumerate(msgs):
+            trace_count = 0
+            trace_summary = ""
+            if i < len(traces) and traces[i]:
+                trace_count = len(traces[i])
+                names = [t["name"] for t in traces[i]]
+                trace_summary = ", ".join(names)
+            result.append(
+                {
+                    **msg,
+                    "trace_count": str(trace_count),
+                    "trace_summary": trace_summary,
+                    "msg_index": str(i),
+                }
+            )
+        return result
 
     async def on_load(self) -> None:
         """Initialise DB, seed agents from YAML if needed, and load state."""
@@ -241,15 +282,46 @@ class ChatState(rx.State):
 
             system_prompt = build_system_prompt(agent)
 
-            async for text in provider.stream(
+            # Track tool calls accumulated during this single assistant message.
+            current_tool_traces: list[dict[str, str]] = []
+            current_tool_name: str = ""
+            current_tool_input: str = ""
+
+            async for event in provider.stream_with_tools(
                 model=agent.model_name,
                 system=system_prompt,
                 messages=api_messages,
             ):
-                self.histories[self.current_agent][-1]["content"] += text
-                # Trigger re-render with state update
-                self.histories = self.histories
-                yield
+                if event.type == "text":
+                    self.histories[self.current_agent][-1]["content"] += event.text
+                    # Trigger re-render with state update
+                    self.histories = self.histories
+                    yield
+                elif event.type == "tool_use_start":
+                    current_tool_name = event.tool_name
+                    current_tool_input = ""
+                elif event.type == "tool_input_delta":
+                    current_tool_input += event.tool_input
+                elif event.type == "tool_use_end":
+                    current_tool_traces.append(
+                        {
+                            "name": current_tool_name,
+                            "input": current_tool_input[:200],  # truncate for display
+                        }
+                    )
+                    current_tool_name = ""
+                    current_tool_input = ""
+
+            # Persist tool traces if any tool calls occurred this message.
+            if current_tool_traces:
+                if self.current_agent not in self.tool_traces:
+                    self.tool_traces[self.current_agent] = []
+                # Pad with empty lists to keep traces aligned with history indices.
+                msg_count = len(self.histories[self.current_agent])
+                while len(self.tool_traces[self.current_agent]) < msg_count - 1:
+                    self.tool_traces[self.current_agent].append([])
+                self.tool_traces[self.current_agent].append(current_tool_traces)
+                self.tool_traces = self.tool_traces
 
         except ProviderError as e:
             self.histories[self.current_agent][-1]["content"] = f"Error: {e}"
