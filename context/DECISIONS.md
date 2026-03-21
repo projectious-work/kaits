@@ -4,6 +4,29 @@ All significant decisions and their rationale, inverse chronological order.
 
 ---
 
+## DEC-031 — kaits: Competitive positioning — enterprise agent governance layer (2026-03-21)
+
+**Context:** Four-stream competitive landscape research (BACK-080) analyzed: Claude Skills ecosystem maturing into an open standard, vibe-coding platform convergence (Replit, Google Antigravity, Lovable), AIUC-1 as the first AI agent security standard, and OpenAI Super App convergence. Research at `context/research/competitive-landscape-2026-03.md`.
+
+**Decision:** kaits positions as an **enterprise agent governance and orchestration layer**, not a vibe-coding tool. Strategic priorities:
+
+1. **Adopt the Agent Skills open standard (SKILL.md)** in company-plugins for cross-tool portability. File dev-box issues for container-level skill support.
+2. **Skill creation as RPG gameplay mechanic** — agents learn/create skills, evals feed XP system. Unique retention loop no competitor has.
+3. **Agent team templates** — pre-configured teams for fast onboarding, inspired by Lovable/Replit templates but for agent teams, not apps.
+4. **AIUC-1 compliance** — close the ~40% gap in kaits' existing governance stack. No competitor in the agent orchestration space advertises AIUC-1 alignment. Anthropic is a consortium member; expect the Claude ecosystem to eventually reward compliance.
+5. **Marketplace safety** (prio 2) — supply chain security for external skills/agents with trust levels.
+6. **File-to-agent** (prio 2) — process document → configured agent, inspired by Lovable's file-to-app.
+
+**Key insight:** The market segments into enterprise agent governance (kaits), developer augmentation (Claude Code, Cursor), vibe coding (Replit, Lovable, Antigravity), and super-app convergence (OpenAI). kaits is meta to these — it orchestrates agents that could use any of them.
+
+**Rationale:** Vibe coding is commoditizing rapidly. Enterprise governance (sandbox, audit, autonomy, AIUC-1) is kaits' defensible moat. The RPG/gamification layer is entirely unique. The Agent Skills open standard provides ecosystem alignment without vendor lock-in.
+
+**kaits↔dev-box boundary:** dev-box = workbench (scaffolding + conventions), kaits = company OS (execution engine + governance + simulation). dev-box owns *structure* (context schema, container setup, `--process` scaffolding). kaits owns *execution* (who runs processes, enforcement, metrics, departments). Process documents in `context/processes/` are the bridge: dev-box scaffolds, kaits agents execute. SKILL.md spec is the shared contract for skills. dev-box v0.4.0 already solves content ownership: migration-prompt.md (never overwrites content), `dev-box backup`, `dev-box env` (named environments), `context/shared/` (cross-environment persistence). Standalone dev-box works without kaits at any `--process` level. Full analysis in BACK-084 and `context/research/competitive-landscape-2026-03.md` §4.4.
+
+**Status:** Confirmed by principal.
+
+---
+
 ## DEC-030 — kaits: UI tech stack — Reflex + PixiJS hybrid (2026-03-20)
 
 **Context:** The dashboard redesign (BACK-060) revealed that Reflex's SVG-based floor plan lacked the game-like feel needed for the company simulation vision. The principal wanted a Cities:Skylines / Stellaris-style UI with a full-screen office viewport and overlay panels.
