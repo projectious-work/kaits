@@ -4,6 +4,49 @@ Daily standup records for all projectious.work agents, led by the Coach agent at
 
 ---
 
+## 2026-03-22 (session 8)
+
+### Researcher
+- **Yesterday:** BACK-080 completed — four-stream competitive landscape research (Claude Skills ecosystem, vibe coding platforms, AIUC-1 standard, Lovable business ops). 11 sources analyzed. Research at `context/research/competitive-landscape-2026-03.md`.
+
+### PM
+- **Yesterday:** DEC-031 recorded — kaits positioned as enterprise agent governance layer. 13 new backlog items (BACK-081–092) created covering SKILL.md adoption, skill gameplay, team templates, kaits↔dev-box boundary, AIUC-1 compliance, marketplace safety, file-to-agent, dev-box 0.4.0 upgrade. Priority order established. BACK-084 (dev-box boundary) updated with v0.4.0 findings (migration docs, backup, env management, shared folder).
+
+### Developer
+- **Yesterday:** UI redesign experiment — 7 competing wireframe concepts created in `experiments/ui-redesign-2026-03/`:
+  - Round 1: 4 concepts (A: Mission Control, B: Living World, C: Commander's Desk, D: Game Board)
+  - Round 2: Cross-critique pairs + v2 revisions of all 4
+  - Round 3: 3 game-inspired concepts (E: Stellaris, F: Cities Skylines 2, G: Dispatch)
+  - Round 4: Round-robin critique + v2 revisions of all 3
+  - Total: 14 wireframes (28 files), multi-agent design process with competing philosophies
+- **Today:** Awaiting user's UI direction decision. Next implementation: BACK-092 (dev-box 0.4.0 upgrade).
+- **Blockers:** UI direction decision pending — user needs time to evaluate wireframe concepts.
+
+---
+
+## 2026-03-21 (session 7 update)
+
+### Developer
+- **Yesterday:** Workspace reorganization — moved agents/, templates/, triggers/, company.yaml into kaits/data/ (decluttered root). Fixed Reflex 0.8.28 deprecation warning (disable_plugins), fixed invalid icon names (check-circle → circle-check, alert-circle → circle-alert). Fixed PixiJS office floor plan re-render after view toggle (MutationObserver approach).
+- **Today:** Completed BACK-075 (agent capability profile — CapabilityProfile dataclass, scoring engine, fit_score(), DB migration, 63 tests). BACK-076 (radar chart component — SVG pentagon, single/overlay/thumbnail modes, 22 tests). BACK-077 (task-agent fit overlay — assignment UI, ranked candidates, API endpoints, 29 tests). BACK-078 (availability states — state machine, cooldown timers, PixiJS cooldown arcs, 45 tests). BACK-079 (cascading degradation — failure accumulation, degradation levels, auto-recovery, radar shrinkage, 35 tests). Added 4 user journey docs with Excalidraw wireframes to MkDocs. Two runtime fixes (Reflex ObjectItemOperation type casting in assignment_panel.py). Test count: 964 → 1158 (+194 new tests). All merged to main.
+- **Blockers:** None.
+
+### PM (acting)
+- **Yesterday:** BACK-075/076/077/078/079 added to backlog and prioritized (DEC-031, Dispatch-inspired capability profile feature set).
+- **Today:** Backlog statuses verified — BACK-075/076/077/078/079 all marked Done. 1 item remains Todo (BACK-049, deprioritized). Dispatch game research spike completed and saved to context/research/dispatch-game-research.md — informed the full BACK-075–079 feature set.
+- **Blockers:** None.
+
+### Researcher
+- **Today:** Dispatch game research spike completed — saved to context/research/dispatch-game-research.md. Identified pentagon pattern (quality/speed/reliability/breadth/efficiency), hero state machine, injury/recovery degradation model, and fit overlay mechanics. All findings directly implemented in BACK-075–079.
+- **Blockers:** None.
+
+### Coach
+- **Yesterday:** Session 6 wrap — 4 features shipped (BACK-070/071/072/073), 149 new tests, test count 815 → 964. Standup documented.
+- **Today:** Facilitating standup. Session 7 velocity is exceptional — 5 features shipped (BACK-075–079), +194 tests, total now 1158 passing. Root cleanup (kaits/data/ reorganization) and runtime bug fixes completed alongside feature work — good discipline. User journey docs added proactively. App is running and undergoing live end-to-end testing by the principal. Devil's advocate note: 1158 tests is a large suite — confirm poe test runtime remains acceptable for the dev feedback loop. BACK-049 (Telegram) remains the only open item; deprioritized status is appropriate given current strategic direction (own interface first, DEC-030). Recommend PM confirm whether BACK-049 should remain in backlog or be formally deferred/removed to keep the backlog clean.
+- **Blockers:** None. Backlog housekeeping item: PM to confirm BACK-049 disposition (keep deprioritized vs. formally defer).
+
+---
+
 ## 2026-03-20 (session update)
 
 ### Developer
