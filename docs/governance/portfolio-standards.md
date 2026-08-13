@@ -13,7 +13,7 @@ are runtime configuration, never repository content.
 
 | Repository | Owns | kaits does not own |
 | --- | --- | --- |
-| `ayerunner` | General agent runtime/execution capabilities | A competing reusable runtime |
+| `airunner` | General agent runtime/execution capabilities | A competing reusable runtime |
 | `processkit` | Provider-neutral process primitives, schemas, and skills | Canonical process definitions or entity schemas |
 | `aibox` | Developer environment and workspace tooling | Product runtime behavior or product configuration |
 

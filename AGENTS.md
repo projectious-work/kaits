@@ -6,7 +6,7 @@ kaits is the application that lets a principal run and supervise an AI-agent
 team. It owns the product UI, local application state, and the agent
 orchestration runtime. Keep changes focused on that product boundary.
 
-- **ayerunner** owns the general-purpose agent execution/runtime surface; do
+- **airunner** owns the general-purpose agent execution/runtime surface; do
   not duplicate its portable runtime concerns here.
 - **processkit** owns reusable, provider-neutral process primitives and skills;
   kaits may consume them but does not define their canonical schemas or
