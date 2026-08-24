@@ -80,3 +80,34 @@ completion propagation for one bounded outcome.
 - **KAITS-CONTRACT-024:** joins MUST define required and optional predecessors,
   partial-success behavior, evidence aggregation, timeout, and cancellation of
   work that is no longer needed.
+
+## Agent2Agent communication edges
+
+Kaits may use [Agent2Agent (A2A) 1.0][a2a] as a client when delegating to an
+Airunner or another compatible agent. It may also authorize and observe a work
+edge whose messages flow directly between two agents. A2A is the optional
+communication protocol for that edge; Kaits remains the owner of scheduling,
+budget, supervision, and work-graph policy.
+
+- **KAITS-CONTRACT-030:** Kaits MUST keep its assignment identity and lifecycle
+  distinct from A2A Task and context identities and the remote agent's own run
+  identity, with explicit versioned correlation mappings.
+- **KAITS-CONTRACT-031:** A2A Agent Cards MAY contribute discovery and
+  compatibility claims but MUST NOT establish Kaits registration, presence,
+  readiness, lease, ownership, budget, or assignment authority.
+- **KAITS-CONTRACT-032:** Kaits MUST NOT require all peer messages to transit
+  Kaits. A direct A2A edge MAY be used when both agents are authenticated and
+  policy authorizes the source, target, capability, data scope, budget,
+  concurrency, delegation depth, and evidence obligations.
+- **KAITS-CONTRACT-033:** direct communication MUST emit or reconcile enough
+  durable status and result evidence for Kaits to supervise the work graph;
+  missing or conflicting peer status becomes explicit ambiguous or
+  recovery-required state rather than assumed success.
+- **KAITS-CONTRACT-034:** A2A task, message, and artifact semantics MUST NOT
+  replace Kaits joins, retries, fallbacks, escalation, cancellation
+  propagation, leases, or compensation contracts.
+- **KAITS-CONTRACT-035:** Kaits SHOULD use an official conformant A2A client
+  implementation and MUST preserve protocol-version and capability negotiation
+  rather than depending on one Airunner-specific wire behavior.
+
+[a2a]: https://a2a-protocol.org/v1.0.0/specification/

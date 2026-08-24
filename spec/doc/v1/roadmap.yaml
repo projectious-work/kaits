@@ -20,7 +20,9 @@ groups:
           stable organization graphs from ephemeral work graphs and define
           node, edge, join, retry, fallback, escalation, cancellation, and
           failure semantics without importing another product's authority or
-          prematurely selecting a graph database.
+          prematurely selecting a graph database. Evaluate A2A 1.0 as an
+          optional Kaits-to-agent and direct peer communication adapter while
+          retaining separate registration, lease, budget, and result contracts.
         status: idea
         dependencies: ["0"]
       - id: "2"

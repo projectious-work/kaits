@@ -27,6 +27,9 @@
   and measured access patterns. This draft does not require a graph database;
   any projection or specialized index MUST retain source authority and
   generation metadata.
+- **KAITS-ARCH-007:** A2A is an optional adapter at an agent communication
+  edge, not Kaits' canonical organization, policy, identity, scheduling, or
+  persistence model.
 
 ## Intentionally unresolved
 

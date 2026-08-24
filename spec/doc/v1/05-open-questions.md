@@ -24,3 +24,9 @@ This list intentionally prevents the early draft from manufacturing answers.
     fallback, escalation, cancellation, and partial-success semantics?
 13. Which measured queries or scheduling loads, if any, would justify a
     specialized graph store rather than ordinary transactional persistence?
+14. Which first assignment should use Kaits as an A2A client, and which first
+    peer edge should communicate directly without Kaits relaying messages?
+15. How does Kaits reconcile A2A polling, streaming, push notifications, and
+    incomplete message history into durable assignment and recovery state?
+16. Which registration directory binds a live participant to its verified
+    A2A Agent Card, endpoint, supported version, lease, and current readiness?
