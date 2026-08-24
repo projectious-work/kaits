@@ -18,4 +18,9 @@ This list intentionally prevents the early draft from manufacturing answers.
 9. Which UI journeys define the recognizable Kaits product experience?
 10. Which end-to-end external scenario is sufficient evidence for the broader
     Projectious stack promise?
-
+11. What is the minimum stable organization graph, and which participants are
+    external references rather than Kaits-owned identities?
+12. What is the minimum ephemeral work graph, including branch, join, retry,
+    fallback, escalation, cancellation, and partial-success semantics?
+13. Which measured queries or scheduling loads, if any, would justify a
+    specialized graph store rather than ordinary transactional persistence?

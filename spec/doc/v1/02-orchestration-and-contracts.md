@@ -56,3 +56,27 @@ authorized product operation, not rollback of a global transaction.
 - **KAITS-CONTRACT-012:** Kaits MUST retain product-specific error and evidence
   references rather than flattening failures into generic prose.
 
+## Organization and work graphs
+
+Kaits treats graph engineering as an orchestration discipline, not a database
+selection. A relatively stable organization graph describes participating
+agents, routers, human gates, owned domains, supervision, and permitted
+handoffs. An ephemeral work graph describes assignments, dependencies,
+parallel branches, joins, retries, fallbacks, escalation, cancellation, and
+completion propagation for one bounded outcome.
+
+- **KAITS-CONTRACT-020:** graph nodes MUST declare stable type, owning
+  authority, accepted inputs and outputs, required capabilities, lifecycle,
+  and failure boundary rather than relying on prompt prose alone.
+- **KAITS-CONTRACT-021:** graph edges MUST declare permitted source and target
+  types, handoff contract, carried state and evidence, authorization,
+  cardinality, timeout, retry, fallback, cancellation, and failure-propagation
+  semantics as applicable.
+- **KAITS-CONTRACT-022:** organization-graph identity and policy MUST remain
+  distinct from the work-graph execution records created for one outcome.
+- **KAITS-CONTRACT-023:** dynamic work-graph expansion or removal MUST be
+  attributable, bounded by policy and budget, and represented as durable
+  orchestration events; model output alone MUST NOT gain scheduling authority.
+- **KAITS-CONTRACT-024:** joins MUST define required and optional predecessors,
+  partial-success behavior, evidence aggregation, timeout, and cancellation of
+  work that is no longer needed.

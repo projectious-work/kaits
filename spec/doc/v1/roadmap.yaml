@@ -16,8 +16,11 @@ groups:
         title: Specify organization and orchestration contracts
         summary: >-
           Decide the minimal organization, assignment, policy, resource,
-          operation, result, registration, and recovery models without
-          importing another product's authority.
+          operation, result, registration, and recovery models. Distinguish
+          stable organization graphs from ephemeral work graphs and define
+          node, edge, join, retry, fallback, escalation, cancellation, and
+          failure semantics without importing another product's authority or
+          prematurely selecting a graph database.
         status: idea
         dependencies: ["0"]
       - id: "2"

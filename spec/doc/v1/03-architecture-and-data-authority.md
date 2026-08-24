@@ -20,6 +20,13 @@
   Airunner in every agent box merely to represent an external participant.
 - **KAITS-ARCH-004:** orchestration logic, UI, and adapters SHOULD remain
   separable so another interface can exercise the same application use cases.
+- **KAITS-ARCH-005:** Kaits owns its organization and work graph semantics but
+  MUST NOT infer ownership of ainfra, Aibox, Processkit, or Airunner resources
+  merely because their results or participants appear as graph nodes.
+- **KAITS-ARCH-006:** persistence selection follows accepted graph contracts
+  and measured access patterns. This draft does not require a graph database;
+  any projection or specialized index MUST retain source authority and
+  generation metadata.
 
 ## Intentionally unresolved
 
@@ -32,4 +39,3 @@ This draft does not decide:
 - the external API or agent protocol;
 - persistence technology, topology, or deployment modes; or
 - whether Kaits itself exposes MCP, another protocol, or several adapters.
-
