@@ -3,16 +3,24 @@
 ## Purpose and scope
 
 kaits is the application that lets a principal run and supervise an AI-agent
-team. It owns the product UI, local application state, and the agent
-orchestration runtime. Keep changes focused on that product boundary.
+team. It owns the product UI, portfolio and organization state, and
+cross-product orchestration. Keep changes focused on that product boundary.
 
-- **airunner** owns the general-purpose agent execution/runtime surface; do
-  not duplicate its portable runtime concerns here.
+- **airunner** owns the independently usable agent execution/runtime surface;
+  Kaits may register, assign, and supervise Airunner instances but does not
+  duplicate their portable loop, checkpoint, or heartbeat implementation.
 - **processkit** owns reusable, provider-neutral process primitives and skills;
   kaits may consume them but does not define their canonical schemas or
   workflows.
 - **aibox** owns the development environment and workspace tooling; do not put
   product behavior or product configuration in it.
+- **ainfra** owns independently usable infrastructure provisioning and its
+  result artifacts; Kaits coordinates it through public contracts.
+
+The intentionally incomplete v1 discussion baseline lives under
+`spec/doc/v1/`. Where older product documentation assumes that Kaits itself
+implements the portable agent loop, treat that material as implementation
+evidence pending explicit reconciliation with the v1 boundary.
 
 ## Working agreement
 

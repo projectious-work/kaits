@@ -1,0 +1,21 @@
+# Open questions
+
+This list intentionally prevents the early draft from manufacturing answers.
+
+1. What is the smallest valuable Kaits user journey before autonomous scaling?
+2. Which existing Kaits concepts and UI evidence should survive into v1?
+3. What company, organization, team, role, membership, and participation model
+   is canonical, and which standard vocabularies are worth reusing?
+4. How does a principal approve intent, budgets, policies, and exceptions?
+5. How are assignments, leases, queues, schedules, presence, and messages
+   modeled without duplicating Airunner or Processkit?
+6. How does Airunner register, advertise capability, heartbeat, drain, and
+   terminate while remaining independently usable?
+7. Which ainfra and Aibox versions and capabilities form the first compatible
+   orchestration profile?
+8. What is the smallest secure local deployment before remote or multi-user
+   Kaits operation?
+9. Which UI journeys define the recognizable Kaits product experience?
+10. Which end-to-end external scenario is sufficient evidence for the broader
+    Projectious stack promise?
+
