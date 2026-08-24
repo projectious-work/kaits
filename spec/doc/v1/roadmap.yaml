@@ -1,0 +1,44 @@
+schemaVersion: projectious.work/roadmap/v1
+product: kaits
+majorLine: v1
+groups:
+  - label: Discussion baseline
+    note: intentionally incomplete; ideas are not implementation commitments
+    phases:
+      - id: "0"
+        title: Review product boundary and first user journey
+        summary: >-
+          Confirm Kaits authority, direct ainfra and Aibox orchestration,
+          Airunner registration boundary, Processkit relationship, and the
+          smallest valuable principal-supervision journey.
+        status: in_progress
+      - id: "1"
+        title: Specify organization and orchestration contracts
+        summary: >-
+          Decide the minimal organization, assignment, policy, resource,
+          operation, result, registration, and recovery models. Distinguish
+          stable organization graphs from ephemeral work graphs and define
+          node, edge, join, retry, fallback, escalation, cancellation, and
+          failure semantics without importing another product's authority or
+          prematurely selecting a graph database. Evaluate A2A 1.0 as an
+          optional Kaits-to-agent and direct peer communication adapter while
+          retaining separate registration, lease, budget, and result contracts.
+        status: idea
+        dependencies: ["0"]
+      - id: "2"
+        title: Select implementation and migration posture
+        summary: >-
+          Assess the existing Kaits implementation and decide what is retained,
+          redesigned, replaced, or deferred only after product contracts are
+          accepted.
+        status: idea
+        dependencies: ["1"]
+      - id: "3"
+        title: Prove one external stack orchestration
+        summary: >-
+          Use declared compatible product versions to scale or select a target,
+          launch an Aibox agent box, observe an independent harness
+          registration, and retain product-owned evidence without making this
+          proof a release gate for the individual products.
+        status: idea
+        dependencies: ["1", "2"]
